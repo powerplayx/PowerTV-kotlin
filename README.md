@@ -1,0 +1,407 @@
+# PowerTV — native Kotlin app for Android TV and Android devices
+
+PowerTV is a native Kotlin + Jetpack Compose replacement for the old PHP/WebView
+player. The bundled 44,614-row channel catalogue makes the guide work without a
+network, while channel logos stay on `powerplayx.com/PowerTV/` and are fetched
+on demand. Channels can be added, edited, favourited and removed on the device,
+and every main flow is controllable with a TV remote's D-pad and OK/Back keys.
+
+![PowerTV guide on a 1080p Android TV profile](docs/screenshots/guide-tv.png)
+
+More screenshots: [Add channel](docs/screenshots/add-channel-tv.png) ·
+[Playback error state](docs/screenshots/player-error-tv.png)
+
+Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-device-test.md)
+— [final guide](docs/testing/mi5/final-guide.png) ·
+[HLS playback](docs/testing/mi5/hls-playback.png).
+
+## What is included
+
+| | |
+|---|---|
+| Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
+| Version | `2.50` (versionCode `250`); versionName = `2.5 + build / 100` |
+| Source | <https://github.com/powerplayx/PowerTV-kotlin> |
+| Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
+| UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
+| Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
+| Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
+| Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
+| Installable build | [dist/PowerTV-kotlin-2.50.apk](dist/PowerTV-kotlin-2.50.apk) (18.6 MB) |
+
+### Features
+
+- Fast, paged channel guide with live counts, A–Z / Z–A sort, category chips,
+  country picker, search, favourites and automatic next-page loading.
+- Channel playback for HTTP(S) HLS and other ExoPlayer-supported streams, with
+  automatic fallback through alternate `stream_urls`, generic URLs forced to
+  HLS as a second attempt, and clear offline/geo-restriction errors.
+- Embedded YouTube fallback for the 4,329 YouTube-only rows (and for YouTube
+  watch/embed URLs entered in the editor).
+- On-device channel management: **Add channel** from the header, and **⋮ →
+  Edit channel / Delete channel / Add or remove favourite** on each card.
+  Includes validation, category/country pickers, a discard-changes guard and a
+  delete confirmation.
+- Persistent favourites stored in a local `favorites` table.
+- Android TV launcher entry with a 320×180dp banner, touchscreen not required,
+  immersive full-screen playback, screen-on while the app is open.
+- Remote-first focus rings and key handling for D-pad, OK/Enter, Back,
+  Media Play/Pause and Channel +/−.
+- Phone/tablet layouts: two-column grid and stacked editor fields on narrow
+  screens; safe-area padding for notches and gesture bars.
+
+## Install the built APK
+
+Copy [dist/PowerTV-kotlin-2.50.apk](dist/PowerTV-kotlin-2.50.apk) to an
+Android TV, phone or tablet and open it, or sideload with:
+
+```bash
+adb install -r dist/PowerTV-kotlin-2.50.apk
+```
+
+The APK is signed with the Android **debug** key so it can be sideloaded. If
+the old WebView app on a device was signed with a different release key,
+Android will reject the in-place upgrade; uninstall the old app first (this
+also removes its WebView-local favourites). Replace the signing config in
+[app/build.gradle.kts](app/build.gradle.kts) before any Play Store or
+production-key distribution.
+
+## Build from source
+
+Requirements:
+
+- JDK 17+
+- Android SDK Platform 35 and Build Tools 35+ (36.0.0 was used for the shipped
+  APK); point `ANDROID_HOME` at the SDK or add `sdk.dir` to `local.properties`
+- Internet access on the first build for Maven dependencies
+
+```powershell
+# Windows PowerShell
+$env:JAVA_HOME = "C:\path\to\jdk17"
+.\gradlew.bat testDebugUnitTest assembleRelease
+```
+
+```bash
+# macOS / Linux
+./gradlew testDebugUnitTest assembleRelease
+```
+
+The release APK is written to
+`app/build/outputs/apk/release/app-release.apk`. Copy it to `dist/` and rename
+it to `PowerTV-kotlin-<versionName>.apk` when publishing a new build.
+The Gradle wrapper is pinned to Gradle 8.11.1; Android Gradle Plugin 8.7.3,
+Kotlin 2.0.21 and Compose BOM 2024.12.01 are used.
+
+### Version and build number
+
+The release version follows the requested rule:
+
+```text
+versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2.52)
+versionCode = 250 + build           (versionCode 250, 251, 252 …)
+```
+
+`build-number.txt` holds the current build number (currently `0`). Override it
+for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
+variable:
+
+```powershell
+.\gradlew.bat -PbuildNumber=0 assembleRelease
+```
+
+Increment `build-number.txt` for each new release. The initial GitHub release
+is `v2.50`; subsequent releases use tags such as `v2.51`, `v2.52`, etc.
+
+To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
+
+```bash
+python tools/generate_assets.py
+```
+
+## Remote and touch controls
+
+| Screen | Remote / D-pad | Action |
+|---|---|---|
+| Guide | D-pad arrows | Move the focus ring between the header, search, country/sort buttons, category chips, channel cards and each card's **⋮** button |
+| Guide | OK / Enter | Open the focused control: play a channel, choose a filter, or open the options menu |
+| Guide | OK on search bar | Open the Search dialog and keyboard. Type a name; the guide filters after a 280 ms debounce. Keyboard Search/Done or **Done** applies; **Clear** resets the query. BACK hides the keyboard, then closes the dialog |
+| Guide | **⋮** on a card | **Edit channel**, **Add/Remove favourite**, or **Delete channel** |
+| Player | D-pad **Down** | When the video is focused, move focus to Previous / Play-Pause / Next; when controls are hidden, reveal them |
+| Player | OK / Enter when the video is focused | Play or pause and reveal the controls |
+| Player | Media Play/Pause key | Play or pause |
+| Player | **CH+ / CH−** | Previous / next channel in the same filtered, sorted guide |
+| Player | MENU / INFO | Reveal the controls overlay |
+| Player | BACK | Leave the player, or hide controls first if a control button currently has focus |
+| Editor | D-pad Down / Up | Move through the form, pickers, HD row, Delete and Save |
+| Editor | OK on a text field | Show the on-screen keyboard; IME Next/Done moves through fields |
+| Editor | OK on Category / Country | Open a searchable picker; D-pad chooses, OK selects, BACK closes |
+| Editor | BACK | Closes a picker/dialog first; otherwise leaves the editor and asks before discarding unsaved changes |
+| Any dialog | D-pad / OK / BACK | Move between buttons, activate, or dismiss |
+
+Touch input works everywhere too: tap a channel card to watch, tap the video
+while controls are hidden to reveal them, and tap the Back/Favourite/control
+buttons directly.
+
+YouTube embed mode uses the embedded player's own controls. The hardware BACK
+key always returns to the guide. Channel +/− zapping and the custom play/pause
+overlay are available on ExoPlayer channels.
+
+On a touchscreen tablet in Android touch mode, the system suppresses
+programmatic initial focus; the first D-pad key starts focus traversal
+(search bar → category chips → cards) and the focus ring is shown. On a real
+Android TV (non-touch mode), the guide requests focus on the first card on
+load, and the player uses a FocusRequester to move focus from the video surface
+into its Previous / Play-Pause / Next controls; that TV-only path still needs a
+physical Android TV check.
+
+## Channel database and images
+
+### Bundled seed, writable working copy
+
+- [app/src/main/assets/powertv-channels.sqlite](app/src/main/assets/powertv-channels.sqlite)
+  is a byte-for-byte copy of `php/powertv-channels.sqlite`: 44,614 rows,
+  20 categories, 233 countries, 18,038,784 bytes, SHA-256
+  `517a40755e6a7f803609810364c1ebf6a386a37b3a593cf5631dd09ae4907bce`.
+- On first launch the app copies the asset to its private storage as
+  `powertv.db`, then creates a `favorites` table. Subsequent launches reuse the
+  working copy, so edits survive restarts and app updates. The bundled asset
+  itself is never modified.
+- Because the working copy is preserved, a future version that ships a newer
+  seed database needs an explicit migration or reset path. Clearing the app's
+  storage (Android Settings → Apps → PowerTV → Storage → Clear storage) resets
+  all channels and favourites to the bundled seed.
+- Only the seed's core editable fields are written by the editor (`name`,
+  `url`, `logo`, category/country fields, language, group, HD). Extra
+  provenance/EPG/YouTube columns on existing rows are left intact. A changed
+  logo may clear or update `logo_remote`; an unchanged logo keeps it.
+- Adding a channel assigns an id like `local-<uuid>` and `source='in-app'`.
+  Category and country choices come from the seed's lookup tables; the editor
+  does not create new categories or countries.
+
+### Images stay on the server
+
+No channel logos or channel image files are bundled in the APK. The only files
+under `assets/` are the SQLite catalogue and Android's generated baseline
+profiles. The PNG files in the APK's `res/` are app/library resources (launcher
+icon, TV banner, placeholder vector, Material icons), not channel artwork.
+
+For each card the app resolves the logo at runtime:
+
+- `channels/123.png` (652 seed rows) → `https://powerplayx.com/PowerTV/channels/123.png`.
+  All 652 files exist in `php/channels/`; the relative paths resolve to the
+  server's `/PowerTV/channels/` URLs.
+- Absolute `http(s)://…` logo URLs in the seed (7,605 rows) are loaded from
+  their original host. The 36,357 rows with no logo use a local placeholder
+  vector.
+- The editable logo field also accepts an absolute image URL or a
+  server-relative path. Relative paths are resolved against
+  [LogoUrl.kt](app/src/main/java/com/powerplayx/powertv/util/LogoUrl.kt)'s
+  `CATALOG_BASE_URL`. Change that constant if the site's base path moves.
+- Coil may cache fetched artwork in memory/disk on the device as a runtime
+  cache; the server remains the source and no artwork is compiled into the APK.
+
+## Playback coverage and limitations
+
+The bundled catalogue breaks down as:
+
+| Rows | Behaviour in this app |
+|---|---|
+| 40,272 with HTTP(S) `url` | ExoPlayer (HLS module + MIME inference), alternate `stream_urls` and forced-HLS retry |
+| 4,329 YouTube-only (`url` empty, `youtube_urls` set) | Embedded YouTube WebView fallback |
+| 13 legacy non-HTTP rows (12 `rtmp://` and 1 `srt://`) | Shown in the guide; playback shows the error screen because ExoPlayer does not play these protocols natively |
+
+The app allows cleartext HTTP because many public IPTV streams still use it.
+Streams are third-party links; a channel can be offline, geo-restricted or
+change URL at any time. The error screen explains the likely cause and offers
+Back, Retry (when a source exists), CH+/CH− zapping and editing the channel's
+URL from the guide. A YouTube embed needs an installed Android System WebView
+and an internet connection. The player retries direct candidates
+automatically before falling back to YouTube.
+
+## Channel management in the UI
+
+1. Tap **Add channel** in the header (or focus it and press OK).
+2. Fill **Channel name** and **Stream URL** (HTTP/HTTPS HLS or stream URL, or a
+   YouTube watch/embed URL). **Logo URL or server path** is optional.
+3. Pick a category and country; optionally set language, group and the HD
+   badge; press **Save**.
+4. On any guide card, focus/open the **⋮** button and choose **Edit channel**.
+   The editor can also change the favourite flag via the **⋮** menu.
+5. **Delete channel** is available in the editor and in the **⋮** menu; both
+   ask for confirmation. Deleting also removes the channel's favourite row.
+
+Validation rules:
+
+- Name is required and capped at 120 characters.
+- A new channel requires an `http://` or `https://` URL. An existing seed row
+  may keep a legacy non-HTTP/empty URL unchanged so metadata-only edits work;
+  clearing it or changing it to a non-HTTP URL is rejected.
+- A logo is optional; if present it must be an HTTP(S) URL or a safe
+  server-relative path (for example `channels/123.png`).
+
+All edits are local to the device. Management does not write back to the
+bundled PHP/SQLite deployment, the server or other devices.
+
+## Project layout
+
+```text
+app/src/main/
+  assets/powertv-channels.sqlite          bundled 44,614-row seed
+  java/com/powerplayx/powertv/
+    MainActivity.kt                      immersive full-screen host
+    data/                                SQLite seed copy, paged queries, CRUD, favourites
+    playback/PlaybackResolver.kt         pure direct/YouTube fallback planning
+    ui/MainViewModel.kt                  StateFlow UI state + coroutines on Dispatchers.IO
+    ui/PowerTvRoot.kt                    loading/error, screen switch, messages
+    ui/screens/                          HomeScreen, PlayerScreen, ChannelEditorScreen
+    ui/components/                       focusable buttons/chips/cards, pickers, dialogs
+    ui/theme/PowerTvTheme.kt             dark palette and typography
+    util/                                logo URL resolver, field validation
+  res/                                   app icon, TV banner, placeholder, manifest theme
+app/src/test/                            JUnit + Robolectric tests
+tools/                                   asset generator, catalogue verifier, FTP uploader
+docs/screenshots/                        Robolectric renders of the 1080p TV layout
+php/                                     legacy PHP player (left as-is)
+dist/                                    APK + legacy PHP upload bundle
+```
+
+The guide never loads all 44,614 rows into memory at once. `ChannelRepository`
+loads 60-row pages with `LIMIT/OFFSET`, computes facet counts in SQL, and finds
+neighbours for CH+/CH− with a keyset boundary in the current filter and sort.
+The UI moves query work to `Dispatchers.IO`.
+
+## Verification and tests
+
+Run all JVM tests:
+
+```powershell
+.\gradlew.bat testDebugUnitTest
+```
+
+The suite has 27 tests:
+
+- 25 pure JVM tests for logo URL resolution, field validation, playback
+  fallback planning and filter/sort SQL generation.
+- `ChannelRepositoryTest` (Robolectric, Android 15 SQLite): validates the real
+  44,614-row seed, paging, filters, facets, favourites, CH+/CH− navigation and
+  add → favorite → update → delete against Android's SQLite implementation.
+- `MainActivitySmokeTest` (Robolectric + Compose + native graphics): launches
+  the real `MainActivity` on a 1920×1080 landscape profile, waits for the
+  seeded guide, verifies counts/chips, opens the editor, returns, opens the
+  player error state for a stream-less test channel, returns to the guide, and
+  writes the three screenshots under `docs/screenshots/`.
+
+Desktop checks:
+
+```powershell
+python tools/verify_catalogue.py
+```
+
+This verifies the exact seed hash, 44,614/20/233 counts, no channel images in
+assets, all 652 server-path logo files exist, 120 keyset adjacency checks in
+both sort orders for several combined filters, and a temporary-copy simulation
+of insert/favourite/update/delete. It leaves the bundled database unchanged.
+
+APK checks already performed on the shipped build: `aapt dump badging`,
+`apksigner verify`, APK zip inspection (database hash matches the source, only
+the SQLite asset plus Android baseline profiles are under `assets/`), and
+`tools/verify_catalogue.py`. Android lint on the release variant reports
+0 errors and 19 non-blocking warnings (mostly "newer dependency available"
+notices).
+
+Shipped artifact hashes:
+
+| Artifact | SHA-256 |
+|---|---|
+| `dist/PowerTV-kotlin-2.50.apk` | `5767567ee91794c6041fbb71c2514bd4f121aa34267cf7500254e736f8043092` |
+| `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
+
+### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
+
+The functional workflow was tested on a Xiaomi Pad 5 (`21051182G`, Android 13,
+2560×1600) using the pre-release build with identical application code. The
+final 2.50 release was then clean-installed on the same tablet and verified to
+launch the 44,614-channel guide; its on-device `base.apk` SHA-256 matched the
+shipped artifact. Verified on the device:
+
+- first-launch database copy and the 44,614-channel guide, with real server
+  logos and placeholders for channels without logos;
+- D-pad traversal with a visible cyan focus ring on cards, and search-bar focus
+  that does not open the keyboard until it is activated;
+- the Search dialog (`BBC` → 111 results), plus keyboard hide on close;
+- **Add → Edit → Delete** of a test HLS channel through the real UI, restoring
+  the guide to 44,614 rows;
+- HLS playback with visible video frames and the Previous / Play-Pause / Next
+  overlay; D-pad Center paused playback;
+- YouTube-only fallback (`Euronews Albania`) reaching active Chromium audio
+  playback (AAudio state `started`); BACK returned to the guide and stopped it.
+
+The full report, screenshots and the touch-mode caveat for TV-only focus
+behaviour are in [docs/testing/mi5-device-test.md](docs/testing/mi5-device-test.md).
+The temporary test channel was removed, the test APK was deleted from the
+tablet's Download/tmp folders, and the temporary package-verifier settings were
+restored.
+
+## Legacy PHP deployment status
+
+The request also asked to upload the old `php/` folder to
+`https://powerplayx.com/PowerTV/`. That upload could **not** be performed from
+this environment because no FTP/FTPS credentials for `powerplayx.com` were
+provided or stored in the project or FTP client profile. Port 21 is reachable,
+but anonymous FTP is refused (`530`). No password guessing or bypass was
+attempted.
+
+What was checked against the live site on 2026-12-26:
+
+| File | Local vs live |
+|---|---|
+| `powertv-channels.sqlite` (18,038,784 bytes) | SHA-256 identical |
+| `hls.min.js` | SHA-256 identical |
+| `download.html` | SHA-256 identical |
+| `PowerTV-WebView-2.0.13.apk` (both copies under `dist/` and root) | SHA-256 identical |
+| `index.php` | **Different** — the live page is an older/smaller build (downloaded ~127 KB vs local 156,832 bytes; local has the proxy/fallback and `?json=1` logic). It was not overwritten without credentials. |
+
+The old code is ready as a single archive:
+[dist/PowerTV-php-upload.zip](dist/PowerTV-php-upload.zip) (660 files, 652 logo
+images, 17.7 MB) or upload directly from `php/`.
+
+To upload it with the included helper, set credentials in the environment for
+the current shell only (they are not stored in the repository) and run:
+
+```powershell
+$env:POWERTV_FTP_HOST = "powerplayx.com"
+$env:POWERTV_FTP_USER = "your-ftp-user"
+$env:POWERTV_FTP_PASSWORD = "your-ftp-password"
+python tools/upload_legacy_php.py --dry-run   # list 660 files first
+python tools/upload_legacy_php.py             # upload to /PowerTV/
+```
+
+If the FTP account is a cPanel account that starts in the home directory rather
+than the web root, use `--remote /public_html/PowerTV/`. Add `--tls` when the
+server offers explicit FTPS. The uploader stores each file under a temporary
+name and renames it into place so the live `index.php` is never truncated mid-
+upload. Alternatively, connect with PowerFTP/FileZilla and upload the contents
+of `php/` (or extract the zip) into the `/PowerTV/` folder. Once the upload is
+run, compare live and local `index.php` hashes and reload
+`https://powerplayx.com/PowerTV/`.
+
+## Release notes and limitations
+
+- `dist/PowerTV-kotlin-2.50.apk` is debug-signed; see the install note above.
+- The app has no accounts, analytics, ads, background playback service or
+  server-side sync. Channel management is intentionally local-only.
+- The old PHP menu/behaviour is not carried over one-for-one; this is a native
+  TV-first rewritten guide.
+- The shipped build was tested on a Xiaomi Pad 5 tablet, not on a physical
+  Android TV. On that touchscreen tablet Android stayed in touch mode, so
+  programmatic initial focus and the player control-row FocusRequester could
+  not be exercised there. D-pad traversal on the guide and the player's direct
+  Center / CH+ / CH− / media / BACK keys were exercised. The TV-only
+  non-touch focus path is implemented in
+  [PlayerScreen.kt](app/src/main/java/com/powerplayx/powertv/ui/screens/PlayerScreen.kt)
+  and in the card components, and should get a final check on real Android TV
+  hardware.
+
+For implementation details, start with [MainViewModel.kt](app/src/main/java/com/powerplayx/powertv/ui/MainViewModel.kt),
+[ChannelRepository.kt](app/src/main/java/com/powerplayx/powertv/data/ChannelRepository.kt) and
+[PlaybackResolver.kt](app/src/main/java/com/powerplayx/powertv/playback/PlaybackResolver.kt).

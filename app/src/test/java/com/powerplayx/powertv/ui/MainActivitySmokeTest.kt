@@ -1,0 +1,120 @@
+package com.powerplayx.powertv.ui
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.ViewModelProvider
+import com.powerplayx.powertv.MainActivity
+import com.powerplayx.powertv.data.Channel
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Launches the real MainActivity on Robolectric's Android 15 runtime. This
+ * catches composition / resource / database-copy crashes without a device.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w960dp-h540dp-land-xhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class MainActivitySmokeTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun guideLoadsFromSeedAndOpensTheChannelEditor() {
+        composeRule.waitUntil(timeoutMillis = 60_000) {
+            composeRule.onAllNodesWithText("All channels").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("All channels").assertIsDisplayed()
+        composeRule.onNodeWithText("All (44614)").assertExists()
+        composeRule.onNodeWithText("Favorites (0)").assertExists()
+        composeRule.onNodeWithText("Sort: A–Z").assertExists()
+        composeRule.onNodeWithText("Add channel").assertExists()
+
+        saveScreenshot("01-guide")
+
+        composeRule.onNodeWithText("Add channel").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("Channel details").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Channel name *").assertExists()
+        composeRule.onNodeWithText("Stream URL *").assertExists()
+        composeRule.onNodeWithText("Logo URL or server path").assertExists()
+        composeRule.onNodeWithText("Save").assertExists()
+        saveScreenshot("02-add-channel")
+
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("All channels").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("All channels").assertIsDisplayed()
+
+        // The player screen must render and leave cleanly even when a channel
+        // has no playable URL. (ExoPlayer itself is exercised on real devices.)
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val viewModel = ViewModelProvider(activity)[MainViewModel::class.java]
+            viewModel.openPlayer(
+                Channel(
+                    id = "ui-test-no-source",
+                    name = "Test Channel",
+                    url = "",
+                    logo = "",
+                    logoRemote = "",
+                    cat = "general",
+                    catName = "General",
+                    country = "US",
+                    countryName = "United States",
+                    flag = "🇺🇸",
+                    lang = "",
+                    group = "",
+                    hd = false,
+                    source = "ui-test",
+                ),
+            )
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("Playback unavailable").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Playback unavailable").assertIsDisplayed()
+        composeRule.onNodeWithText("Test Channel").assertExists()
+        saveScreenshot("03-player-error")
+        composeRule.onNodeWithText("Back to guide").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("All channels").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("All channels").assertIsDisplayed()
+    }
+
+    private fun saveScreenshot(name: String) {
+        composeRule.waitForIdle()
+        val directory = File("build/outputs/screenshots").apply { mkdirs() }
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val view = activity.window.decorView
+            if (view.width > 0 && view.height > 0) {
+                val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(bitmap)
+                view.draw(canvas)
+                val output = File(directory, "$name.png")
+                output.outputStream().use { stream ->
+                    assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream))
+                }
+            }
+        }
+    }
+}

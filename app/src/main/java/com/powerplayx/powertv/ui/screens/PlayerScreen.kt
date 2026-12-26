@@ -1,0 +1,946 @@
+package com.powerplayx.powertv.ui.screens
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Color as AndroidColor
+import android.view.KeyEvent as AndroidKeyEvent
+import android.view.ViewGroup
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import coil.compose.AsyncImage
+import com.powerplayx.powertv.R
+import com.powerplayx.powertv.data.Channel
+import com.powerplayx.powertv.playback.PlaybackAttempt
+import com.powerplayx.powertv.playback.PlaybackPlan
+import com.powerplayx.powertv.playback.PlaybackResolver
+import com.powerplayx.powertv.ui.MainViewModel
+import com.powerplayx.powertv.ui.PlayerUi
+import com.powerplayx.powertv.ui.components.ActionButton
+import com.powerplayx.powertv.ui.components.ActionButtonStyle
+import com.powerplayx.powertv.ui.components.LabelBadge
+import com.powerplayx.powertv.ui.components.TvIconButton
+import com.powerplayx.powertv.ui.theme.PowerAccent
+import com.powerplayx.powertv.ui.theme.PowerBorder
+import com.powerplayx.powertv.ui.theme.PowerDanger
+import com.powerplayx.powertv.ui.theme.PowerDim
+import com.powerplayx.powertv.ui.theme.PowerGold
+import com.powerplayx.powertv.ui.theme.PowerMuted
+import com.powerplayx.powertv.ui.theme.PowerSurface
+import com.powerplayx.powertv.ui.theme.PowerText
+import com.powerplayx.powertv.util.LogoUrl
+import kotlinx.coroutines.delay
+
+private enum class PlayerMode {
+    DIRECT,
+    YOUTUBE,
+    NONE,
+}
+
+private const val STREAM_ENDED_CODE = -1000
+
+@Composable
+fun PlayerScreen(
+    playerUi: PlayerUi,
+    viewModel: MainViewModel,
+) {
+    key(playerUi.channel.id) {
+        PlayerContent(playerUi = playerUi, viewModel = viewModel)
+    }
+}
+
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@Composable
+private fun PlayerContent(
+    playerUi: PlayerUi,
+    viewModel: MainViewModel,
+) {
+    val channel = playerUi.channel
+    val context = LocalContext.current
+    val compact = LocalConfiguration.current.screenWidthDp < 640
+    val plan: PlaybackPlan = remember(channel.id, channel.url, channel.streamUrls, channel.youtubeUrls) {
+        PlaybackResolver.plan(channel)
+    }
+    val initialMode = when {
+        plan.hasDirect -> PlayerMode.DIRECT
+        plan.hasYouTube -> PlayerMode.YOUTUBE
+        else -> PlayerMode.NONE
+    }
+    var mode by remember { mutableStateOf(initialMode) }
+    var errorMessage by remember {
+        mutableStateOf(
+            if (!plan.hasAnySource) {
+                "This channel has no playable stream URL. Choose another channel, or add a stream URL to this channel from the guide."
+            } else {
+                null
+            },
+        )
+    }
+    var attemptIndex by remember { mutableIntStateOf(0) }
+    var retryTick by remember { mutableIntStateOf(0) }
+    var ytReload by remember { mutableIntStateOf(0) }
+    var isPlaying by remember { mutableStateOf(false) }
+    var isBuffering by remember { mutableStateOf(initialMode == PlayerMode.DIRECT) }
+    var errorEvent by remember { mutableIntStateOf(0) }
+    var lastErrorCode by remember { mutableStateOf<Int?>(null) }
+    var controlsVisible by remember { mutableStateOf(true) }
+    var focusedControl by remember { mutableStateOf<String?>(null) }
+    var rootFocused by remember { mutableStateOf(false) }
+
+    val rootFocus = remember { FocusRequester() }
+    val playPauseFocus = remember { FocusRequester() }
+    val retryFocus = remember { FocusRequester() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val exoPlayer: ExoPlayer? = remember(channel.id, mode, retryTick) {
+        if (mode == PlayerMode.DIRECT) createExoPlayer(context) else null
+    }
+
+    DisposableEffect(exoPlayer) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                isBuffering = playbackState == Player.STATE_BUFFERING
+                if (playbackState == Player.STATE_ENDED) {
+                    lastErrorCode = STREAM_ENDED_CODE
+                    errorEvent += 1
+                }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                isBuffering = false
+                isPlaying = false
+                lastErrorCode = error.errorCode
+                errorEvent += 1
+            }
+        }
+        exoPlayer?.addListener(listener)
+        onDispose {
+            exoPlayer?.removeListener(listener)
+            exoPlayer?.release()
+        }
+    }
+
+    LaunchedEffect(exoPlayer, attemptIndex, retryTick, mode) {
+        if (exoPlayer == null || mode != PlayerMode.DIRECT) return@LaunchedEffect
+        val attempt = plan.attempts.getOrNull(attemptIndex) ?: return@LaunchedEffect
+        isBuffering = true
+        isPlaying = false
+        exoPlayer.setMediaItem(attempt.toMediaItem())
+        exoPlayer.prepare()
+        exoPlayer.playWhenReady = true
+    }
+
+    LaunchedEffect(errorEvent) {
+        if (errorEvent == 0) return@LaunchedEffect
+        if (mode == PlayerMode.DIRECT) {
+            if (attemptIndex < plan.attempts.lastIndex) {
+                attemptIndex += 1
+            } else if (plan.hasYouTube) {
+                mode = PlayerMode.YOUTUBE
+                isBuffering = false
+                isPlaying = false
+            } else {
+                errorMessage = playbackErrorMessage(lastErrorCode)
+            }
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, exoPlayer) {
+        var resumeOnStart = false
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    resumeOnStart = exoPlayer?.playWhenReady == true
+                    exoPlayer?.pause()
+                }
+
+                Lifecycle.Event.ON_START -> {
+                    if (resumeOnStart && exoPlayer != null) {
+                        exoPlayer.play()
+                        resumeOnStart = false
+                    }
+                }
+
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(mode, retryTick) {
+        if (mode == PlayerMode.DIRECT) {
+            delay(70)
+            runCatching { rootFocus.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(errorMessage) {
+        if (errorMessage != null) {
+            delay(130)
+            runCatching { retryFocus.requestFocus() }
+        }
+    }
+
+    fun togglePlayback() {
+        if (mode != PlayerMode.DIRECT || errorMessage != null) return
+        val exo = exoPlayer ?: return
+        if (exo.isPlaying) exo.pause() else exo.play()
+        controlsVisible = true
+    }
+
+    fun hideControls() {
+        if (mode == PlayerMode.DIRECT) {
+            runCatching { rootFocus.requestFocus() }
+        }
+        focusedControl = null
+        controlsVisible = false
+    }
+
+    fun onControlFocus(name: String, focused: Boolean) {
+        if (focused) {
+            focusedControl = name
+        } else if (focusedControl == name) {
+            focusedControl = null
+        }
+    }
+
+    fun retryPlayback() {
+        if (mode == PlayerMode.NONE) return
+        errorMessage = null
+        if (mode == PlayerMode.YOUTUBE) {
+            ytReload += 1
+        } else {
+            attemptIndex = 0
+            isBuffering = true
+            retryTick += 1
+        }
+    }
+
+    BackHandler {
+        if (focusedControl != null) {
+            hideControls()
+        } else {
+            viewModel.closePlayer()
+        }
+    }
+
+    val rootKeyHandler: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { event ->
+        val nativeKey = event.nativeKeyEvent
+        val code = nativeKey.keyCode
+        val down = event.type == KeyEventType.KeyDown
+        if (errorMessage != null) {
+            false
+        } else {
+            when (code) {
+                AndroidKeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+                AndroidKeyEvent.KEYCODE_HEADSETHOOK,
+                -> {
+                    if (down) togglePlayback()
+                    true
+                }
+
+                AndroidKeyEvent.KEYCODE_MEDIA_PLAY -> {
+                    if (down) {
+                        exoPlayer?.play()
+                        controlsVisible = true
+                    }
+                    true
+                }
+
+                AndroidKeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                    if (down) {
+                        exoPlayer?.pause()
+                        controlsVisible = true
+                    }
+                    true
+                }
+
+                AndroidKeyEvent.KEYCODE_CHANNEL_UP -> {
+                    if (down) viewModel.zapPlayer(-1)
+                    true
+                }
+
+                AndroidKeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                    if (down) viewModel.zapPlayer(1)
+                    true
+                }
+
+                AndroidKeyEvent.KEYCODE_MENU,
+                AndroidKeyEvent.KEYCODE_INFO,
+                -> {
+                    if (down) controlsVisible = true
+                    true
+                }
+
+                AndroidKeyEvent.KEYCODE_DPAD_CENTER,
+                AndroidKeyEvent.KEYCODE_ENTER,
+                AndroidKeyEvent.KEYCODE_NUMPAD_ENTER,
+                -> {
+                    if (down && rootFocused && mode == PlayerMode.DIRECT) {
+                        togglePlayback()
+                        true
+                    } else {
+                        false
+                    }
+                }
+
+                AndroidKeyEvent.KEYCODE_DPAD_DOWN -> {
+                    if (down && rootFocused && mode == PlayerMode.DIRECT) {
+                        if (controlsVisible) {
+                            // On a real TV (not in touch mode) this moves focus
+                            // from the video surface into the control row.
+                            runCatching { playPauseFocus.requestFocus() }
+                        } else {
+                            controlsVisible = true
+                        }
+                        true
+                    } else {
+                        false
+                    }
+                }
+
+                AndroidKeyEvent.KEYCODE_DPAD_UP,
+                AndroidKeyEvent.KEYCODE_DPAD_LEFT,
+                AndroidKeyEvent.KEYCODE_DPAD_RIGHT,
+                -> {
+                    if (down && rootFocused && mode == PlayerMode.DIRECT && !controlsVisible) {
+                        controlsVisible = true
+                        true
+                    } else {
+                        false
+                    }
+                }
+
+                else -> false
+            }
+        }
+    }
+
+    LaunchedEffect(controlsVisible, focusedControl, isPlaying, isBuffering, mode, errorMessage) {
+        if (!controlsVisible || errorMessage != null) return@LaunchedEffect
+        if (mode == PlayerMode.DIRECT && (focusedControl != null || !isPlaying)) return@LaunchedEffect
+        if (mode == PlayerMode.YOUTUBE && focusedControl != null) return@LaunchedEffect
+        delay(if (mode == PlayerMode.DIRECT) 5500 else 6500)
+        if (focusedControl == null) controlsVisible = false
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+            .onPreviewKeyEvent(rootKeyHandler),
+    ) {
+        when (mode) {
+            PlayerMode.DIRECT -> {
+                AndroidView(
+                    factory = { viewContext ->
+                        PlayerView(viewContext).apply {
+                            useController = false
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                            player = exoPlayer
+                            setBackgroundColor(AndroidColor.BLACK)
+                            keepScreenOn = true
+                            isFocusable = false
+                            isFocusableInTouchMode = false
+                            isClickable = false
+                            descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                        }
+                    },
+                    update = { view ->
+                        view.player = exoPlayer
+                        view.keepScreenOn = true
+                    },
+                    onRelease = { view ->
+                        view.player = null
+                        view.keepScreenOn = false
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            PlayerMode.YOUTUBE -> {
+                key(ytReload) {
+                    AndroidView(
+                        factory = { viewContext ->
+                            createYouTubeWebView(
+                                context = viewContext,
+                                embedUrl = plan.youtubeEmbeds.firstOrNull().orEmpty(),
+                                onError = { message ->
+                                    errorMessage = message
+                                    focusedControl = null
+                                },
+                            )
+                        },
+                        onRelease = { view ->
+                            view.keepScreenOn = false
+                            view.stopLoading()
+                            view.loadUrl("about:blank")
+                            view.destroy()
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+
+            PlayerMode.NONE -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black),
+                )
+            }
+        }
+
+        if (mode == PlayerMode.DIRECT) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .pointerInput(mode, errorMessage) {
+                        detectTapGestures {
+                            if (errorMessage == null) {
+                                if (controlsVisible) hideControls() else controlsVisible = true
+                            }
+                        }
+                    },
+            )
+        }
+
+        // Focusable video surface. It is a sibling (not an ancestor) of the
+        // overlay controls so D-pad focus search can move down into the
+        // Previous / Play-Pause / Next buttons.
+        if (mode == PlayerMode.DIRECT) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .focusRequester(rootFocus)
+                    .onFocusChanged { rootFocused = it.isFocused }
+                    .focusable(enabled = errorMessage == null),
+            )
+        }
+
+        if (isBuffering && mode == PlayerMode.DIRECT && errorMessage == null) {
+            CircularProgressIndicator(
+                color = PowerAccent,
+                strokeWidth = 3.dp,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(46.dp),
+            )
+        }
+
+        if (controlsVisible && errorMessage == null) {
+            PlayerControlsOverlay(
+                channel = channel,
+                playerUi = playerUi,
+                isPlaying = isPlaying,
+                mode = mode,
+                compact = compact,
+                playPauseFocus = playPauseFocus,
+                onBack = { viewModel.closePlayer() },
+                onTogglePlay = ::togglePlayback,
+                onZap = viewModel::zapPlayer,
+                onToggleFavorite = { viewModel.toggleFavorite(channel.id) },
+                onFocusedChanged = ::onControlFocus,
+            )
+        }
+
+        if (errorMessage != null) {
+            PlayerErrorPanel(
+                channel = channel,
+                message = errorMessage.orEmpty(),
+                canRetry = mode != PlayerMode.NONE,
+                retryFocus = retryFocus,
+                onRetry = ::retryPlayback,
+                onBack = { viewModel.closePlayer() },
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlayerControlsOverlay(
+    channel: Channel,
+    playerUi: PlayerUi,
+    isPlaying: Boolean,
+    mode: PlayerMode,
+    compact: Boolean,
+    playPauseFocus: FocusRequester,
+    onBack: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onZap: (Int) -> Unit,
+    onToggleFavorite: () -> Unit,
+    onFocusedChanged: (String, Boolean) -> Unit,
+) {
+    val horizontal = if (compact) 16.dp else 30.dp
+    val logoUrl = remember(channel.logo, channel.logoRemote) {
+        LogoUrl.resolve(channel.logo.ifBlank { channel.logoRemote })
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0f to Color.Black.copy(alpha = 0.84f),
+                        0.28f to Color.Transparent,
+                        0.66f to Color.Transparent,
+                        1f to Color.Black.copy(alpha = 0.9f),
+                    ),
+                ),
+            )
+            .safeDrawingPadding(),
+    ) {
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .padding(horizontal = horizontal, vertical = if (compact) 12.dp else 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TvIconButton(
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "Back to guide",
+                onClick = onBack,
+                size = if (compact) 42.dp else 46.dp,
+                background = Color(0xB30A1825),
+                onFocusedChanged = { onFocusedChanged("back", it) },
+            )
+            Spacer(Modifier.width(12.dp))
+            Box(
+                modifier = Modifier
+                    .size(width = if (compact) 54.dp else 68.dp, height = if (compact) 40.dp else 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xD907121D)),
+                contentAlignment = Alignment.Center,
+            ) {
+                AsyncImage(
+                    model = logoUrl,
+                    contentDescription = null,
+                    placeholder = painterResource(id = R.drawable.ic_channel_placeholder),
+                    error = painterResource(id = R.drawable.ic_channel_placeholder),
+                    fallback = painterResource(id = R.drawable.ic_channel_placeholder),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(4.dp),
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = channel.name,
+                    color = Color.White,
+                    style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val flag = channel.flag.trim()
+                    val meta = buildList {
+                        add(channel.catName.ifBlank { channel.countryName })
+                        if (channel.countryName.isNotBlank()) add(channel.countryName)
+                        if (channel.lang.isNotBlank()) add(channel.lang)
+                    }.joinToString("  •  ")
+                    if (flag.isNotBlank()) {
+                        Text(flag, fontSize = 14.sp)
+                        Spacer(Modifier.width(5.dp))
+                    }
+                    Text(
+                        text = meta,
+                        color = Color.White.copy(alpha = 0.74f),
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (channel.hd) {
+                        Spacer(Modifier.width(8.dp))
+                        LabelBadge(text = "HD")
+                    }
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            TvIconButton(
+                icon = if (channel.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                contentDescription = if (channel.isFavorite) "Remove from favorites" else "Add to favorites",
+                onClick = onToggleFavorite,
+                size = if (compact) 42.dp else 46.dp,
+                tint = if (channel.isFavorite) PowerGold else Color.White,
+                background = Color(0xB30A1825),
+                onFocusedChanged = { onFocusedChanged("favorite", it) },
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(
+                    start = horizontal,
+                    end = horizontal,
+                    bottom = if (compact) 16.dp else 28.dp,
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (mode == PlayerMode.DIRECT) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    ActionButton(
+                        text = "Previous",
+                        icon = Icons.Rounded.SkipPrevious,
+                        onClick = { onZap(-1) },
+                        enabled = !playerUi.isZapping,
+                        compact = compact,
+                        style = ActionButtonStyle.SECONDARY,
+                        onFocusedChanged = { onFocusedChanged("previous", it) },
+                    )
+                    ActionButton(
+                        text = if (isPlaying) "Pause" else "Play",
+                        icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        onClick = onTogglePlay,
+                        compact = compact,
+                        style = ActionButtonStyle.PRIMARY,
+                        focusRequester = playPauseFocus,
+                        onFocusedChanged = { onFocusedChanged("playPause", it) },
+                    )
+                    ActionButton(
+                        text = "Next",
+                        icon = Icons.Rounded.SkipNext,
+                        onClick = { onZap(1) },
+                        enabled = !playerUi.isZapping,
+                        compact = compact,
+                        style = ActionButtonStyle.SECONDARY,
+                        onFocusedChanged = { onFocusedChanged("next", it) },
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "D-pad: controls   •   OK: play / pause   •   CH+ / CH−: change channel   •   BACK: guide",
+                    color = Color.White.copy(alpha = 0.72f),
+                    fontSize = if (compact) 10.sp else 12.sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                )
+            } else {
+                Text(
+                    text = "YouTube embed  •  use the player's on-screen controls  •  BACK: guide",
+                    color = Color.White.copy(alpha = 0.8f),
+                    fontSize = if (compact) 11.sp else 13.sp,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerErrorPanel(
+    channel: Channel,
+    message: String,
+    canRetry: Boolean,
+    retryFocus: FocusRequester,
+    onRetry: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        modifier = modifier
+            .fillMaxWidth(0.9f)
+            .widthIn(max = 520.dp)
+            .clip(shape)
+            .background(PowerSurface.copy(alpha = 0.97f))
+            .border(1.dp, PowerBorder, shape)
+            .padding(horizontal = 26.dp, vertical = 26.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(66.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color(0xFF301A23)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.ErrorOutline,
+                contentDescription = null,
+                tint = PowerDanger,
+                modifier = Modifier.size(34.dp),
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = "Playback unavailable",
+            color = PowerText,
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = channel.name,
+            color = PowerAccent,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = message,
+            color = PowerMuted,
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = "Some channels are offline or geo-restricted. You can also try the next channel with CH+.",
+            color = PowerDim,
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(20.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (canRetry) {
+                ActionButton(
+                    text = "Try again",
+                    icon = Icons.Rounded.Refresh,
+                    onClick = onRetry,
+                    style = ActionButtonStyle.PRIMARY,
+                    compact = true,
+                    focusRequester = retryFocus,
+                )
+                ActionButton(
+                    text = "Back to guide",
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    onClick = onBack,
+                    style = ActionButtonStyle.SECONDARY,
+                    compact = true,
+                )
+            } else {
+                ActionButton(
+                    text = "Back to guide",
+                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    onClick = onBack,
+                    style = ActionButtonStyle.PRIMARY,
+                    compact = true,
+                    focusRequester = retryFocus,
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(
+            text = "D-pad: choose  •  OK: select  •  BACK: guide",
+            color = PowerDim,
+            fontSize = 11.sp,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+private fun createExoPlayer(context: Context): ExoPlayer {
+    val httpFactory = DefaultHttpDataSource.Factory()
+        .setUserAgent("PowerTV/3.0 (Android)")
+        .setConnectTimeoutMs(15_000)
+        .setReadTimeoutMs(15_000)
+        .setAllowCrossProtocolRedirects(true)
+    val mediaSourceFactory = DefaultMediaSourceFactory(context)
+        .setDataSourceFactory(httpFactory)
+    return ExoPlayer.Builder(context)
+        .setMediaSourceFactory(mediaSourceFactory)
+        .build()
+        .apply {
+            repeatMode = Player.REPEAT_MODE_OFF
+        }
+}
+
+private fun PlaybackAttempt.toMediaItem(): MediaItem {
+    val builder = MediaItem.Builder()
+        .setUri(url)
+        .setMediaId(url)
+    if (forceHls) builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+    return builder.build()
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+private fun createYouTubeWebView(
+    context: Context,
+    embedUrl: String,
+    onError: (String) -> Unit,
+): WebView {
+    return WebView(context).apply {
+        setBackgroundColor(AndroidColor.BLACK)
+        keepScreenOn = true
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.mediaPlaybackRequiresUserGesture = false
+        settings.loadWithOverviewMode = true
+        settings.useWideViewPort = true
+        @Suppress("DEPRECATION")
+        settings.allowFileAccess = false
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+        settings.userAgentString = settings.userAgentString + " PowerTV/3.0"
+        webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val host = request?.url?.host.orEmpty().lowercase()
+                val allowed = host == "youtube.com" ||
+                    host.endsWith(".youtube.com") ||
+                    host == "youtube-nocookie.com" ||
+                    host.endsWith(".youtube-nocookie.com") ||
+                    host.endsWith(".googlevideo.com") ||
+                    host == "google.com" ||
+                    host.endsWith(".google.com") ||
+                    host.endsWith(".gstatic.com") ||
+                    host.endsWith(".ytimg.com")
+                return request?.url?.scheme in setOf("http", "https") && !allowed
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?,
+            ) {
+                if (request?.isForMainFrame == true) {
+                    onError("The YouTube player could not load. Check the connection and try again.")
+                }
+            }
+        }
+        val safeEmbed = embedUrl
+            .replace("&", "&amp;")
+            .replace("\"", "&quot;")
+            .replace("<", "&lt;")
+        val html = "<!doctype html><html><head>" +
+            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1\">" +
+            "<style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}" +
+            "iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>" +
+            "<iframe src=\"$safeEmbed\" title=\"YouTube player\" " +
+            "allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\" allowfullscreen></iframe>" +
+            "</body></html>"
+        loadDataWithBaseURL(
+            "https://powerplayx.com/",
+            html,
+            "text/html",
+            "utf-8",
+            null,
+        )
+        isFocusable = true
+        isFocusableInTouchMode = true
+        requestFocus()
+    }
+}
+
+private fun playbackErrorMessage(code: Int?): String = when (code) {
+    PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+    PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+    -> "The stream server refused the request. The channel may be offline or restricted in your region."
+
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+    PlaybackException.ERROR_CODE_IO_UNSPECIFIED,
+    -> "This stream could not be reached. Check the connection or try another channel."
+
+    PlaybackException.ERROR_CODE_DECODING_FAILED,
+    PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+    PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+    PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+    -> "This device could not decode the stream format."
+
+    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+    PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
+    PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED,
+    -> "The stream is not a supported video format."
+
+    STREAM_ENDED_CODE -> "This stream has ended."
+    else -> "The stream could not be played. The channel may be offline right now."
+}

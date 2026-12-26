@@ -1,0 +1,15 @@
+* text=auto
+*.sh text eol=lf
+*.bat text eol=crlf
+*.kts text eol=lf
+*.kt text eol=lf
+*.xml text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.apk binary
+*.jar binary
+*.sqlite binary
+*.zip binary
