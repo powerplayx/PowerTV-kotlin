@@ -44,8 +44,6 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.CircularProgressIndicator
@@ -584,7 +582,7 @@ private fun PlayerContent(
 
         // Focusable video surface. It is a sibling (not an ancestor) of the
         // overlay controls so D-pad focus search can move down into the
-        // Previous channel / Select channel / Next channel buttons.
+        // Select channel / Favourite / Mute buttons.
         if (mode == PlayerMode.DIRECT) {
             Box(
                 modifier = Modifier
@@ -614,7 +612,6 @@ private fun PlayerContent(
                 channelSelectFocus = channelSelectFocus,
                 onBack = { viewModel.closePlayer() },
                 onSelectChannel = { viewModel.closePlayer() },
-                onZap = viewModel::zapPlayer,
                 onToggleFavorite = { viewModel.toggleFavorite(channel.id) },
                 isMuted = isMuted,
                 onToggleMute = ::toggleMute,
@@ -645,7 +642,6 @@ private fun PlayerControlsOverlay(
     channelSelectFocus: FocusRequester,
     onBack: () -> Unit,
     onSelectChannel: () -> Unit,
-    onZap: (Int) -> Unit,
     onToggleFavorite: () -> Unit,
     isMuted: Boolean,
     onToggleMute: () -> Unit,
@@ -769,14 +765,6 @@ private fun PlayerControlsOverlay(
                     horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
                 ) {
                     PlayerControlIconButton(
-                        icon = Icons.Rounded.SkipPrevious,
-                        contentDescription = "Previous channel",
-                        onClick = { onZap(-1) },
-                        enabled = !playerUi.isZapping,
-                        size = if (compact) 46.dp else 56.dp,
-                        onFocusedChanged = { onFocusedChanged("previous", it) },
-                    )
-                    PlayerControlIconButton(
                         icon = Icons.Rounded.LiveTv,
                         contentDescription = "Select channel",
                         onClick = onSelectChannel,
@@ -784,14 +772,6 @@ private fun PlayerControlsOverlay(
                         size = if (compact) 56.dp else 68.dp,
                         focusRequester = channelSelectFocus,
                         onFocusedChanged = { onFocusedChanged("channelSelect", it) },
-                    )
-                    PlayerControlIconButton(
-                        icon = Icons.Rounded.SkipNext,
-                        contentDescription = "Next channel",
-                        onClick = { onZap(1) },
-                        enabled = !playerUi.isZapping,
-                        size = if (compact) 46.dp else 56.dp,
-                        onFocusedChanged = { onFocusedChanged("next", it) },
                     )
                     PlayerControlIconButton(
                         icon = if (channel.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,

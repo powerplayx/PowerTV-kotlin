@@ -13,7 +13,7 @@ More screenshots: [Add channel](docs/screenshots/add-channel-tv.png) ·
 
 Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-device-test.md)
 — [final guide](docs/testing/mi5/final-guide.png) ·
-[HLS playback with icon controls](docs/testing/mi5/player-controls-2.55.png) ·
+[player toolbar (3 icon buttons)](docs/testing/mi5/player-controls-2.59.png) ·
 [muted toolbar](docs/testing/mi5/player-muted-2.55.png) ·
 [Radio filter](docs/testing/mi5/filter-radio-2.56.png) ·
 [real waveform](docs/testing/mi5/audio-wave-2.58.png) ·
@@ -28,15 +28,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.58` (versionCode `258`); versionName = `2.5 + build / 100` |
+| Version | `2.59` (versionCode `259`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.58> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.59> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.58.apk](dist/PowerTV-kotlin-2.58.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.59.apk](dist/PowerTV-kotlin-2.59.apk) (18.6 MB) |
 
 ### Features
 
@@ -76,14 +76,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.58.apk](dist/PowerTV-kotlin-2.58.apk) to an
+Copy [dist/PowerTV-kotlin-2.59.apk](dist/PowerTV-kotlin-2.59.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.58.apk
+adb install -r dist/PowerTV-kotlin-2.59.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.58](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.58)
+GitHub release: [PowerTV Kotlin 2.59](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.59)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -128,16 +128,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `8`). Override it
+`build-number.txt` holds the current build number (currently `9`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=8 assembleRelease
+.\gradlew.bat -PbuildNumber=9 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.58` (build 8); subsequent releases use tags such as `v2.59`, `v2.60`, etc.
+is `v2.59` (build 9); subsequent releases use tags such as `v2.60`, `v2.61`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -208,8 +208,8 @@ engine, the player replaces the empty video surface with a real audio stage:
 
 Tap the stage (or its label) to cycle **Wave → EQ → None → Wave**; the tap
 also reveals the controls. The chosen mode is kept while zapping until the
-player is reopened. The same bottom toolbar (Previous channel, Select channel,
-Next channel, Favourite, Mute) works as usual.
+player is reopened. The same bottom toolbar (Select channel, Favourite, Mute)
+works as usual.
 
 **Permission:** Android's `Visualizer` API requires `RECORD_AUDIO`. On first
 entering a radio station the stage shows **AUDIO ACCESS NEEDED · Tap to allow
@@ -234,7 +234,7 @@ their embedded controls. No permission is requested for video channels.
 | Guide | OK on search bar | Open the Search dialog and keyboard. Type a name; the guide filters after a 280 ms debounce. Keyboard Search/Done or **Done** applies; **Clear** resets the query. BACK hides the keyboard, then closes the dialog |
 | Guide | **⋮** on a card | **Edit channel**, **Add/Remove favourite**, or **Delete channel**; the popup has a top-right **X** and a bottom **Close** button to dismiss it without BACK |
 | Guide | TV / Radio chips | Choose **All types**, **TV** or **Radio** to filter the guide; the chips show live counts for the current search, country, category and favourites |
-| Player | D-pad **Down** | When the video is focused, move focus to the icon-only Previous channel / Select channel / Next channel / Favourite / Mute buttons; when controls are hidden, reveal them |
+| Player | D-pad **Down** | When the video is focused, move focus to the icon-only Select channel / Favourite / Mute buttons; when controls are hidden, reveal them |
 | Player | OK / Enter when the video is focused | Open the guide to select a channel (same as the center Select channel icon button) |
 | Player | Star icon in the bottom toolbar | Toggle the current channel's favourite immediately; the star fills gold while it is a favourite |
 | Player | Volume icon in the bottom toolbar | Mute or unmute direct ExoPlayer playback; the icon switches between VolumeUp and VolumeOff and is accent-tinted while muted |
@@ -255,15 +255,15 @@ buttons directly.
 
 YouTube embed mode uses the embedded player's own controls. The hardware BACK
 key always returns to the guide. Channel +/− zapping and the custom icon-only
-Previous channel / Select channel / Next channel / Favourite / Mute overlay is available on
-ExoPlayer channels; there is no pause button.
+Select channel / Favourite / Mute overlay are available on ExoPlayer channels;
+the Previous/Next toolbar buttons were removed in 2.59. There is no pause button.
 
 On a touchscreen tablet in Android touch mode, the system suppresses
 programmatic initial focus; the first D-pad key starts focus traversal
 (search bar → category chips → cards) and the focus ring is shown. On a real
 Android TV (non-touch mode), the guide requests focus on the first card on
 load, and the player uses a FocusRequester to move focus from the video surface
-into its icon-only Previous channel / Select channel / Next channel / Favourite / Mute controls;
+into its icon-only Select channel / Favourite / Mute controls;
 that TV-only path still needs a physical Android TV check.
 
 ## Channel database and images
@@ -426,13 +426,13 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.58.apk` | `34e5f9fac8426ae555bea3763b28e22f4ed9c038185e975ffdedd59a2d34becd` |
+| `dist/PowerTV-kotlin-2.59.apk` | `b6a4a5a319e6795716685f9348a69fed5f8b63425b135b76f5aa41c6a2c10613` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The final **2.58** release was then
+Android 13, 2560×1600) during development. The final **2.59** release was then
 installed on the same tablet and verified to launch; its on-device `base.apk`
 SHA-256 matched the shipped artifact. Verified on the device:
 
@@ -443,10 +443,13 @@ SHA-256 matched the shipped artifact. Verified on the device:
 - the Search dialog (`BBC` → 111 results), plus keyboard hide on close;
 - **Add → Edit → Delete** of a test HLS channel through the real UI, restoring
   the guide to 44,614 rows;
-- HLS playback with visible video frames and the icon-only Previous channel /
-  Select channel / Next channel / Favourite / Mute toolbar; tapping the center
-  Select channel icon returned to the guide, and the quick star added/removed
-  the favourite while staying in playback (2.53);
+- HLS playback with visible video frames and the earlier five-button toolbar;
+  tapping the center Select channel icon returned to the guide, and the quick
+  star added/removed the favourite while staying in playback (2.53–2.55);
+- toolbar simplification: playback of `Cool Farenheit` showed only the accent
+  **Select channel**, **Favourite** and **Mute** icons. The accessibility tree
+  contained no Previous/Next channel nodes; those two buttons were removed
+  (2.59). CH+/CH− hardware zapping remains in the key handler;
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was
@@ -526,7 +529,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.58.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.59.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native
