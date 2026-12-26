@@ -8,8 +8,8 @@ Date: 2026-12-26
 | Android | 13 / API 33 |
 | Display | 2560×1600, density 360, landscape during the session |
 | Connection | Wireless debugging (`adb-c5e9a38d-8tHF21`, 192.168.1.114:37579) |
-| Final release APK | `dist/PowerTV-kotlin-2.53.apk` (versionName 2.53, versionCode 253) |
-| On-device APK SHA-256 | `c352dd372ed37a369ea5eaed19bf1a5dcd1feeecb31221bb7d55c7d2cc5efe97` |
+| Final release APK | `dist/PowerTV-kotlin-2.54.apk` (versionName 2.54, versionCode 254) |
+| On-device APK SHA-256 | `3a60aa2cc90181b0ff4e823ff3f2a6104b268ef2a134cc753174125d9b391555` |
 
 The same SHA-256 was read back from the installed
 `/data/app/.../com.powerplayx.powertv-.../base.apk` after installation.
@@ -19,16 +19,17 @@ development (pre-release build, versionName 3.0.0, versionCode 300). The
 version scheme was then changed to `2.5 + build/100`; 2.50 was the first GitHub
 release, 2.51 added the startup location country filter, 2.52 replaced the
 player's text buttons with icon-only Previous channel / Select channel / Next
-channel controls, and **2.53** adds a quick favourite star to that bottom
-toolbar. The final 2.53 release is installed on the tablet (hash above); the
-location filter was re-verified on launch, then a Thai HLS channel was played
-to check the four-button toolbar and quick favourite toggle.
+channel controls, 2.53 added a quick favourite star to that bottom toolbar, and
+**2.54** adds visible Close buttons to the channel options popup. The final
+2.54 release is installed on the tablet (hash above); the location filter was
+re-verified on launch, then the channel options popup was opened to verify both
+Close buttons dismiss it without BACK.
 
 ## Results
 
 | Area | Result | Evidence |
 |---|---|---|
-| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.53 release installed over 2.52 and launched successfully with the location-detected Thailand filter. | [Final guide](mi5/final-guide.png) |
+| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.54 release installed over 2.53 and launched successfully with the location-detected Thailand filter. | [Final guide](mi5/final-guide.png) |
 | Guide / server images | Passed. Real logos loaded for cards such as `&TV`, `+TV`, `.black`, `.red`, `.sci-fi`, `BBC` and `BBC Alba`; missing logos used the local placeholder. | [Final guide](mi5/final-guide.png), [BBC results](mi5/bbc-results.png) |
 | Search | Passed. Tapping the search bar opens a dialog with the keyboard. Typing `BBC` produced 111 results; typing `Mi5` after adding a test channel produced one. Closing the dialog no longer leaves the keyboard above the guide. | [Search dialog](mi5/search-dialog.png), [BBC results](mi5/bbc-results.png) |
 | Add channel | Passed. `Add channel` opened the editor; entered `Mi5 Test TV` and the Mux test HLS URL; saving returned to the guide with 44,615 channels. | [Add editor](mi5/add-channel-editor.png) |
@@ -36,12 +37,13 @@ to check the four-button toolbar and quick favourite toggle.
 | Delete channel | Passed. ⋮ → Delete channel → confirmation removed the test row; the `Mi5` search then showed “No channels found”; Clear filters restored 44,614 channels. | — |
 | HLS playback | Passed on 2.53. Thai channel `3HD` played full-screen. The bottom controls are icon-only: Previous channel, accent-coloured Select channel (TV icon), Next channel, then a Favourite star — there is no pause or text-labelled control. Tapping Select channel returned to the guide with the Thailand filter still applied. | [Icon-only player controls](mi5/player-controls-2.53.png) |
 | Quick favourite (2.53) | Passed. While `3HD` was playing, tapping the bottom toolbar star added the favourite: both star icons filled gold and the “Added to favorites” pill appeared. Tapping the bottom star again removed it (outlined star, “Add to favorites” content description). The test favourite was removed before cleanup. | [Quick favourite active](mi5/player-favorite-quick-2.53.png) |
+| Channel options popup (2.54) | Passed. Opening ⋮ on `103 Like FM` showed the redesigned popup: a top-right **X** (`Close channel options`) and a wide bottom **Close** button, with the hint “Close or BACK closes”. Tapping the bottom Close dismissed the popup to the Thailand guide (191 channels, Favorites 0). Reopening and tapping the top-right X also dismissed it. | [Popup with Close buttons](mi5/channel-menu-close-2.54.png) |
 | YouTube-only fallback | Passed. `Euronews Albania` opened in the WebView embed; logcat showed Chromium audio focus and an `AudioPlaybackConfiguration ... state:started` entry for PowerTV. Hardware BACK returned to the guide and stopped audio. The secure/DRM-protected video surface makes `screencap` black, so no useful screenshot exists for this case. | — |
 | D-pad on guide | Passed. Injected D-pad keys moved the focus ring from the search bar to category chips, then cards; the ring was visible on the focused card. Focusing the search bar did not open the keyboard until activated. | [D-pad focus on card](mi5/dpad-card-focus.png) |
 | Startup location: permission prompt | Passed. After `pm clear` + revoking approximate location, the first launch showed “Allow PowerTV to access this device’s approximate location?”. Tapping **While using the app** granted the permission and the app proceeded to detect Thailand. | [Permission prompt](mi5/location-permission-prompt.png) |
 | Startup location: no favourites | Passed. With approximate location granted, no favourites and the tablet located in Thailand, the app opened with the 🇹🇭 **Thailand** country filter and **191 channels**. | [Thailand filter](mi5/location-country-th.png) |
 | Startup location: favourites exist | Passed. Added one favourite, force-stopped and relaunched: location was **not** used, the guide opened with **All countries**, **All (44614)** and **Favorites (1)**. Removing the favourite and restarting applied **Thailand (191)** again. | — |
-| Safety cleanup | The temporary `Mi5 Test TV` channel and test favourite were removed. The final 2.53 APK was removed from Download, temporary package-verifier settings were restored to unset, and PowerTV was left at the location-detected Thailand guide with **Favorites (0)** after the Select channel icon returned from playback. | [Thailand filter](mi5/location-country-th.png) |
+| Safety cleanup | The temporary `Mi5 Test TV` channel and test favourite were removed. The final 2.54 APK was removed from Download, temporary package-verifier settings were restored to unset, and PowerTV was left at the location-detected Thailand guide with **Favorites (0)** after the popup Close button dismissed the menu. | [Thailand filter](mi5/location-country-th.png) |
 
 ## Touch-mode note
 
@@ -80,3 +82,6 @@ check for couch-remote focus inside the full-screen player overlay.
 7. In 2.53 a quick favourite star was added to the bottom player toolbar. It
    uses the existing favourite toggle; the star is outlined when inactive and
    filled gold when active, with a visible “Added to favorites” confirmation.
+8. In 2.54 the channel options popup gained a top-right **X** and a wide bottom
+   **Close** button so it can be dismissed by tapping without knowing the BACK
+   gesture. The footer hint now reads “Close or BACK closes”.

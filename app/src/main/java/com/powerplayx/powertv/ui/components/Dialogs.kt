@@ -611,21 +611,32 @@ fun ChannelMenuDialog(
                 shadowElevation = 24.dp,
             ) {
                 Column(modifier = Modifier.padding(22.dp)) {
-                    Text(
-                        text = "CHANNEL OPTIONS",
-                        color = PowerDim,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.4.sp,
-                    )
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        text = channel.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = PowerText,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "CHANNEL OPTIONS",
+                                color = PowerDim,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.4.sp,
+                            )
+                            Spacer(Modifier.height(5.dp))
+                            Text(
+                                text = channel.name,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = PowerText,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        TvIconButton(
+                            icon = Icons.Rounded.Close,
+                            contentDescription = "Close channel options",
+                            onClick = onDismiss,
+                            size = 38.dp,
+                            background = Color.Transparent,
+                        )
+                    }
                     Spacer(Modifier.height(16.dp))
                     ChannelMenuRow(
                         icon = Icons.Rounded.Edit,
@@ -649,8 +660,17 @@ fun ChannelMenuDialog(
                         onClick = onDelete,
                     )
                     Spacer(Modifier.height(14.dp))
+                    ActionButton(
+                        text = "Close",
+                        icon = Icons.Rounded.Close,
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = ActionButtonStyle.SECONDARY,
+                        compact = true,
+                    )
+                    Spacer(Modifier.height(9.dp))
                     Text(
-                        text = "D-pad: choose  •  OK: select  •  BACK: close",
+                        text = "D-pad: choose  •  OK: select  •  Close or BACK closes",
                         color = PowerDim,
                         fontSize = 11.sp,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
