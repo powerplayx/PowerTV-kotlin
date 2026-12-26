@@ -64,6 +64,8 @@ fun PowerTvRoot(viewModel: MainViewModel = viewModel()) {
         // A filter/sort change should return to the top. Do not scroll on the
         // initial load when the grid is already at item 0: that unnecessary
         // re-layout can race the guide's initial focus request.
+        // Returning from the player keeps the played channel as the target.
+        if (state.guideFocusChannelId != null) return@LaunchedEffect
         if (state.filterRevision > 0 &&
             state.channels.isNotEmpty() &&
             (gridState.firstVisibleItemIndex != 0 || gridState.firstVisibleItemScrollOffset != 0)

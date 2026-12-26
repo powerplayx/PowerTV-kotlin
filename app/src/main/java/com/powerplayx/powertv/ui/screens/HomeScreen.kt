@@ -94,7 +94,13 @@ fun HomeScreen(
     var dialog by remember { mutableStateOf<HomeDialog?>(null) }
     var focusedChannelId by remember { mutableStateOf<String?>(null) }
     var autoFocusSettled by remember { mutableStateOf(false) }
+    var pendingFocusChannelId by remember { mutableStateOf<String?>(null) }
+    var guideFocusLoadAttempts by remember { mutableStateOf(0) }
     val firstVisibleKey = gridState.layoutInfo.visibleItemsInfo.firstOrNull()?.key as? String
+    val focusToRequestChannelId = when {
+        state.guideFocusChannelId != null -> pendingFocusChannelId
+        else -> pendingFocusChannelId ?: firstVisibleKey
+    }
 
     val lastVisibleIndex = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
     LaunchedEffect(
@@ -111,6 +117,36 @@ fun HomeScreen(
             lastVisibleIndex >= state.channels.lastIndex - 8
         ) {
             viewModel.loadMore()
+        }
+    }
+    LaunchedEffect(state.guideFocusChannelId) {
+        guideFocusLoadAttempts = 0
+    }
+    LaunchedEffect(
+        state.guideFocusChannelId,
+        state.channels,
+        state.loading,
+        state.loadingMore,
+        state.hasMore,
+    ) {
+        val targetId = state.guideFocusChannelId ?: return@LaunchedEffect
+        val targetIndex = state.channels.indexOfFirst { it.id == targetId }
+        if (targetIndex >= 0) {
+            pendingFocusChannelId = targetId
+            autoFocusSettled = false
+            gridState.scrollToItem(targetIndex)
+            viewModel.consumeGuideFocusRequest(targetId)
+        } else if (!state.loading &&
+            !state.loadingMore &&
+            state.hasMore &&
+            guideFocusLoadAttempts < 8
+        ) {
+            // A hardware CH+/− zap may have moved past the loaded pages.
+            // Load a few more pages so the played channel can receive focus.
+            guideFocusLoadAttempts += 1
+            viewModel.loadMore()
+        } else if (!state.loading && !state.loadingMore) {
+            viewModel.consumeGuideFocusRequest(targetId)
         }
     }
 
@@ -278,7 +314,7 @@ fun HomeScreen(
                                     channel = channel,
                                     onOpen = { viewModel.openPlayer(channel) },
                                     onMenu = { dialog = HomeDialog.Menu(channel) },
-                                    requestFocusOnAttach = !autoFocusSettled && channel.id == firstVisibleKey,
+                                    requestFocusOnAttach = !autoFocusSettled && channel.id == focusToRequestChannelId,
                                     onFocusedChanged = { focused ->
                                         if (focused) {
                                             focusedChannelId = channel.id

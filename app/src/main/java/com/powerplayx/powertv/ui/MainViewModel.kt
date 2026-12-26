@@ -79,6 +79,7 @@ data class MainUiState(
     val message: UiMessage? = null,
     val filterRevision: Int = 0,
     val locationPermissionRequestPending: Boolean = false,
+    val guideFocusChannelId: String? = null,
 )
 
 enum class MainScreen {
@@ -496,15 +497,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openPlayer(channel: Channel) {
         _state.update {
-            it.copy(player = PlayerUi(channel = channel, filter = it.filter, sort = it.sort))
+            it.copy(
+                player = PlayerUi(channel = channel, filter = it.filter, sort = it.sort),
+                guideFocusChannelId = null,
+            )
         }
     }
 
     fun closePlayer() {
-        if (_state.value.player?.isZapping == true) {
-            // The user can still leave; the pending zap result is ignored by id below.
+        val targetId = _state.value.player?.channel?.id
+        _state.update {
+            it.copy(
+                player = null,
+                guideFocusChannelId = targetId,
+            )
         }
-        _state.update { it.copy(player = null) }
+    }
+
+    fun consumeGuideFocusRequest(channelId: String) {
+        _state.update {
+            if (it.guideFocusChannelId == channelId) it.copy(guideFocusChannelId = null) else it
+        }
     }
 
     fun toggleFavorite(channelId: String) {
