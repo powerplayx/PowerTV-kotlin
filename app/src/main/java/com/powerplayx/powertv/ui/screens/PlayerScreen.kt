@@ -104,6 +104,7 @@ import com.powerplayx.powertv.ui.MainViewModel
 import com.powerplayx.powertv.ui.PlayerUi
 import com.powerplayx.powertv.ui.components.ActionButton
 import com.powerplayx.powertv.ui.components.ActionButtonStyle
+import com.powerplayx.powertv.ui.components.AudioOnlyVisualizer
 import com.powerplayx.powertv.ui.components.LabelBadge
 import com.powerplayx.powertv.ui.components.TvIconButton
 import com.powerplayx.powertv.ui.theme.PowerAccent
@@ -436,30 +437,39 @@ private fun PlayerContent(
     ) {
         when (mode) {
             PlayerMode.DIRECT -> {
-                AndroidView(
-                    factory = { viewContext ->
-                        PlayerView(viewContext).apply {
-                            useController = false
-                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            player = exoPlayer
-                            setBackgroundColor(AndroidColor.BLACK)
-                            keepScreenOn = true
-                            isFocusable = false
-                            isFocusableInTouchMode = false
-                            isClickable = false
-                            descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-                        }
-                    },
-                    update = { view ->
-                        view.player = exoPlayer
-                        view.keepScreenOn = true
-                    },
-                    onRelease = { view ->
-                        view.player = null
-                        view.keepScreenOn = false
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                if (channel.isAudioOnly) {
+                    AudioOnlyVisualizer(
+                        channel = channel,
+                        isPlaying = isPlaying,
+                        isBuffering = isBuffering,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    AndroidView(
+                        factory = { viewContext ->
+                            PlayerView(viewContext).apply {
+                                useController = false
+                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                player = exoPlayer
+                                setBackgroundColor(AndroidColor.BLACK)
+                                keepScreenOn = true
+                                isFocusable = false
+                                isFocusableInTouchMode = false
+                                isClickable = false
+                                descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+                            }
+                        },
+                        update = { view ->
+                            view.player = exoPlayer
+                            view.keepScreenOn = true
+                        },
+                        onRelease = { view ->
+                            view.player = null
+                            view.keepScreenOn = false
+                        },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
 
             PlayerMode.YOUTUBE -> {

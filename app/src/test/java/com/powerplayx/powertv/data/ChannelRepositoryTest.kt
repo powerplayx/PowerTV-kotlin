@@ -72,6 +72,11 @@ class ChannelRepositoryTest {
         assertEquals(18_015, tvOnly.total)
         assertEquals(26_599, radioOnly.total)
         assertEquals(44_614, tvOnly.total + radioOnly.total)
+        assertTrue(radioOnly.channels.all { it.isAudioOnly })
+        assertTrue(tvOnly.channels.none { it.isAudioOnly })
+        val manualRadio = repository.loadPage(ChannelFilter(query = "Cool Farenheit"), SortOrder.AZ, 10, 0)
+        assertEquals(1, manualRadio.total)
+        assertTrue(manualRadio.channels.single().isAudioOnly)
         val thai = repository.loadPage(ChannelFilter(country = "TH"), SortOrder.AZ, 30, 0)
         assertEquals(191, thai.total)
         assertEquals(

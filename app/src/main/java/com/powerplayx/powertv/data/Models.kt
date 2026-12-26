@@ -18,6 +18,7 @@ data class Channel(
     val streamUrls: List<String> = emptyList(),
     val youtubeUrls: List<String> = emptyList(),
     val isFavorite: Boolean = false,
+    val isAudioOnly: Boolean = false,
 )
 
 data class ChannelDraft(

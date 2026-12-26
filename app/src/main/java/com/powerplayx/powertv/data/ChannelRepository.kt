@@ -327,6 +327,7 @@ class ChannelRepository(context: Context) {
         streamUrls = splitPipe(getString(14)),
         youtubeUrls = splitPipe(getString(15)),
         isFavorite = getInt(16) != 0,
+        isAudioOnly = getInt(17) != 0,
     )
 
     private fun splitPipe(value: String?): List<String> =
@@ -344,6 +345,8 @@ class ChannelRepository(context: Context) {
                 "c.hd AS hd, COALESCE(c.source, '') AS source, " +
                 "COALESCE(c.stream_urls, '') AS stream_urls, " +
                 "COALESCE(c.youtube_urls, '') AS youtube_urls, " +
-                "CASE WHEN f.channel_id IS NULL THEN 0 ELSE 1 END AS is_favorite"
+                "CASE WHEN f.channel_id IS NULL THEN 0 ELSE 1 END AS is_favorite, " +
+                "CASE WHEN COALESCE(c.famelack_kind, '') = 'radio' OR COALESCE(c.cat, '') = 'radio' " +
+                "THEN 1 ELSE 0 END AS is_audio_only"
     }
 }
