@@ -33,6 +33,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.Refresh
@@ -165,6 +167,7 @@ private fun PlayerContent(
     var retryTick by remember { mutableIntStateOf(0) }
     var ytReload by remember { mutableIntStateOf(0) }
     var isPlaying by remember { mutableStateOf(false) }
+    var isMuted by remember { mutableStateOf(false) }
     var isBuffering by remember { mutableStateOf(initialMode == PlayerMode.DIRECT) }
     var errorEvent by remember { mutableIntStateOf(0) }
     var lastErrorCode by remember { mutableStateOf<Int?>(null) }
@@ -217,6 +220,10 @@ private fun PlayerContent(
         exoPlayer.setMediaItem(attempt.toMediaItem())
         exoPlayer.prepare()
         exoPlayer.playWhenReady = true
+    }
+
+    LaunchedEffect(exoPlayer, isMuted) {
+        exoPlayer?.volume = if (isMuted) 0f else 1f
     }
 
     LaunchedEffect(errorEvent) {
@@ -275,6 +282,13 @@ private fun PlayerContent(
         if (mode != PlayerMode.DIRECT || errorMessage != null) return
         val exo = exoPlayer ?: return
         if (exo.isPlaying) exo.pause() else exo.play()
+        controlsVisible = true
+    }
+
+    fun toggleMute() {
+        if (mode != PlayerMode.DIRECT || errorMessage != null) return
+        isMuted = !isMuted
+        exoPlayer?.volume = if (isMuted) 0f else 1f
         controlsVisible = true
     }
 
@@ -529,6 +543,8 @@ private fun PlayerContent(
                 onSelectChannel = { viewModel.closePlayer() },
                 onZap = viewModel::zapPlayer,
                 onToggleFavorite = { viewModel.toggleFavorite(channel.id) },
+                isMuted = isMuted,
+                onToggleMute = ::toggleMute,
                 onFocusedChanged = ::onControlFocus,
             )
         }
@@ -558,6 +574,8 @@ private fun PlayerControlsOverlay(
     onSelectChannel: () -> Unit,
     onZap: (Int) -> Unit,
     onToggleFavorite: () -> Unit,
+    isMuted: Boolean,
+    onToggleMute: () -> Unit,
     onFocusedChanged: (String, Boolean) -> Unit,
 ) {
     val horizontal = if (compact) 16.dp else 30.dp
@@ -709,6 +727,14 @@ private fun PlayerControlsOverlay(
                         size = if (compact) 46.dp else 56.dp,
                         iconTint = if (channel.isFavorite) PowerGold else null,
                         onFocusedChanged = { onFocusedChanged("favoriteQuick", it) },
+                    )
+                    PlayerControlIconButton(
+                        icon = if (isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = if (isMuted) "Unmute audio" else "Mute audio",
+                        onClick = onToggleMute,
+                        size = if (compact) 46.dp else 56.dp,
+                        iconTint = if (isMuted) PowerAccent else null,
+                        onFocusedChanged = { onFocusedChanged("mute", it) },
                     )
                 }
                 Spacer(Modifier.height(12.dp))
