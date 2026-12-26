@@ -1,8 +1,12 @@
 package com.powerplayx.powertv.ui.screens
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
+import android.media.AudioManager
+import android.os.SystemClock
 import android.view.KeyEvent as AndroidKeyEvent
 import android.view.ViewGroup
 import android.webkit.WebResourceError
@@ -11,6 +15,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,6 +89,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -105,8 +113,10 @@ import com.powerplayx.powertv.ui.PlayerUi
 import com.powerplayx.powertv.ui.components.ActionButton
 import com.powerplayx.powertv.ui.components.ActionButtonStyle
 import com.powerplayx.powertv.ui.components.AudioOnlyVisualizer
+import com.powerplayx.powertv.ui.components.AudioVisualizerMode
 import com.powerplayx.powertv.ui.components.LabelBadge
 import com.powerplayx.powertv.ui.components.TvIconButton
+import com.powerplayx.powertv.ui.components.rememberAudioVisualizerSignal
 import com.powerplayx.powertv.ui.theme.PowerAccent
 import com.powerplayx.powertv.ui.theme.PowerBorder
 import com.powerplayx.powertv.ui.theme.PowerDanger
@@ -175,15 +185,41 @@ private fun PlayerContent(
     var controlsVisible by remember { mutableStateOf(true) }
     var focusedControl by remember { mutableStateOf<String?>(null) }
     var rootFocused by remember { mutableStateOf(false) }
+    var visualizerMode by remember { mutableStateOf(AudioVisualizerMode.WAVE) }
+    var hasAudioCapturePermission by remember { mutableStateOf(hasRecordAudioPermission(context)) }
+    var suppressVisualizerTapUntil by remember { mutableLongStateOf(0L) }
+    var lastVisualizerTapAt by remember { mutableLongStateOf(0L) }
 
     val rootFocus = remember { FocusRequester() }
     val channelSelectFocus = remember { FocusRequester() }
     val retryFocus = remember { FocusRequester() }
     val lifecycleOwner = LocalLifecycleOwner.current
-
-    val exoPlayer: ExoPlayer? = remember(channel.id, mode, retryTick) {
-        if (mode == PlayerMode.DIRECT) createExoPlayer(context) else null
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasAudioCapturePermission = granted
+        if (granted) suppressVisualizerTapUntil = SystemClock.elapsedRealtime() + 700L
     }
+
+    val audioSessionId = remember(channel.id, mode, retryTick, channel.isAudioOnly) {
+        if (mode == PlayerMode.DIRECT && channel.isAudioOnly) {
+            runCatching {
+                context.getSystemService(AudioManager::class.java)?.generateAudioSessionId() ?: 0
+            }.getOrDefault(0)
+        } else {
+            0
+        }
+    }
+    val exoPlayer: ExoPlayer? = remember(channel.id, mode, retryTick, audioSessionId) {
+        if (mode == PlayerMode.DIRECT) createExoPlayer(context, audioSessionId) else null
+    }
+    val visualizerSignal = rememberAudioVisualizerSignal(
+        enabled = channel.isAudioOnly &&
+            mode == PlayerMode.DIRECT &&
+            hasAudioCapturePermission &&
+            visualizerMode != AudioVisualizerMode.NONE,
+        audioSessionId = audioSessionId,
+    )
 
     DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
@@ -252,6 +288,7 @@ private fun PlayerContent(
                 }
 
                 Lifecycle.Event.ON_START -> {
+                    hasAudioCapturePermission = hasRecordAudioPermission(context)
                     if (resumeOnStart && exoPlayer != null) {
                         exoPlayer.play()
                         resumeOnStart = false
@@ -440,6 +477,9 @@ private fun PlayerContent(
                 if (channel.isAudioOnly) {
                     AudioOnlyVisualizer(
                         channel = channel,
+                        mode = visualizerMode,
+                        signal = visualizerSignal,
+                        hasAudioPermission = hasAudioCapturePermission,
                         isPlaying = isPlaying,
                         isBuffering = isBuffering,
                         modifier = Modifier.fillMaxSize(),
@@ -509,10 +549,33 @@ private fun PlayerContent(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .pointerInput(mode, errorMessage) {
+                    .pointerInput(
+                        mode,
+                        errorMessage,
+                        channel.isAudioOnly,
+                        hasAudioCapturePermission,
+                        visualizerMode,
+                    ) {
                         detectTapGestures {
-                            if (errorMessage == null) {
-                                if (controlsVisible) hideControls() else controlsVisible = true
+                            if (errorMessage != null) return@detectTapGestures
+                            if (channel.isAudioOnly && mode == PlayerMode.DIRECT) {
+                                val now = SystemClock.elapsedRealtime()
+                                if (now < suppressVisualizerTapUntil ||
+                                    now - lastVisualizerTapAt < 300L
+                                ) {
+                                    return@detectTapGestures
+                                }
+                                lastVisualizerTapAt = now
+                                if (!hasAudioCapturePermission && visualizerMode != AudioVisualizerMode.NONE) {
+                                    audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                } else {
+                                    visualizerMode = visualizerMode.next()
+                                }
+                                controlsVisible = true
+                            } else if (controlsVisible) {
+                                hideControls()
+                            } else {
+                                controlsVisible = true
                             }
                         }
                     },
@@ -749,7 +812,11 @@ private fun PlayerControlsOverlay(
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = "D-pad: controls   •   OK: select channel   •   CH+ / CH−: change channel   •   BACK: guide",
+                    text = if (channel.isAudioOnly) {
+                        "Tap: Wave / EQ / Off   •   OK: select channel   •   BACK: guide"
+                    } else {
+                        "D-pad: controls   •   OK: select channel   •   CH+ / CH−: change channel   •   BACK: guide"
+                    },
                     color = Color.White.copy(alpha = 0.72f),
                     fontSize = if (compact) 10.sp else 12.sp,
                     textAlign = TextAlign.Center,
@@ -936,7 +1003,7 @@ private fun PlayerErrorPanel(
 }
 
 @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
-private fun createExoPlayer(context: Context): ExoPlayer {
+private fun createExoPlayer(context: Context, audioSessionId: Int = 0): ExoPlayer {
     val httpFactory = DefaultHttpDataSource.Factory()
         .setUserAgent("PowerTV/3.0 (Android)")
         .setConnectTimeoutMs(15_000)
@@ -949,8 +1016,13 @@ private fun createExoPlayer(context: Context): ExoPlayer {
         .build()
         .apply {
             repeatMode = Player.REPEAT_MODE_OFF
+            if (audioSessionId != 0) setAudioSessionId(audioSessionId)
         }
 }
+
+private fun hasRecordAudioPermission(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+        PackageManager.PERMISSION_GRANTED
 
 private fun PlaybackAttempt.toMediaItem(): MediaItem {
     val builder = MediaItem.Builder()

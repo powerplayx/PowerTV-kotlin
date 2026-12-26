@@ -16,7 +16,10 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 [HLS playback with icon controls](docs/testing/mi5/player-controls-2.55.png) ·
 [muted toolbar](docs/testing/mi5/player-muted-2.55.png) ·
 [Radio filter](docs/testing/mi5/filter-radio-2.56.png) ·
-[audio-only visualizer](docs/testing/mi5/audio-visualizer-2.57.png) ·
+[real waveform](docs/testing/mi5/audio-wave-2.58.png) ·
+[real EQ](docs/testing/mi5/audio-eq-2.58.png) ·
+[visualization off](docs/testing/mi5/audio-none-2.58.png) ·
+[audio access needed](docs/testing/mi5/audio-access-needed-2.58.png) ·
 [quick favourite active](docs/testing/mi5/player-favorite-quick-2.53.png) ·
 [channel options with Close buttons](docs/testing/mi5/channel-menu-close-2.54.png).
 
@@ -25,15 +28,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.57` (versionCode `257`); versionName = `2.5 + build / 100` |
+| Version | `2.58` (versionCode `258`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.57> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.58> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.57.apk](dist/PowerTV-kotlin-2.57.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.58.apk](dist/PowerTV-kotlin-2.58.apk) (18.6 MB) |
 
 ### Features
 
@@ -58,8 +61,9 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   accent tint while muted for ExoPlayer streams.
 - **TV / Radio filter chips** above the category chips, with live counts, so the
   guide can show only TV channels, only radio stations, or all types.
-- **Audio-only visualizer:** radio stations show an animated waveform and
-  graphic equalizer with the station logo instead of an empty video surface.
+- **Real audio visualizer:** radio stations show a real **Wave** or 28-band
+  **EQ** from the actual ExoPlayer output. Tap the stage to cycle
+  **Wave → EQ → None**. No microphone recording is stored or sent.
 - **Startup location filter:** when there are no favourite channels, the app
   asks once for approximate location, detects the country, and starts with the
   matching country filter. If favourites exist, location is not used.
@@ -72,14 +76,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.57.apk](dist/PowerTV-kotlin-2.57.apk) to an
+Copy [dist/PowerTV-kotlin-2.58.apk](dist/PowerTV-kotlin-2.58.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.57.apk
+adb install -r dist/PowerTV-kotlin-2.58.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.57](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.57)
+GitHub release: [PowerTV Kotlin 2.58](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.58)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -124,16 +128,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `7`). Override it
+`build-number.txt` holds the current build number (currently `8`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=7 assembleRelease
+.\gradlew.bat -PbuildNumber=8 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.57` (build 7); subsequent releases use tags such as `v2.58`, `v2.59`, etc.
+is `v2.58` (build 8); subsequent releases use tags such as `v2.59`, `v2.60`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -191,18 +195,35 @@ row reads **All types (191) · TV (155) · Radio (36)**.
 
 When a channel is audio-only (the same rows used by the **Radio** type:
 `famelack_kind = 'radio'` or `cat = 'radio'`) and ExoPlayer is its playback
-engine, the player replaces the empty video surface with an audio stage:
+engine, the player replaces the empty video surface with a real audio stage:
 
 - station logo and name, plus **AUDIO ONLY · LIVE RADIO** (or **TUNING IN…**
   while buffering);
-- two animated waveform ribbons and a 28-bar rounded graphic equalizer;
-- the same bottom toolbar (Previous channel, Select channel, Next channel,
-  Favourite, Mute) and tap/D-pad controls.
+- **Wave** — a 512-sample oscilloscope waveform captured from the live
+  ExoPlayer audio session;
+- **EQ** — 28 log-spaced frequency bands computed from the real FFT, with
+  per-frame auto-gain, smoothing and a reflection;
+- **None** — hides the Wave/EQ drawing and leaves the station stage/dark
+  background; the current mode is always shown under the status.
 
-The animation is decorative and runs while ExoPlayer is playing; it does not
-request `RECORD_AUDIO` and is not a measured audio spectrum. Video channels keep
-the normal `PlayerView`; YouTube-embedded stations keep the embedded player's
-own controls.
+Tap the stage (or its label) to cycle **Wave → EQ → None → Wave**; the tap
+also reveals the controls. The chosen mode is kept while zapping until the
+player is reopened. The same bottom toolbar (Previous channel, Select channel,
+Next channel, Favourite, Mute) works as usual.
+
+**Permission:** Android's `Visualizer` API requires `RECORD_AUDIO`. On first
+entering a radio station the stage shows **AUDIO ACCESS NEEDED · Tap to allow
+live Wave / EQ**. Tapping it opens the system prompt; after allowing, the real
+Wave/EQ begins. Denying simply leaves the station stage without real
+visualisation, and tapping asks again. The permission is used only to read
+waveform levels and FFT magnitudes from this app's own ExoPlayer session — no
+microphone audio is recorded, stored or uploaded. Returning to the app from
+Settings also picks up a newly granted permission. The manifest declares
+`android.hardware.microphone` as `required="false"`, so Android TV boxes without
+a microphone remain supported.
+
+Video channels keep the normal `PlayerView`; YouTube-embedded stations keep
+their embedded controls. No permission is requested for video channels.
 
 ## Remote and touch controls
 
@@ -217,7 +238,7 @@ own controls.
 | Player | OK / Enter when the video is focused | Open the guide to select a channel (same as the center Select channel icon button) |
 | Player | Star icon in the bottom toolbar | Toggle the current channel's favourite immediately; the star fills gold while it is a favourite |
 | Player | Volume icon in the bottom toolbar | Mute or unmute direct ExoPlayer playback; the icon switches between VolumeUp and VolumeOff and is accent-tinted while muted |
-| Player | Audio-only / Radio station | Shows the animated waveform + graphic-EQ stage with the station logo instead of a black video area; the channel toolbar and mute toggle work as usual |
+| Player (touch) | Audio-only / Radio stage | Tap the stage to cycle **Wave → EQ → None → Wave**; shows the current mode label. The first tap without audio permission opens the Android audio-access prompt |
 | Player | Media Play/Pause key | Play or pause |
 | Player | **CH+ / CH−** | Previous / next channel in the same filtered, sorted guide |
 | Player | MENU / INFO | Reveal the controls overlay |
@@ -369,11 +390,11 @@ Run all JVM tests:
 .\gradlew.bat testDebugUnitTest
 ```
 
-The suite has 32 tests:
+The suite has 35 tests:
 
-- 30 pure JVM tests for logo URL resolution, field validation, country
-  code mapping, playback fallback planning and filter/sort SQL generation,
-  including the TV/Radio split predicates.
+- 33 pure JVM tests for logo URL resolution, field validation, country
+  code mapping, playback fallback planning, filter/sort SQL generation,
+  the TV/Radio split predicates, and the real waveform/FFT-to-bar conversions.
 - `ChannelRepositoryTest` (Robolectric, Android 15 SQLite): validates the real
   44,614-row seed, paging, filters, facets, favourites, CH+/CH− navigation and
   add → favorite → update → delete against Android's SQLite implementation.
@@ -405,13 +426,13 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.57.apk` | `3ed0941442e686b016a062c001777f9483f0c12715fb7e7b83cc3b674cb015a8` |
+| `dist/PowerTV-kotlin-2.58.apk` | `34e5f9fac8426ae555bea3763b28e22f4ed9c038185e975ffdedd59a2d34becd` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The final **2.57** release was then
+Android 13, 2560×1600) during development. The final **2.58** release was then
 installed on the same tablet and verified to launch; its on-device `base.apk`
 SHA-256 matched the shipped artifact. Verified on the device:
 
@@ -436,11 +457,12 @@ SHA-256 matched the shipped artifact. Verified on the device:
   Farenheit`, `Smooth FM 105.5`); tapping **TV** opened **TV channels** with
   **155 channels**; **All types** restored **All channels · 191 channels**
   (2.56);
-- audio-only visualizer: from the Radio filter, playing `Cool Farenheit`
-  showed the animated waveform ribbons and 28-bar graphic equalizer with the
-  station logo, name and **AUDIO ONLY · LIVE RADIO**. Two captures 450 ms apart
-  differed, confirming the animation; the error state for a non-playing radio
-  source still rendered the visualizer behind its panel (2.57);
+- real audio visualizer: from the Radio filter, playing `Cool Farenheit`
+  showed the real oscilloscope **Wave** and then the real FFT **EQ**; tapping
+  cycled **Wave → EQ → None → Wave** (the off state shows “Visualization off”
+  and no drawing). Captures 450 ms apart differed in both Wave and EQ modes.
+  Without `RECORD_AUDIO` the stage showed **AUDIO ACCESS NEEDED**; tapping
+  opened the Android prompt, and allowing it started the real Wave (2.58);
 - channel options popup has a visible top-right **X** and bottom **Close**
   button; both dismissed the popup back to the Thailand guide without BACK
   (2.54);
@@ -504,7 +526,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.57.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.58.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native
