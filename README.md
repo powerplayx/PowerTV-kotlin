@@ -22,6 +22,7 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
 | Version | `2.50` (versionCode `250`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.50> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
@@ -58,6 +59,9 @@ Android TV, phone or tablet and open it, or sideload with:
 ```bash
 adb install -r dist/PowerTV-kotlin-2.50.apk
 ```
+
+GitHub release: [PowerTV Kotlin 2.50](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.50)
+— APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
 the old WebView app on a device was signed with a different release key,
