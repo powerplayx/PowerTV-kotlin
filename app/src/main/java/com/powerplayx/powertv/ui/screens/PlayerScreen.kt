@@ -13,6 +13,7 @@ import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -28,12 +29,12 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
@@ -54,12 +55,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -68,10 +72,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -104,6 +110,7 @@ import com.powerplayx.powertv.ui.theme.PowerDanger
 import com.powerplayx.powertv.ui.theme.PowerDim
 import com.powerplayx.powertv.ui.theme.PowerGold
 import com.powerplayx.powertv.ui.theme.PowerMuted
+import com.powerplayx.powertv.ui.theme.PowerOnAccent
 import com.powerplayx.powertv.ui.theme.PowerSurface
 import com.powerplayx.powertv.ui.theme.PowerText
 import com.powerplayx.powertv.util.LogoUrl
@@ -166,7 +173,7 @@ private fun PlayerContent(
     var rootFocused by remember { mutableStateOf(false) }
 
     val rootFocus = remember { FocusRequester() }
-    val playPauseFocus = remember { FocusRequester() }
+    val channelSelectFocus = remember { FocusRequester() }
     val retryFocus = remember { FocusRequester() }
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -360,7 +367,7 @@ private fun PlayerContent(
                 AndroidKeyEvent.KEYCODE_NUMPAD_ENTER,
                 -> {
                     if (down && rootFocused && mode == PlayerMode.DIRECT) {
-                        togglePlayback()
+                        viewModel.closePlayer()
                         true
                     } else {
                         false
@@ -372,7 +379,7 @@ private fun PlayerContent(
                         if (controlsVisible) {
                             // On a real TV (not in touch mode) this moves focus
                             // from the video surface into the control row.
-                            runCatching { playPauseFocus.requestFocus() }
+                            runCatching { channelSelectFocus.requestFocus() }
                         } else {
                             controlsVisible = true
                         }
@@ -490,7 +497,7 @@ private fun PlayerContent(
 
         // Focusable video surface. It is a sibling (not an ancestor) of the
         // overlay controls so D-pad focus search can move down into the
-        // Previous / Play-Pause / Next buttons.
+        // Previous channel / Select channel / Next channel buttons.
         if (mode == PlayerMode.DIRECT) {
             Box(
                 modifier = Modifier
@@ -515,12 +522,11 @@ private fun PlayerContent(
             PlayerControlsOverlay(
                 channel = channel,
                 playerUi = playerUi,
-                isPlaying = isPlaying,
                 mode = mode,
                 compact = compact,
-                playPauseFocus = playPauseFocus,
+                channelSelectFocus = channelSelectFocus,
                 onBack = { viewModel.closePlayer() },
-                onTogglePlay = ::togglePlayback,
+                onSelectChannel = { viewModel.closePlayer() },
                 onZap = viewModel::zapPlayer,
                 onToggleFavorite = { viewModel.toggleFavorite(channel.id) },
                 onFocusedChanged = ::onControlFocus,
@@ -545,12 +551,11 @@ private fun PlayerContent(
 private fun PlayerControlsOverlay(
     channel: Channel,
     playerUi: PlayerUi,
-    isPlaying: Boolean,
     mode: PlayerMode,
     compact: Boolean,
-    playPauseFocus: FocusRequester,
+    channelSelectFocus: FocusRequester,
     onBack: () -> Unit,
-    onTogglePlay: () -> Unit,
+    onSelectChannel: () -> Unit,
     onZap: (Int) -> Unit,
     onToggleFavorite: () -> Unit,
     onFocusedChanged: (String, Boolean) -> Unit,
@@ -670,39 +675,37 @@ private fun PlayerControlsOverlay(
             if (mode == PlayerMode.DIRECT) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
                 ) {
-                    ActionButton(
-                        text = "Previous",
+                    PlayerControlIconButton(
                         icon = Icons.Rounded.SkipPrevious,
+                        contentDescription = "Previous channel",
                         onClick = { onZap(-1) },
                         enabled = !playerUi.isZapping,
-                        compact = compact,
-                        style = ActionButtonStyle.SECONDARY,
+                        size = if (compact) 46.dp else 56.dp,
                         onFocusedChanged = { onFocusedChanged("previous", it) },
                     )
-                    ActionButton(
-                        text = if (isPlaying) "Pause" else "Play",
-                        icon = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        onClick = onTogglePlay,
-                        compact = compact,
-                        style = ActionButtonStyle.PRIMARY,
-                        focusRequester = playPauseFocus,
-                        onFocusedChanged = { onFocusedChanged("playPause", it) },
+                    PlayerControlIconButton(
+                        icon = Icons.Rounded.LiveTv,
+                        contentDescription = "Select channel",
+                        onClick = onSelectChannel,
+                        primary = true,
+                        size = if (compact) 56.dp else 68.dp,
+                        focusRequester = channelSelectFocus,
+                        onFocusedChanged = { onFocusedChanged("channelSelect", it) },
                     )
-                    ActionButton(
-                        text = "Next",
+                    PlayerControlIconButton(
                         icon = Icons.Rounded.SkipNext,
+                        contentDescription = "Next channel",
                         onClick = { onZap(1) },
                         enabled = !playerUi.isZapping,
-                        compact = compact,
-                        style = ActionButtonStyle.SECONDARY,
+                        size = if (compact) 46.dp else 56.dp,
                         onFocusedChanged = { onFocusedChanged("next", it) },
                     )
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = "D-pad: controls   •   OK: play / pause   •   CH+ / CH−: change channel   •   BACK: guide",
+                    text = "D-pad: controls   •   OK: select channel   •   CH+ / CH−: change channel   •   BACK: guide",
                     color = Color.White.copy(alpha = 0.72f),
                     fontSize = if (compact) 10.sp else 12.sp,
                     textAlign = TextAlign.Center,
@@ -718,6 +721,65 @@ private fun PlayerControlsOverlay(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun PlayerControlIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    enabled: Boolean = true,
+    focusRequester: FocusRequester? = null,
+    onFocusedChanged: ((Boolean) -> Unit)? = null,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val background = when {
+        primary && focused -> Color(0xFF8BF8EE)
+        primary -> PowerAccent
+        focused -> Color(0xFF1D3D52)
+        else -> Color(0xB30A1825)
+    }
+    val tint = when {
+        primary -> PowerOnAccent
+        focused -> PowerAccent
+        else -> Color.White
+    }
+    val borderColor = when {
+        focused && primary -> Color.White
+        focused -> PowerAccent
+        primary -> Color.Transparent
+        else -> Color.White.copy(alpha = 0.22f)
+    }
+    Box(
+        modifier = modifier
+            .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .onFocusChanged {
+                focused = it.isFocused
+                onFocusedChanged?.invoke(it.isFocused)
+            }
+            .graphicsLayer {
+                val scale = if (focused && enabled) 1.07f else 1f
+                scaleX = scale
+                scaleY = scale
+            }
+            .alpha(if (enabled) 1f else 0.4f)
+            .size(size)
+            .clip(CircleShape)
+            .background(background)
+            .border(if (focused) 2.dp else 1.dp, borderColor, CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = tint,
+            modifier = Modifier.size(size * 0.48f),
+        )
     }
 }
 
