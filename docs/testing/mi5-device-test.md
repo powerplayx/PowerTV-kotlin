@@ -8,23 +8,24 @@ Date: 2026-12-26
 | Android | 13 / API 33 |
 | Display | 2560×1600, density 360, landscape during the session |
 | Connection | Wireless debugging (`adb-c5e9a38d-8tHF21`, 192.168.1.114:37579) |
-| Final release APK | `dist/PowerTV-kotlin-2.50.apk` (versionName 2.50, versionCode 250) |
-| On-device APK SHA-256 | `5767567ee91794c6041fbb71c2514bd4f121aa34267cf7500254e736f8043092` |
+| Final release APK | `dist/PowerTV-kotlin-2.51.apk` (versionName 2.51, versionCode 251) |
+| On-device APK SHA-256 | `7014045ee2334b457bf7474c748e4451a15ca8a73c2fb82666f4bd394ada9234` |
 
 The same SHA-256 was read back from the installed
 `/data/app/.../com.powerplayx.powertv-.../base.apk` after installation.
 
-The functional workflow below was tested on the pre-release build
-(versionName 3.0.0, versionCode 300). That build had the same application code;
-the only subsequent change was the requested release version scheme. The final
-2.50 release APK was then uninstalled/reinstalled cleanly on the tablet and
-verified to launch to the 44,614-channel guide with the matching hash above.
+The core guide/CRUD/playback workflow below was tested on the tablet during
+development (pre-release build, versionName 3.0.0, versionCode 300). The
+version scheme was then changed to `2.5 + build/100`; 2.50 was the first GitHub
+release and **2.51** adds the startup location country filter. The final 2.51
+release is installed on the tablet (hash above) and the location flow was tested
+end-to-end on it.
 
 ## Results
 
 | Area | Result | Evidence |
 |---|---|---|
-| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.50 release was clean-installed and launched to the same clean guide. | [Final guide](mi5/final-guide.png) |
+| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.51 release installed over 2.50 and launched successfully. | [Final guide](mi5/final-guide.png) |
 | Guide / server images | Passed. Real logos loaded for cards such as `&TV`, `+TV`, `.black`, `.red`, `.sci-fi`, `BBC` and `BBC Alba`; missing logos used the local placeholder. | [Final guide](mi5/final-guide.png), [BBC results](mi5/bbc-results.png) |
 | Search | Passed. Tapping the search bar opens a dialog with the keyboard. Typing `BBC` produced 111 results; typing `Mi5` after adding a test channel produced one. Closing the dialog no longer leaves the keyboard above the guide. | [Search dialog](mi5/search-dialog.png), [BBC results](mi5/bbc-results.png) |
 | Add channel | Passed. `Add channel` opened the editor; entered `Mi5 Test TV` and the Mux test HLS URL; saving returned to the guide with 44,615 channels. | [Add editor](mi5/add-channel-editor.png) |
@@ -33,7 +34,10 @@ verified to launch to the 44,614-channel guide with the matching hash above.
 | HLS playback | Passed. The added Mux HLS stream played full-screen (Big Buck Bunny video frames visible). The custom Previous / Pause / Next overlay rendered, and D-pad Center paused playback (the button changed to Play). | [HLS playing](mi5/hls-playback.png), [controls](mi5/player-controls.png) |
 | YouTube-only fallback | Passed. `Euronews Albania` opened in the WebView embed; logcat showed Chromium audio focus and an `AudioPlaybackConfiguration ... state:started` entry for PowerTV. Hardware BACK returned to the guide and stopped audio. The secure/DRM-protected video surface makes `screencap` black, so no useful screenshot exists for this case. | — |
 | D-pad on guide | Passed. Injected D-pad keys moved the focus ring from the search bar to category chips, then cards; the ring was visible on the focused card. Focusing the search bar did not open the keyboard until activated. | [D-pad focus on card](mi5/dpad-card-focus.png) |
-| Safety cleanup | The temporary `Mi5 Test TV` channel was deleted, the test APK was removed from Download/tmp, and temporary package-verifier settings were restored to their original unset state. PowerTV was relaunched on the clean 44,614-channel guide. | [Final guide](mi5/final-guide.png) |
+| Startup location: permission prompt | Passed. After `pm clear` + revoking approximate location, the first launch showed “Allow PowerTV to access this device’s approximate location?”. Tapping **While using the app** granted the permission and the app proceeded to detect Thailand. | [Permission prompt](mi5/location-permission-prompt.png) |
+| Startup location: no favourites | Passed. With approximate location granted, no favourites and the tablet located in Thailand, the app opened with the 🇹🇭 **Thailand** country filter and **191 channels**. | [Thailand filter](mi5/location-country-th.png) |
+| Startup location: favourites exist | Passed. Added one favourite, force-stopped and relaunched: location was **not** used, the guide opened with **All countries**, **All (44614)** and **Favorites (1)**. Removing the favourite and restarting applied **Thailand (191)** again. | — |
+| Safety cleanup | The temporary `Mi5 Test TV` channel and test favourite were removed. The final 2.51 APK was removed from Download, temporary package-verifier settings were restored to unset, and PowerTV was relaunched with the location-detected Thailand filter. | [Thailand filter](mi5/location-country-th.png) |
 
 ## Touch-mode note
 

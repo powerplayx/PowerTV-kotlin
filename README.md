@@ -20,15 +20,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.50` (versionCode `250`); versionName = `2.5 + build / 100` |
+| Version | `2.51` (versionCode `251`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.50> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.51> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.50.apk](dist/PowerTV-kotlin-2.50.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.51.apk](dist/PowerTV-kotlin-2.51.apk) (18.6 MB) |
 
 ### Features
 
@@ -44,6 +44,9 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   Includes validation, category/country pickers, a discard-changes guard and a
   delete confirmation.
 - Persistent favourites stored in a local `favorites` table.
+- **Startup location filter:** when there are no favourite channels, the app
+  asks once for approximate location, detects the country, and starts with the
+  matching country filter. If favourites exist, location is not used.
 - Android TV launcher entry with a 320×180dp banner, touchscreen not required,
   immersive full-screen playback, screen-on while the app is open.
 - Remote-first focus rings and key handling for D-pad, OK/Enter, Back,
@@ -53,14 +56,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.50.apk](dist/PowerTV-kotlin-2.50.apk) to an
+Copy [dist/PowerTV-kotlin-2.51.apk](dist/PowerTV-kotlin-2.51.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.50.apk
+adb install -r dist/PowerTV-kotlin-2.51.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.50](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.50)
+GitHub release: [PowerTV Kotlin 2.51](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.51)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -105,22 +108,50 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `0`). Override it
+`build-number.txt` holds the current build number (currently `1`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=0 assembleRelease
+.\gradlew.bat -PbuildNumber=1 assembleRelease
 ```
 
-Increment `build-number.txt` for each new release. The initial GitHub release
-is `v2.50`; subsequent releases use tags such as `v2.51`, `v2.52`, etc.
+Increment `build-number.txt` for each new release. The current GitHub release
+is `v2.51` (build 1); subsequent releases use tags such as `v2.52`, `v2.53`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
 ```bash
 python tools/generate_assets.py
 ```
+
+## Startup location country filter
+
+Run only at app start, once per process:
+
+1. If the `favorites` table has any rows, the app does **not** use location and
+   opens with its normal unfiltered guide.
+2. If there are no favourites and location services/providers are available:
+   - With `ACCESS_COARSE_LOCATION` already granted, the app reads the latest
+     network/fused location (requesting a fresh fix for up to 6 s when the last
+     fix is older than 15 minutes), then reverse-geocodes it with Android's
+     `Geocoder`.
+   - Otherwise it asks for approximate location **once**. The one-time prompt
+     flag is stored in app preferences, so declining does not cause repeated
+     prompts. Granting the permission later in Android Settings works on the
+     next start.
+3. The geocoder's ISO country code is matched to the catalogue. Android's `GB`
+   maps to the catalogue's `UK` entry when present. Unknown codes, a missing
+   geocoder, disabled location services or a denial simply leave the guide on
+   **All countries**.
+4. When a country matches, the country filter is applied and a message shows
+   “Showing channels for &lt;country&gt; — detected from your location”. The
+   auto-filter is skipped if the user already chose a filter, opened a
+   channel/editor during the lookup, or added a favourite.
+
+Only `ACCESS_COARSE_LOCATION` is declared. Coordinates are processed locally
+and are never sent to the PowerTV server; Android's geocoder is a system
+service. The guide remains fully usable if permission is denied.
 
 ## Remote and touch controls
 
@@ -282,10 +313,10 @@ Run all JVM tests:
 .\gradlew.bat testDebugUnitTest
 ```
 
-The suite has 27 tests:
+The suite has 31 tests:
 
-- 25 pure JVM tests for logo URL resolution, field validation, playback
-  fallback planning and filter/sort SQL generation.
+- 29 pure JVM tests for logo URL resolution, field validation, country
+  code mapping, playback fallback planning and filter/sort SQL generation.
 - `ChannelRepositoryTest` (Robolectric, Android 15 SQLite): validates the real
   44,614-row seed, paging, filters, facets, favourites, CH+/CH− navigation and
   add → favorite → update → delete against Android's SQLite implementation.
@@ -317,16 +348,15 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.50.apk` | `5767567ee91794c6041fbb71c2514bd4f121aa34267cf7500254e736f8043092` |
+| `dist/PowerTV-kotlin-2.51.apk` | `7014045ee2334b457bf7474c748e4451a15ca8a73c2fb82666f4bd394ada9234` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
-The functional workflow was tested on a Xiaomi Pad 5 (`21051182G`, Android 13,
-2560×1600) using the pre-release build with identical application code. The
-final 2.50 release was then clean-installed on the same tablet and verified to
-launch the 44,614-channel guide; its on-device `base.apk` SHA-256 matched the
-shipped artifact. Verified on the device:
+The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
+Android 13, 2560×1600) during development. The final **2.51** release was then
+installed on the same tablet and verified to launch; its on-device `base.apk`
+SHA-256 matched the shipped artifact. Verified on the device:
 
 - first-launch database copy and the 44,614-channel guide, with real server
   logos and placeholders for channels without logos;
@@ -339,6 +369,12 @@ shipped artifact. Verified on the device:
   overlay; D-pad Center paused playback;
 - YouTube-only fallback (`Euronews Albania`) reaching active Chromium audio
   playback (AAudio state `started`); BACK returned to the guide and stopped it.
+- **Startup location filter (2.51):** after clearing app data and revoking
+  location, the first start showed the Android approximate-location prompt.
+  Allowing it detected 🇹🇭 Thailand and opened the guide filtered to Thailand
+  with **191 channels**. Adding one favourite and restarting skipped location
+  detection and opened with **All countries / 44,614 channels / Favorites (1)**;
+  removing the favourite and restarting applied Thailand / 191 again.
 
 The full report, screenshots and the touch-mode caveat for TV-only focus
 behaviour are in [docs/testing/mi5-device-test.md](docs/testing/mi5-device-test.md).
@@ -391,7 +427,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.50.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.51.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native

@@ -1,6 +1,7 @@
 package com.powerplayx.powertv.ui
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.powerplayx.powertv.data.CategoryFacet
@@ -14,7 +15,9 @@ import com.powerplayx.powertv.data.CountryOption
 import com.powerplayx.powertv.data.SortOrder
 import com.powerplayx.powertv.data.emptyChannelDraft
 import com.powerplayx.powertv.data.toDraft
+import com.powerplayx.powertv.location.LocationCountryDetector
 import com.powerplayx.powertv.util.ChannelValidator
+import com.powerplayx.powertv.util.CountryCodeResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -71,6 +74,7 @@ data class MainUiState(
     val editorBusy: Boolean = false,
     val message: UiMessage? = null,
     val filterRevision: Int = 0,
+    val locationPermissionRequestPending: Boolean = false,
 )
 
 enum class MainScreen {
@@ -90,12 +94,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = ChannelRepository(application)
     private val _state = MutableStateFlow(MainUiState())
     val state: StateFlow<MainUiState> = _state.asStateFlow()
+    private val locationDetector = LocationCountryDetector(application)
+    private val locationPrefs = application.getSharedPreferences(LOCATION_PREFS, Context.MODE_PRIVATE)
 
     private var generation = 0
     private var messageCounter = 0L
     private var searchJob: Job? = null
     private var reloadJob: Job? = null
     private var loadMoreJob: Job? = null
+    private var locationDetectionJob: Job? = null
+    private var startupLocationChecked = false
 
     init {
         viewModelScope.launch { initialize() }
@@ -104,9 +112,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun initialize() {
         _state.update { it.copy(loading = true, initError = null) }
         try {
-            val options = withContext(Dispatchers.IO) {
+            val (options, favoriteTotal) = withContext(Dispatchers.IO) {
                 repository.ensureReady()
-                repository.loadOptions()
+                repository.loadOptions() to repository.countFavorites()
             }
             _state.update {
                 it.copy(
@@ -116,6 +124,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
             reload()
+            startLocationCountryFlow(favoriteTotal)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -134,6 +143,58 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refresh() = reload()
+
+    /**
+     * When the guide starts with no favourites, use the device's country to
+     * pre-filter the catalogue. Permission is requested once; a denial (or
+     * missing/disabled location services) simply leaves the guide unfiltered.
+     */
+    private fun startLocationCountryFlow(favoriteTotal: Int) {
+        if (startupLocationChecked) return
+        startupLocationChecked = true
+        if (favoriteTotal > 0 || !locationDetector.isLocationAvailable()) return
+
+        when {
+            locationDetector.hasPermission() -> detectAndApplyCountry()
+            !locationPrefs.getBoolean(KEY_LOCATION_PERMISSION_ASKED, false) -> {
+                locationPrefs.edit().putBoolean(KEY_LOCATION_PERMISSION_ASKED, true).apply()
+                _state.update { it.copy(locationPermissionRequestPending = true) }
+            }
+        }
+    }
+
+    fun onLocationPermissionResult(granted: Boolean) {
+        val wasPending = _state.value.locationPermissionRequestPending
+        _state.update { it.copy(locationPermissionRequestPending = false) }
+        if (granted && wasPending) detectAndApplyCountry()
+    }
+
+    private fun detectAndApplyCountry() {
+        if (locationDetectionJob?.isActive == true) return
+        locationDetectionJob = viewModelScope.launch {
+            val isoCode = withContext(Dispatchers.IO) { locationDetector.detectCountryIso() } ?: return@launch
+            val snapshot = _state.value
+            val countryCode = CountryCodeResolver.resolve(isoCode, snapshot.allCountries) ?: return@launch
+
+            // Never override a filter choice/favourite that the user made while
+            // the permission prompt or location lookup was in progress.
+            if (snapshot.filter != ChannelFilter() || snapshot.player != null || snapshot.editor != null) {
+                return@launch
+            }
+            val favoritesNow = withContext(Dispatchers.IO) { repository.countFavorites() }
+            if (favoritesNow > 0) return@launch
+
+            val countryName = snapshot.allCountries.firstOrNull { it.code == countryCode }?.name ?: countryCode
+            val locationMessage = message("Showing channels for $countryName — detected from your location")
+            _state.update {
+                it.copy(
+                    filter = it.filter.copy(country = countryCode),
+                    message = locationMessage,
+                )
+            }
+            reload()
+        }
+    }
 
     private fun reload(cancelSearch: Boolean = true) {
         if (!_state.value.initialized) return
@@ -534,5 +595,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
         private const val PAGE_SIZE = 60
         private const val QUERY_DEBOUNCE_MS = 280L
+        private const val LOCATION_PREFS = "power_tv_location"
+        private const val KEY_LOCATION_PERMISSION_ASKED = "permission_asked"
     }
 }

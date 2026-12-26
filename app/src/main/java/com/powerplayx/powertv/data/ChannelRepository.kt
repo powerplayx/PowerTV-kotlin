@@ -77,6 +77,12 @@ class ChannelRepository(context: Context) {
         }
     }
 
+    fun countFavorites(): Int {
+        db.rawQuery("SELECT COUNT(*) FROM favorites", null).use { cursor ->
+            return if (cursor.moveToFirst()) cursor.getInt(0) else 0
+        }
+    }
+
     fun loadFacets(filter: ChannelFilter): Facets {
         val categories = ArrayList<CategoryFacet>()
         val categoryWhere = ChannelFilterSql.where(filter.copy(category = null))

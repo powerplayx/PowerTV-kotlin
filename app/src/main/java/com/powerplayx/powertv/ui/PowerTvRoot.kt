@@ -1,5 +1,8 @@
 package com.powerplayx.powertv.ui
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +48,17 @@ import com.powerplayx.powertv.ui.theme.PowerText
 fun PowerTvRoot(viewModel: MainViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
     val gridState = rememberLazyGridState()
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        viewModel.onLocationPermissionResult(granted)
+    }
+
+    LaunchedEffect(state.locationPermissionRequestPending) {
+        if (state.locationPermissionRequestPending) {
+            locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        }
+    }
 
     LaunchedEffect(state.filterRevision, state.channels.isNotEmpty()) {
         // A filter/sort change should return to the top. Do not scroll on the

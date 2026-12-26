@@ -77,11 +77,14 @@ class ChannelRepositoryTest {
         // Favorites are persisted and reflected by joins.
         val favorite = firstPage.channels.first()
         assertFalse(favorite.isFavorite)
+        assertEquals(0, repository.countFavorites())
         assertTrue(repository.toggleFavorite(favorite.id))
+        assertEquals(1, repository.countFavorites())
         assertTrue(repository.getChannel(favorite.id)!!.isFavorite)
         assertEquals(1, repository.loadPage(ChannelFilter(favoritesOnly = true), SortOrder.AZ, 30, 0).total)
         assertEquals(1, repository.loadFacets(ChannelFilter()).favoriteCount)
         assertFalse(repository.toggleFavorite(favorite.id))
+        assertEquals(0, repository.countFavorites())
         assertEquals(0, repository.loadPage(ChannelFilter(favoritesOnly = true), SortOrder.AZ, 30, 0).total)
 
         // Neighbour navigation uses the same filter and sort as the guide.
