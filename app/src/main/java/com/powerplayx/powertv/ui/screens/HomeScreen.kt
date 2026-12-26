@@ -28,11 +28,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapVert
+import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.powerplayx.powertv.data.ChannelFilter
+import com.powerplayx.powertv.data.ChannelKind
 import com.powerplayx.powertv.ui.HomeDialog
 import com.powerplayx.powertv.ui.MainUiState
 import com.powerplayx.powertv.ui.MainViewModel
@@ -225,6 +228,8 @@ fun HomeScreen(
             }
 
             Spacer(Modifier.height(12.dp))
+            MediaKindChips(state = state, viewModel = viewModel)
+            Spacer(Modifier.height(8.dp))
             CategoryChips(state = state, viewModel = viewModel)
 
             ResultSummary(
@@ -485,6 +490,42 @@ private fun FilterButton(
 }
 
 @Composable
+private fun MediaKindChips(
+    state: MainUiState,
+    viewModel: MainViewModel,
+) {
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(end = 12.dp),
+    ) {
+        item(key = "kind-all") {
+            PillChip(
+                text = "All types (${state.allKindsCount})",
+                selected = state.filter.mediaKind == null,
+                onClick = { viewModel.selectMediaKind(null) },
+            )
+        }
+        item(key = "kind-tv") {
+            PillChip(
+                text = "TV (${state.tvCount})",
+                leadingIcon = Icons.Rounded.Tv,
+                selected = state.filter.mediaKind == ChannelKind.TV,
+                onClick = { viewModel.selectMediaKind(ChannelKind.TV) },
+            )
+        }
+        item(key = "kind-radio") {
+            PillChip(
+                text = "Radio (${state.radioCount})",
+                leadingIcon = Icons.Rounded.Radio,
+                selected = state.filter.mediaKind == ChannelKind.RADIO,
+                onClick = { viewModel.selectMediaKind(ChannelKind.RADIO) },
+            )
+        }
+    }
+}
+
+@Composable
 private fun CategoryChips(
     state: MainUiState,
     viewModel: MainViewModel,
@@ -531,11 +572,18 @@ private fun ResultSummary(
 ) {
     val categoryLabel = state.allCategories.firstOrNull { it.key == state.filter.category }?.label
         ?: state.categoryFacets.firstOrNull { it.key == state.filter.category }?.label
-    val title = when {
+    val baseTitle = when {
         state.filter.favoritesOnly && categoryLabel != null -> "Favorites · $categoryLabel"
         state.filter.favoritesOnly -> "Favorites"
         categoryLabel != null -> categoryLabel
         else -> "All channels"
+    }
+    val kindLabel = state.filter.mediaKind?.label
+    val title = when {
+        kindLabel == null -> baseTitle
+        baseTitle == "All channels" -> "$kindLabel channels"
+        baseTitle.contains(kindLabel, ignoreCase = true) -> baseTitle
+        else -> "$baseTitle · $kindLabel"
     }
     Row(
         modifier = modifier.fillMaxWidth(),

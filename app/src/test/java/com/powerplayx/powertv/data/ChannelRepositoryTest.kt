@@ -66,13 +66,50 @@ class ChannelRepositoryTest {
         val noneFavorites = repository.loadPage(ChannelFilter(favoritesOnly = true), SortOrder.AZ, 30, 0)
         assertEquals(0, noneFavorites.total)
 
+        // TV / Radio split: explicit radio metadata plus the manual Radio category.
+        val tvOnly = repository.loadPage(ChannelFilter(mediaKind = ChannelKind.TV), SortOrder.AZ, 30, 0)
+        val radioOnly = repository.loadPage(ChannelFilter(mediaKind = ChannelKind.RADIO), SortOrder.AZ, 30, 0)
+        assertEquals(18_015, tvOnly.total)
+        assertEquals(26_599, radioOnly.total)
+        assertEquals(44_614, tvOnly.total + radioOnly.total)
+        val thai = repository.loadPage(ChannelFilter(country = "TH"), SortOrder.AZ, 30, 0)
+        assertEquals(191, thai.total)
+        assertEquals(
+            155,
+            repository.loadPage(
+                ChannelFilter(country = "TH", mediaKind = ChannelKind.TV),
+                SortOrder.AZ,
+                30,
+                0,
+            ).total,
+        )
+        assertEquals(
+            36,
+            repository.loadPage(
+                ChannelFilter(country = "TH", mediaKind = ChannelKind.RADIO),
+                SortOrder.AZ,
+                30,
+                0,
+            ).total,
+        )
+
         val facets = repository.loadFacets(ChannelFilter())
         assertEquals(44_614, facets.categories.sumOf { it.count })
         assertEquals(44_614, facets.countries.sumOf { it.count })
         assertEquals(0, facets.favoriteCount)
+        assertEquals(44_614, facets.allKindsCount)
+        assertEquals(18_015, facets.tvCount)
+        assertEquals(26_599, facets.radioCount)
         val filteredFacets = repository.loadFacets(ChannelFilter(category = "news", country = "US"))
         assertTrue(filteredFacets.categories.isNotEmpty())
         assertTrue(filteredFacets.countries.all { it.count > 0 })
+        val thaiFacets = repository.loadFacets(ChannelFilter(country = "TH"))
+        assertEquals(191, thaiFacets.allKindsCount)
+        assertEquals(155, thaiFacets.tvCount)
+        assertEquals(36, thaiFacets.radioCount)
+        val radioFacets = repository.loadFacets(ChannelFilter(mediaKind = ChannelKind.RADIO))
+        assertEquals(26_599, radioFacets.categories.sumOf { it.count })
+        assertEquals(14, radioFacets.categories.firstOrNull { it.key == "radio" }?.count)
 
         // Favorites are persisted and reflected by joins.
         val favorite = firstPage.channels.first()

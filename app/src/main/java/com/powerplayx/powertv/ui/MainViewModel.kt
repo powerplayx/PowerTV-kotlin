@@ -9,6 +9,7 @@ import com.powerplayx.powertv.data.CategoryOption
 import com.powerplayx.powertv.data.Channel
 import com.powerplayx.powertv.data.ChannelDraft
 import com.powerplayx.powertv.data.ChannelFilter
+import com.powerplayx.powertv.data.ChannelKind
 import com.powerplayx.powertv.data.ChannelRepository
 import com.powerplayx.powertv.data.CountryFacet
 import com.powerplayx.powertv.data.CountryOption
@@ -67,6 +68,9 @@ data class MainUiState(
     val categoryFacets: List<CategoryFacet> = emptyList(),
     val countryFacets: List<CountryFacet> = emptyList(),
     val favoriteCount: Int = 0,
+    val allKindsCount: Int = 0,
+    val tvCount: Int = 0,
+    val radioCount: Int = 0,
     val allCategories: List<CategoryOption> = emptyList(),
     val allCountries: List<CountryOption> = emptyList(),
     val player: PlayerUi? = null,
@@ -233,6 +237,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             categoryFacets = facets.categories,
                             countryFacets = facets.countries,
                             favoriteCount = facets.favoriteCount,
+                            allKindsCount = facets.allKindsCount,
+                            tvCount = facets.tvCount,
+                            radioCount = facets.radioCount,
                         )
                     }
                 }
@@ -328,6 +335,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun selectCountry(code: String?) {
         if (_state.value.filter.country == code) return
         _state.update { it.copy(filter = it.filter.copy(country = code)) }
+        reload()
+    }
+
+    fun selectMediaKind(kind: ChannelKind?) {
+        if (_state.value.filter.mediaKind == kind) return
+        _state.update { it.copy(filter = it.filter.copy(mediaKind = kind)) }
         reload()
     }
 

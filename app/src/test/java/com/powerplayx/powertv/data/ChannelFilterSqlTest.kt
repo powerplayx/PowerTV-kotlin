@@ -20,14 +20,34 @@ class ChannelFilterSqlTest {
                 query = "news",
                 category = "news",
                 country = "US",
+                mediaKind = ChannelKind.TV,
                 favoritesOnly = true,
             ),
         )
         assertEquals(
-            "c.name LIKE ? ESCAPE '\\' AND c.cat = ? AND c.country = ? AND f.channel_id IS NOT NULL",
+            "c.name LIKE ? ESCAPE '\\' AND c.cat = ? AND c.country = ? AND " +
+                "NOT (COALESCE(c.famelack_kind, '') = 'radio' OR COALESCE(c.cat, '') = 'radio') AND " +
+                "f.channel_id IS NOT NULL",
             clause.sql,
         )
         assertEquals(listOf("%news%", "news", "US"), clause.args)
+    }
+
+    @Test
+    fun radioAndTvPredicatesAreMutuallyExclusive() {
+        val radio = ChannelFilterSql.where(ChannelFilter(mediaKind = ChannelKind.RADIO))
+        assertEquals(
+            "(COALESCE(c.famelack_kind, '') = 'radio' OR COALESCE(c.cat, '') = 'radio')",
+            radio.sql,
+        )
+        val tv = ChannelFilterSql.where(ChannelFilter(mediaKind = ChannelKind.TV))
+        assertEquals(
+            "NOT (COALESCE(c.famelack_kind, '') = 'radio' OR COALESCE(c.cat, '') = 'radio')",
+            tv.sql,
+        )
+        assertTrue(radio.args.isEmpty())
+        assertTrue(tv.args.isEmpty())
+        assertEquals("", ChannelFilterSql.where(ChannelFilter(mediaKind = null)).sql)
     }
 
     @Test

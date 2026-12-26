@@ -137,7 +137,13 @@ class ChannelRepository(context: Context) {
         }
 
         val favoriteCount = countChannels(filter.copy(category = null, favoritesOnly = true))
-        return Facets(categories, countries, favoriteCount)
+        // Counts for the TV / Radio chips keep the other active filters
+        // (search, category, country, favourites) but ignore the current type.
+        val kindBase = filter.copy(mediaKind = null)
+        val allKindsCount = countChannels(kindBase)
+        val tvCount = countChannels(kindBase.copy(mediaKind = ChannelKind.TV))
+        val radioCount = countChannels(kindBase.copy(mediaKind = ChannelKind.RADIO))
+        return Facets(categories, countries, favoriteCount, allKindsCount, tvCount, radioCount)
     }
 
     fun getChannel(id: String): Channel? {

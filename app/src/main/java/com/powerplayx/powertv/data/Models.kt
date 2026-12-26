@@ -70,10 +70,16 @@ data class CountryOption(
     val flag: String,
 )
 
+enum class ChannelKind(val label: String) {
+    TV("TV"),
+    RADIO("Radio"),
+}
+
 data class ChannelFilter(
     val query: String = "",
     val category: String? = null,
     val country: String? = null,
+    val mediaKind: ChannelKind? = null,
     val favoritesOnly: Boolean = false,
 )
 
@@ -91,6 +97,9 @@ data class Facets(
     val categories: List<CategoryFacet>,
     val countries: List<CountryFacet>,
     val favoriteCount: Int,
+    val allKindsCount: Int,
+    val tvCount: Int,
+    val radioCount: Int,
 )
 
 data class CatalogOptions(

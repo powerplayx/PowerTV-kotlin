@@ -15,6 +15,7 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 — [final guide](docs/testing/mi5/final-guide.png) ·
 [HLS playback with icon controls](docs/testing/mi5/player-controls-2.55.png) ·
 [muted toolbar](docs/testing/mi5/player-muted-2.55.png) ·
+[Radio filter](docs/testing/mi5/filter-radio-2.56.png) ·
 [quick favourite active](docs/testing/mi5/player-favorite-quick-2.53.png) ·
 [channel options with Close buttons](docs/testing/mi5/channel-menu-close-2.54.png).
 
@@ -23,15 +24,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.55` (versionCode `255`); versionName = `2.5 + build / 100` |
+| Version | `2.56` (versionCode `256`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.55> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.56> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.55.apk](dist/PowerTV-kotlin-2.55.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.56.apk](dist/PowerTV-kotlin-2.56.apk) (18.6 MB) |
 
 ### Features
 
@@ -54,6 +55,8 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   immediately when the current channel is favourited, without leaving playback.
 - Mute toggle icon in the player's bottom toolbar: VolumeUp / VolumeOff with an
   accent tint while muted for ExoPlayer streams.
+- **TV / Radio filter chips** above the category chips, with live counts, so the
+  guide can show only TV channels, only radio stations, or all types.
 - **Startup location filter:** when there are no favourite channels, the app
   asks once for approximate location, detects the country, and starts with the
   matching country filter. If favourites exist, location is not used.
@@ -66,14 +69,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.55.apk](dist/PowerTV-kotlin-2.55.apk) to an
+Copy [dist/PowerTV-kotlin-2.56.apk](dist/PowerTV-kotlin-2.56.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.55.apk
+adb install -r dist/PowerTV-kotlin-2.56.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.55](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.55)
+GitHub release: [PowerTV Kotlin 2.56](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.56)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -118,16 +121,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `5`). Override it
+`build-number.txt` holds the current build number (currently `6`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=5 assembleRelease
+.\gradlew.bat -PbuildNumber=6 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.55` (build 5); subsequent releases use tags such as `v2.56`, `v2.57`, etc.
+is `v2.56` (build 6); subsequent releases use tags such as `v2.57`, `v2.58`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -163,6 +166,24 @@ Only `ACCESS_COARSE_LOCATION` is declared. Coordinates are processed locally
 and are never sent to the PowerTV server; Android's geocoder is a system
 service. The guide remains fully usable if permission is denied.
 
+## TV / Radio filter
+
+The **All types**, **TV** and **Radio** chips sit in their own row above the
+category chips. Each shows a live count and combines with search, country,
+category and favourites:
+
+- **Radio** matches explicit radio metadata: `famelack_kind = 'radio'`
+  (26,585 Framelack stations) or the manual `cat = 'radio'` category
+  (14 stations). That is **26,599 radio** channels in the bundled catalogue.
+- **TV** is the complement: every non-radio channel, including webcam-style
+  video feeds that are not tagged as radio. That is **18,015 TV** channels.
+- **All types** removes the type restriction. The selected type is kept while
+  sorting, searching, zapping and opening a channel; **Clear filters** resets it.
+
+The counts follow the other active filters but ignore the currently selected
+type, so both choices stay visible. For the location-detected Thailand view the
+row reads **All types (191) · TV (155) · Radio (36)**.
+
 ## Remote and touch controls
 
 | Screen | Remote / D-pad | Action |
@@ -171,6 +192,7 @@ service. The guide remains fully usable if permission is denied.
 | Guide | OK / Enter | Open the focused control: play a channel, choose a filter, or open the options menu |
 | Guide | OK on search bar | Open the Search dialog and keyboard. Type a name; the guide filters after a 280 ms debounce. Keyboard Search/Done or **Done** applies; **Clear** resets the query. BACK hides the keyboard, then closes the dialog |
 | Guide | **⋮** on a card | **Edit channel**, **Add/Remove favourite**, or **Delete channel**; the popup has a top-right **X** and a bottom **Close** button to dismiss it without BACK |
+| Guide | TV / Radio chips | Choose **All types**, **TV** or **Radio** to filter the guide; the chips show live counts for the current search, country, category and favourites |
 | Player | D-pad **Down** | When the video is focused, move focus to the icon-only Previous channel / Select channel / Next channel / Favourite / Mute buttons; when controls are hidden, reveal them |
 | Player | OK / Enter when the video is focused | Open the guide to select a channel (same as the center Select channel icon button) |
 | Player | Star icon in the bottom toolbar | Toggle the current channel's favourite immediately; the star fills gold while it is a favourite |
@@ -326,10 +348,11 @@ Run all JVM tests:
 .\gradlew.bat testDebugUnitTest
 ```
 
-The suite has 31 tests:
+The suite has 32 tests:
 
-- 29 pure JVM tests for logo URL resolution, field validation, country
-  code mapping, playback fallback planning and filter/sort SQL generation.
+- 30 pure JVM tests for logo URL resolution, field validation, country
+  code mapping, playback fallback planning and filter/sort SQL generation,
+  including the TV/Radio split predicates.
 - `ChannelRepositoryTest` (Robolectric, Android 15 SQLite): validates the real
   44,614-row seed, paging, filters, facets, favourites, CH+/CH− navigation and
   add → favorite → update → delete against Android's SQLite implementation.
@@ -361,13 +384,13 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.55.apk` | `467d3d411c8c52bd7e2f162487b5e861760978adca041a1ad318922d334c9d0c` |
+| `dist/PowerTV-kotlin-2.56.apk` | `266b85f0bb30f33d82f0fcec3fcf7135243a6234115227d9f32914b6a372f35c` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The final **2.55** release was then
+Android 13, 2560×1600) during development. The final **2.56** release was then
 installed on the same tablet and verified to launch; its on-device `base.apk`
 SHA-256 matched the shipped artifact. Verified on the device:
 
@@ -386,6 +409,12 @@ SHA-256 matched the shipped artifact. Verified on the device:
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was
   left unmuted (2.55);
+- TV/Radio filter: on the Thailand guide the chips read **All types (191)**,
+  **TV (155)**, **Radio (36)**. Tapping **Radio** opened **Radio channels**
+  with **36 channels** (Thai FM stations such as `103 Like FM`, `Cool
+  Farenheit`, `Smooth FM 105.5`); tapping **TV** opened **TV channels** with
+  **155 channels**; **All types** restored **All channels · 191 channels**
+  (2.56);
 - channel options popup has a visible top-right **X** and bottom **Close**
   button; both dismissed the popup back to the Thailand guide without BACK
   (2.54);
@@ -449,7 +478,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.55.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.56.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native

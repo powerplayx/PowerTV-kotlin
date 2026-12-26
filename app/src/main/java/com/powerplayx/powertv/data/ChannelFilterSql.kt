@@ -26,6 +26,15 @@ internal object ChannelFilterSql {
             parts += "c.country = ?"
             args += filter.country
         }
+        when (filter.mediaKind) {
+            ChannelKind.RADIO ->
+                parts += "(COALESCE(c.famelack_kind, '') = 'radio' OR COALESCE(c.cat, '') = 'radio')"
+
+            ChannelKind.TV ->
+                parts += "NOT (COALESCE(c.famelack_kind, '') = 'radio' OR COALESCE(c.cat, '') = 'radio')"
+
+            null -> Unit
+        }
         if (filter.favoritesOnly) {
             parts += "f.channel_id IS NOT NULL"
         }
