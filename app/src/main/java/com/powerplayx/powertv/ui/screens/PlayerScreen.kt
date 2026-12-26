@@ -702,6 +702,14 @@ private fun PlayerControlsOverlay(
                         size = if (compact) 46.dp else 56.dp,
                         onFocusedChanged = { onFocusedChanged("next", it) },
                     )
+                    PlayerControlIconButton(
+                        icon = if (channel.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                        contentDescription = if (channel.isFavorite) "Remove from favorites" else "Add to favorites",
+                        onClick = onToggleFavorite,
+                        size = if (compact) 46.dp else 56.dp,
+                        iconTint = if (channel.isFavorite) PowerGold else null,
+                        onFocusedChanged = { onFocusedChanged("favoriteQuick", it) },
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
@@ -733,6 +741,7 @@ private fun PlayerControlIconButton(
     modifier: Modifier = Modifier,
     primary: Boolean = false,
     enabled: Boolean = true,
+    iconTint: Color? = null,
     focusRequester: FocusRequester? = null,
     onFocusedChanged: ((Boolean) -> Unit)? = null,
 ) {
@@ -743,7 +752,7 @@ private fun PlayerControlIconButton(
         focused -> Color(0xFF1D3D52)
         else -> Color(0xB30A1825)
     }
-    val tint = when {
+    val tint = iconTint ?: when {
         primary -> PowerOnAccent
         focused -> PowerAccent
         else -> Color.White
