@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.media.AudioManager
+import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -26,6 +27,12 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,6 +42,7 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -54,11 +62,13 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.LiveTv
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +77,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -123,6 +134,7 @@ import com.powerplayx.powertv.data.Channel
 import com.powerplayx.powertv.playback.PlaybackAttempt
 import com.powerplayx.powertv.playback.PlaybackPlan
 import com.powerplayx.powertv.playback.PlaybackResolver
+import com.powerplayx.powertv.recording.ScreenRecordingController
 import com.powerplayx.powertv.ui.MainViewModel
 import com.powerplayx.powertv.ui.PlayerUi
 import com.powerplayx.powertv.ui.components.ActionButton
@@ -225,6 +237,7 @@ private fun PlayerContent(
     var captureInProgress by remember { mutableStateOf(false) }
     var playerSurfaceView by remember { mutableStateOf<SurfaceView?>(null) }
     val captureScope = rememberCoroutineScope()
+    val recordingState by ScreenRecordingController.state.collectAsState()
 
     val rootFocus = remember { FocusRequester() }
     val channelSelectFocus = remember { FocusRequester() }
@@ -235,6 +248,30 @@ private fun PlayerContent(
     ) { granted ->
         hasAudioCapturePermission = granted
         if (granted) suppressVisualizerTapUntil = SystemClock.elapsedRealtime() + 700L
+    }
+    val projectionManager = remember(context) {
+        context.getSystemService(MediaProjectionManager::class.java)
+    }
+    val screenRecordLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val data = result.data
+        if (result.resultCode == Activity.RESULT_OK && data != null) {
+            ScreenRecordingController.start(context, result.resultCode, data, channel.name)
+        } else {
+            Toast.makeText(
+                context,
+                "Screen recording permission was not granted.",
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            if (ScreenRecordingController.state.value.isRecording) {
+                ScreenRecordingController.stop(context)
+            }
+        }
     }
 
     val audioSessionId = remember(channel.id, mode, retryTick, channel.isAudioOnly) {
@@ -319,6 +356,9 @@ private fun PlayerContent(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_STOP -> {
+                    if (ScreenRecordingController.state.value.isRecording) {
+                        ScreenRecordingController.stop(context)
+                    }
                     resumeOnStart = exoPlayer?.playWhenReady == true
                     exoPlayer?.pause()
                 }
@@ -430,8 +470,39 @@ private fun PlayerContent(
         }
     }
 
+    fun toggleRecording() {
+        val recording = ScreenRecordingController.state.value
+        if (recording.isStopping) return
+        if (recording.isRecording) {
+            ScreenRecordingController.stop(context)
+            controlsVisible = true
+            return
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            Toast.makeText(
+                context,
+                "Screen recording requires Android 10 or newer.",
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
+        }
+        val manager = projectionManager
+        if (manager == null) {
+            Toast.makeText(context, "Screen recording is unavailable on this device.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        runCatching {
+            screenRecordLauncher.launch(manager.createScreenCaptureIntent())
+        }.onFailure {
+            Toast.makeText(context, "Could not open the screen-recording prompt.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     BackHandler {
-        if (focusedControl != null) {
+        if (ScreenRecordingController.state.value.isRecording) {
+            ScreenRecordingController.stop(context)
+            controlsVisible = true
+        } else if (focusedControl != null) {
             hideControls()
         } else {
             viewModel.closePlayer()
@@ -697,6 +768,8 @@ private fun PlayerContent(
                 isMuted = isMuted,
                 onToggleMute = ::toggleMute,
                 onCaptureScreen = ::captureCurrentScreen,
+                isRecording = recordingState.isRecording,
+                onToggleRecording = ::toggleRecording,
                 onFocusedChanged = ::onControlFocus,
             )
         }
@@ -729,6 +802,9 @@ private fun PlayerContent(
                 },
             )
         }
+        if (recordingState.isRecording) {
+            RecordingIndicator(compact = compact)
+        }
     }
 }
 
@@ -745,6 +821,8 @@ private fun PlayerControlsOverlay(
     isMuted: Boolean,
     onToggleMute: () -> Unit,
     onCaptureScreen: () -> Unit,
+    isRecording: Boolean,
+    onToggleRecording: () -> Unit,
     onFocusedChanged: (String, Boolean) -> Unit,
 ) {
     val horizontal = if (compact) 16.dp else 30.dp
@@ -900,6 +978,14 @@ private fun PlayerControlsOverlay(
                         size = if (compact) 46.dp else 56.dp,
                         onFocusedChanged = { onFocusedChanged("capture", it) },
                     )
+                    PlayerControlIconButton(
+                        icon = if (isRecording) Icons.Rounded.Stop else Icons.Rounded.FiberManualRecord,
+                        contentDescription = if (isRecording) "Stop recording" else "Record TV screen",
+                        onClick = onToggleRecording,
+                        size = if (compact) 46.dp else 56.dp,
+                        iconTint = if (isRecording) Color(0xFFFF5A5F) else null,
+                        onFocusedChanged = { onFocusedChanged("record", it) },
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
@@ -925,6 +1011,14 @@ private fun PlayerControlsOverlay(
                         size = if (compact) 46.dp else 56.dp,
                         onFocusedChanged = { onFocusedChanged("capture", it) },
                     )
+                    PlayerControlIconButton(
+                        icon = if (isRecording) Icons.Rounded.Stop else Icons.Rounded.FiberManualRecord,
+                        contentDescription = if (isRecording) "Stop recording" else "Record TV screen",
+                        onClick = onToggleRecording,
+                        size = if (compact) 46.dp else 56.dp,
+                        iconTint = if (isRecording) Color(0xFFFF5A5F) else null,
+                        onFocusedChanged = { onFocusedChanged("record", it) },
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
@@ -937,6 +1031,32 @@ private fun PlayerControlsOverlay(
             }
         }
     }
+}
+
+@Composable
+private fun BoxScope.RecordingIndicator(compact: Boolean) {
+    val transition = rememberInfiniteTransition(label = "recordingBlink")
+    val alpha by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.15f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 550, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "recordingBlinkAlpha",
+    )
+    Box(
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .padding(
+                top = if (compact) 4.dp else 14.dp,
+                end = if (compact) 4.dp else 18.dp,
+            )
+            .size(12.dp)
+            .graphicsLayer { this.alpha = alpha }
+            .background(Color(0xFFFF3B30), CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.75f), CircleShape),
+    )
 }
 
 @Composable

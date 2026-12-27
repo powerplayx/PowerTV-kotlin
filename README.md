@@ -20,6 +20,7 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 [capture toolbar button](docs/testing/mi5/player-capture-toolbar-2.67.png) ·
 [capture confirmation](docs/testing/mi5/capture-confirm-2.67.png) ·
 [captured channel image](docs/testing/mi5/captured-channel-image-2.67.png) ·
+[recording red-dot indicator](docs/testing/mi5/record-indicator-2.68.png) ·
 [restored search](docs/testing/mi5/restored-search-2.61.png) ·
 [autoplay last channel](docs/testing/mi5/autoplay-last-channel-2.61.png) ·
 [restored last play config](docs/testing/mi5/restored-last-play-config-2.64.png) ·
@@ -38,15 +39,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.67` (versionCode `267`); versionName = `2.5 + build / 100` |
+| Version | `2.68` (versionCode `268`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.67> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.68> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.67.apk](dist/PowerTV-kotlin-2.67.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.68.apk](dist/PowerTV-kotlin-2.68.apk) (18.6 MB) |
 
 ### Features
 
@@ -94,6 +95,24 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   updates the guide card, player header and radio stage; **Keep current**
   leaves the existing image untouched. Captures survive restarts and are never
   uploaded.
+- **Record channels to MP4:** the player bottom toolbar has an icon-only
+  **Record TV screen** button (filled red dot). After Android's screen-capture
+  consent prompt it records the video and app audio:
+  - **Indicating state:** a red dot blinks in the top-right corner for the
+    whole recording. Tapping the record button (now a stop icon) or pressing
+    **BACK** stops recording and keeps the player open; another BACK leaves
+    the player normally.
+  - **Output:** H.264 MP4 (up to 1280 px wide, 30 fps, about 5 Mbps) with an
+    AAC stereo audio track when `RECORD_AUDIO` is granted (the same permission
+    the radio visualizer uses). Without that permission the clip is video-only.
+  - **Location:** saved through MediaStore as
+    `DCIM/PowerTV/PowerTV_<channel>_<date>_<time>.mp4` (for example
+    `PowerTV_BBC_20261227_130932.mp4`). Clips are real MP4 files with correct
+    video/audio durations, ready for the gallery or any player.
+  - Recording runs in a foreground service with a low-priority notification;
+    leaving the player or backgrounding the app also stops recording and
+    finalizes the file. Requires Android 10 or newer (older versions show a
+    message and leave normal playback available).
 - **Startup resume (local device):** the search query and the rest of the guide
   view (filters and sort) are saved and restored on the next cold start,
   showing the same result channels. The last played channel opens
@@ -111,14 +130,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.67.apk](dist/PowerTV-kotlin-2.67.apk) to an
+Copy [dist/PowerTV-kotlin-2.68.apk](dist/PowerTV-kotlin-2.68.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.67.apk
+adb install -r dist/PowerTV-kotlin-2.68.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.67](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.67)
+GitHub release: [PowerTV Kotlin 2.68](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.68)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -163,16 +182,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `17`). Override it
+`build-number.txt` holds the current build number (currently `18`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=17 assembleRelease
+.\gradlew.bat -PbuildNumber=18 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.67` (build 17); subsequent releases use tags such as `v2.68`, `v2.69`, etc.
+is `v2.68` (build 18); subsequent releases use tags such as `v2.69`, `v2.70`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -261,6 +280,10 @@ server-side preference:
   channel's `logo` field points to `local-captures/<file>.jpg`. The image is
   read only from the local device and never uploaded. Clearing app data or
   uninstalling removes captures too. Screen capture requires Android 8.0+.
+- **Recorded TV clips:** saved through MediaStore in the shared
+  `DCIM/PowerTV/` folder as MP4 files. They remain in the gallery after
+  clearing app data; delete them from the gallery/file manager (or the
+  `DCIM/PowerTV` folder) to remove them. Recording requires Android 10+.
 
 ## TV / Radio / Favorite filters
 
@@ -335,17 +358,18 @@ their embedded controls. No permission is requested for video channels.
 | Guide | OK on search bar | Open the Search dialog and keyboard. Type a name; the guide filters after a 280 ms debounce. Keyboard Search/Done or **Done** applies; **Clear** resets the query. BACK hides the keyboard, then closes the dialog |
 | Guide | **⋮** on a card | **Edit channel**, **Add/Remove favourite**, or **Delete channel**; the popup has a top-right **X** and a bottom **Close** button to dismiss it without BACK |
 | Guide | TV / Radio / Favorite icons | Tap **TV** or **Radio** to filter the type; tap the active icon again for all types. Tap the star for favorites only — separate from category and combinable with TV/Radio |
-| Player | D-pad **Down** | When the video is focused, move focus to the icon-only Select channel / Favourite / Mute / Capture buttons; when controls are hidden, reveal them |
+| Player | D-pad **Down** | When the video is focused, move focus to the icon-only Select channel / Favourite / Mute / Capture / Record buttons; when controls are hidden, reveal them |
 | Player | OK / Enter when the video is focused | Open the guide to select a channel (same as the center Select channel icon button), with the just-played channel focused and scrolled into view |
 | Player | Star icon in the bottom toolbar | Toggle the current channel's favourite immediately; the star fills gold while it is a favourite |
 | Player | Volume icon in the bottom toolbar | Mute or unmute direct ExoPlayer playback; the icon switches between VolumeUp and VolumeOff and is accent-tinted while muted |
 | Player | Camera icon in the bottom toolbar | Capture the current TV picture without the controls, preview it and ask **Use captured screen as channel image?** before changing the channel image. **Use as image** saves locally; **Keep current** cancels |
+| Player | Record icon in the bottom toolbar | Start recording after Android's screen-capture consent prompt; while recording the icon becomes Stop and a red dot blinks at the top-right. The MP4 is saved to `DCIM/PowerTV` when recording stops |
 | Player (touch) | Audio-only / Radio stage | Tap the stage to cycle **Wave → EQ → None → Wave**; shows the current mode label. The first tap without audio permission opens the Android audio-access prompt |
 | Player | Select channel icon / BACK from the video | Return to the guide on the channel that was playing — the guide scrolls its row into view and (in D-pad/TV mode) focuses that card |
 | Player | Media Play/Pause key | Play or pause |
 | Player | **CH+ / CH−** | Previous / next channel in the same filtered, sorted guide |
 | Player | MENU / INFO | Reveal the controls overlay |
-| Player | BACK | Leave the player, or hide controls first if a control button currently has focus |
+| Player | BACK | While recording: stop and save the MP4, staying in the player. Otherwise leave the player, or hide controls first if a control button currently has focus |
 | Editor | D-pad Down / Up | Move through the form, pickers, HD row, Delete and Save |
 | Editor | OK on a text field | Show the on-screen keyboard; IME Next/Done moves through fields |
 | Editor | OK on Category / Country | Open a searchable picker; D-pad chooses, OK selects, BACK closes |
@@ -537,13 +561,13 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.67.apk` | `d504702bc6fea5cd10ad8e57bece9dfd107b42880382a6dfb83d703442ff525e` |
+| `dist/PowerTV-kotlin-2.68.apk` | `b57b5ed292889609b91f9758c406de51533d46b6047130e150ad63f71c6755a0` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The final **2.67** release was then
+Android 13, 2560×1600) during development. The final **2.68** release was then
 installed on the same tablet and verified to launch; its on-device `base.apk`
 SHA-256 matched the shipped artifact. Verified on the device:
 
@@ -602,6 +626,15 @@ SHA-256 matched the shipped artifact. Verified on the device:
   guide card displaying the captured picture. After force-stop and cold start,
   BBC auto-played again and the captured image was still on its guide card
   (2.67);
+- TV recording: with **BBC** playing, tapping the red Record icon opened
+  Android's **Start recording or casting with PowerTV?** prompt. After **START
+  NOW**, a red dot blinked at the top-right corner while the foreground-service
+  notification was active. Pressing **BACK** once stopped the recording and
+  stayed in the player. The saved clip
+  `DCIM/PowerTV/PowerTV_BBC_20261227_130932.mp4` (2,494,230 bytes) contains
+  both an `avc1` video track and an `mp4a` audio track: container duration
+  **7.639 s**, video 7.419 s, audio 7.639 s. The test clip was removed and app
+  data cleared afterwards (2.68);
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was
@@ -681,7 +714,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.67.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.68.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native
