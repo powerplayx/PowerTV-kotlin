@@ -101,6 +101,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val state: StateFlow<MainUiState> = _state.asStateFlow()
     private val locationDetector = LocationCountryDetector(application)
     private val locationPrefs = application.getSharedPreferences(LOCATION_PREFS, Context.MODE_PRIVATE)
+    private val statePrefs = application.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE)
 
     private var generation = 0
     private var messageCounter = 0L
@@ -109,6 +110,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var loadMoreJob: Job? = null
     private var locationDetectionJob: Job? = null
     private var startupLocationChecked = false
+    private var autoPlayedChannelId: String? = null
 
     init {
         viewModelScope.launch { initialize() }
@@ -117,6 +119,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun initialize() {
         _state.update { it.copy(loading = true, initError = null) }
         try {
+            val restoredFilter = loadSavedFilter()
+            val restoredSort = loadSavedSort()
             val (options, favoriteTotal) = withContext(Dispatchers.IO) {
                 repository.ensureReady()
                 repository.loadOptions() to repository.countFavorites()
@@ -126,10 +130,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     initialized = true,
                     allCategories = options.categories,
                     allCountries = options.countries,
+                    filter = restoredFilter,
+                    sort = restoredSort,
                 )
             }
             reload()
             startLocationCountryFlow(favoriteTotal)
+            autoPlayLastChannelIfAny()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -139,6 +146,70 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     loading = false,
                     initError = friendly(error),
                 )
+            }
+        }
+    }
+
+    private fun loadSavedFilter(): ChannelFilter = ChannelFilter(
+        query = statePrefs.getString(KEY_SEARCH_QUERY, "")
+            .orEmpty()
+            .takeIf { it.isNotBlank() }
+            ?: "",
+        category = statePrefs.getString(KEY_FILTER_CATEGORY, null)?.takeIf { it.isNotBlank() },
+        country = statePrefs.getString(KEY_FILTER_COUNTRY, null)?.takeIf { it.isNotBlank() },
+        mediaKind = statePrefs.getString(KEY_FILTER_MEDIA_KIND, null)?.let { name ->
+            runCatching { ChannelKind.valueOf(name) }.getOrNull()
+        },
+        favoritesOnly = statePrefs.getBoolean(KEY_FILTER_FAVORITES_ONLY, false),
+    )
+
+    private fun loadSavedSort(): SortOrder =
+        statePrefs.getString(KEY_SORT_ORDER, null)?.let { name ->
+            runCatching { SortOrder.valueOf(name) }.getOrNull()
+        } ?: SortOrder.AZ
+
+    /**
+     * Saves the whole guide view (search + other filters + sort), not just the
+     * text, so the next start shows the same result channels in the same order.
+     */
+    private fun persistGuideState() {
+        val snapshot = _state.value
+        val filter = snapshot.filter
+        statePrefs.edit()
+            .putString(KEY_SEARCH_QUERY, filter.query.takeIf { it.isNotBlank() } ?: "")
+            .putString(KEY_FILTER_CATEGORY, filter.category)
+            .putString(KEY_FILTER_COUNTRY, filter.country)
+            .putString(KEY_FILTER_MEDIA_KIND, filter.mediaKind?.name)
+            .putBoolean(KEY_FILTER_FAVORITES_ONLY, filter.favoritesOnly)
+            .putString(KEY_SORT_ORDER, snapshot.sort.name)
+            .apply()
+    }
+
+    /**
+     * Reopen the channel that was played last time. Runs once per process
+     * after the startup guide query/location work has been queued. A deleted
+     * saved channel is simply forgotten.
+     */
+    private fun autoPlayLastChannelIfAny() {
+        val lastId = statePrefs.getString(KEY_LAST_PLAYED_CHANNEL_ID, null)
+            ?.takeIf { it.isNotBlank() }
+            ?: return
+        viewModelScope.launch {
+            try {
+                val channel = withContext(Dispatchers.IO) { repository.getChannel(lastId) }
+                if (channel == null) {
+                    statePrefs.edit().remove(KEY_LAST_PLAYED_CHANNEL_ID).apply()
+                    return@launch
+                }
+                val current = _state.value
+                if (current.initialized && current.player == null && current.editor == null) {
+                    autoPlayedChannelId = channel.id
+                    openPlayer(channel)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // A missing/corrupt saved channel must never block startup.
             }
         }
     }
@@ -157,7 +228,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private fun startLocationCountryFlow(favoriteTotal: Int) {
         if (startupLocationChecked) return
         startupLocationChecked = true
-        if (favoriteTotal > 0 || !locationDetector.isLocationAvailable()) return
+        // A restored search must keep showing exactly those results instead of
+        // replacing them with a new country filter.
+        if (favoriteTotal > 0 ||
+            _state.value.filter != ChannelFilter() ||
+            !locationDetector.isLocationAvailable()
+        ) {
+            return
+        }
 
         when {
             locationDetector.hasPermission() -> detectAndApplyCountry()
@@ -182,8 +260,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val countryCode = CountryCodeResolver.resolve(isoCode, snapshot.allCountries) ?: return@launch
 
             // Never override a filter choice/favourite that the user made while
-            // the permission prompt or location lookup was in progress.
-            if (snapshot.filter != ChannelFilter() || snapshot.player != null || snapshot.editor != null) {
+            // the permission prompt or location lookup was in progress. An
+            // auto-opened "last played" player is not a user filter choice, so
+            // the startup country filter may still be applied behind it.
+            val autoPlaying = snapshot.player != null &&
+                snapshot.player.channel.id == autoPlayedChannelId
+            if (snapshot.filter != ChannelFilter() ||
+                snapshot.editor != null ||
+                (snapshot.player != null && !autoPlaying)
+            ) {
                 return@launch
             }
             val favoritesNow = withContext(Dispatchers.IO) { repository.countFavorites() }
@@ -197,6 +282,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     message = locationMessage,
                 )
             }
+            persistGuideState()
             reload()
         }
     }
@@ -304,6 +390,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun onQueryChange(query: String) {
         if (_state.value.filter.query == query) return
         _state.update { it.copy(filter = it.filter.copy(query = query)) }
+        persistGuideState()
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
             delay(QUERY_DEBOUNCE_MS)
@@ -317,12 +404,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update {
             it.copy(filter = it.filter.copy(category = null, favoritesOnly = false))
         }
+        persistGuideState()
         reload()
     }
 
     fun selectCategory(key: String) {
         if (_state.value.filter.category == key) return
         _state.update { it.copy(filter = it.filter.copy(category = key)) }
+        persistGuideState()
         reload()
     }
 
@@ -330,24 +419,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update {
             it.copy(filter = it.filter.copy(favoritesOnly = !it.filter.favoritesOnly))
         }
+        persistGuideState()
         reload()
     }
 
     fun selectCountry(code: String?) {
         if (_state.value.filter.country == code) return
         _state.update { it.copy(filter = it.filter.copy(country = code)) }
+        persistGuideState()
         reload()
     }
 
     fun selectMediaKind(kind: ChannelKind?) {
         if (_state.value.filter.mediaKind == kind) return
         _state.update { it.copy(filter = it.filter.copy(mediaKind = kind)) }
+        persistGuideState()
         reload()
     }
 
     fun clearFilters() {
         if (_state.value.filter == ChannelFilter()) return
         _state.update { it.copy(filter = ChannelFilter()) }
+        persistGuideState()
         reload()
     }
 
@@ -355,6 +448,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update {
             it.copy(sort = if (it.sort == SortOrder.AZ) SortOrder.ZA else SortOrder.AZ)
         }
+        persistGuideState()
         reload()
     }
 
@@ -456,6 +550,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         message = success,
                     )
                 }
+                if (editor.isNew) persistGuideState()
                 reload()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -476,6 +571,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             try {
                 val deleted = withContext(Dispatchers.IO) { repository.deleteChannel(channelId) }
+                if (deleted &&
+                    statePrefs.getString(KEY_LAST_PLAYED_CHANNEL_ID, null) == channelId
+                ) {
+                    statePrefs.edit().remove(KEY_LAST_PLAYED_CHANNEL_ID).apply()
+                }
                 val message = message(if (deleted) "Removed “$name”" else "This channel was already removed.")
                 _state.update {
                     it.copy(
@@ -496,6 +596,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openPlayer(channel: Channel) {
+        statePrefs.edit().putString(KEY_LAST_PLAYED_CHANNEL_ID, channel.id).apply()
         _state.update {
             it.copy(
                 player = PlayerUi(channel = channel, filter = it.filter, sort = it.sort),
@@ -573,13 +674,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     repository.adjacentChannel(current.channel, current.filter, current.sort, direction)
                 }
                 if (neighbor != null) {
+                    var lastPlayedChanged = false
                     _state.update { state ->
                         val player = state.player
                         if (player?.channel?.id == originId) {
+                            lastPlayedChanged = true
                             state.copy(player = player.copy(channel = neighbor, isZapping = false))
                         } else {
                             state
                         }
+                    }
+                    if (lastPlayedChanged) {
+                        statePrefs.edit().putString(KEY_LAST_PLAYED_CHANNEL_ID, neighbor.id).apply()
                     }
                 } else {
                     val message = message(edgeMessage)
@@ -623,5 +729,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private const val QUERY_DEBOUNCE_MS = 280L
         private const val LOCATION_PREFS = "power_tv_location"
         private const val KEY_LOCATION_PERMISSION_ASKED = "permission_asked"
+        private const val STATE_PREFS = "power_tv_state"
+        private const val KEY_SEARCH_QUERY = "search_query"
+        private const val KEY_LAST_PLAYED_CHANNEL_ID = "last_played_channel_id"
+        private const val KEY_FILTER_CATEGORY = "filter_category"
+        private const val KEY_FILTER_COUNTRY = "filter_country"
+        private const val KEY_FILTER_MEDIA_KIND = "filter_media_kind"
+        private const val KEY_FILTER_FAVORITES_ONLY = "filter_favorites_only"
+        private const val KEY_SORT_ORDER = "sort_order"
     }
 }

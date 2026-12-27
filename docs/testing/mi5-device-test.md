@@ -8,8 +8,8 @@ Date: 2026-12-26
 | Android | 13 / API 33 |
 | Display | 2560×1600, density 360, landscape during the session |
 | Connection | Wireless debugging (`adb-c5e9a38d-8tHF21`, 192.168.1.114:37579) |
-| Final release APK | `dist/PowerTV-kotlin-2.60.apk` (versionName 2.60, versionCode 260) |
-| On-device APK SHA-256 | `6de46406f7b6ecfbdd7ad981509ec8d0412d3f011bf9148c92fff7bdeb782d19` |
+| Final release APK | `dist/PowerTV-kotlin-2.61.apk` (versionName 2.61, versionCode 261) |
+| On-device APK SHA-256 | `1c77d45fc4e02546077d897854fc22c084dcd4cd9f6cc7648ee4bb62d77044cb` |
 
 The same SHA-256 was read back from the installed
 `/data/app/.../com.powerplayx.powertv-.../base.apk` after installation.
@@ -24,15 +24,16 @@ buttons to the channel options popup, 2.55 added a mute toggle icon to the
 player bottom toolbar, 2.56 added TV / Radio filter chips, 2.57 added an
 audio-only visualizer stage, 2.58 makes it use the real audio stream, 2.59
 removed the Previous channel and Next channel buttons from the player toolbar,
-and **2.60** returns the guide to the channel that was just playing. The final
-2.60 release is installed on the tablet (hash above) and the focus restoration
-was checked by opening a second-row channel and returning to the guide.
+2.60 returns the guide to the channel that was just playing, and **2.61** saves
+the guide view and reopens the last played channel on the next cold start. The
+final 2.61 release is installed on the tablet (hash above) and was force-stopped
+and relaunched to check the restored search and autoplay.
 
 ## Results
 
 | Area | Result | Evidence |
 |---|---|---|
-| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.60 release installed over 2.59 and launched to the guide. | [Final guide](mi5/final-guide.png) |
+| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.61 release installed over 2.60; after clearing test data and granting location + audio permissions, it opened Thailand (191 channels), which then became part of the saved guide view for the resume test. | [Final guide](mi5/final-guide.png) |
 | Guide / server images | Passed. Real logos loaded for cards such as `&TV`, `+TV`, `.black`, `.red`, `.sci-fi`, `BBC` and `BBC Alba`; missing logos used the local placeholder. | [Final guide](mi5/final-guide.png), [BBC results](mi5/bbc-results.png) |
 | Search | Passed. Tapping the search bar opens a dialog with the keyboard. Typing `BBC` produced 111 results; typing `Mi5` after adding a test channel produced one. Closing the dialog no longer leaves the keyboard above the guide. | [Search dialog](mi5/search-dialog.png), [BBC results](mi5/bbc-results.png) |
 | Add channel | Passed. `Add channel` opened the editor; entered `Mi5 Test TV` and the Mux test HLS URL; saving returned to the guide with 44,615 channels. | [Add editor](mi5/add-channel-editor.png) |
@@ -41,6 +42,8 @@ was checked by opening a second-row channel and returning to the guide.
 | HLS playback | Passed on 2.55. Thai channel `3HD` played full-screen (portrait). The bottom controls are icon-only: Previous channel, accent-coloured Select channel (TV icon), Next channel, Favourite star, then Mute audio (VolumeUp) — there is no pause or text-labelled control. Tapping Select channel returned to the guide with the Thailand filter still applied. | [Five-button player controls](mi5/player-controls-2.55.png) |
 | Player toolbar — Previous/Next removed (2.59) | Passed. Playing radio `Cool Farenheit` showed only three bottom-toolbar icons: accent Select channel (TV), Favourite star and Mute audio. The accessibility tree contained `Back to guide`, `Add to favorites`, `Select channel`, `Mute audio` and no `Previous channel` or `Next channel` nodes. The Previous/Next UI buttons were removed; CH+/CH− hardware key zapping remains in the key handler. | [Three-button player toolbar](mi5/player-controls-2.59.png) |
 | Guide focus restoration (2.60) | Passed. From the All-types guide with row 1 visible (`#1 HITS 70s`, `#ds106radio`, `&TV`, …), opened `.977 90s` from the second row and pressed BACK. The guide returned with the played channel's row at the top (`+TV`, `.977 80s`, `.977 90s`, `.977 Comedy`, `.977 Country`), instead of resetting to row 1. Opening `+TV` via the Select channel icon also returned to its row. The test tablet is in touch mode, so the focus highlight itself remains a physical D-pad/TV check; the card is scrolled into view and receives the request-focus target in non-touch mode. | — |
+| Startup search + view restore (2.61) | Passed. On the Thailand guide, searched **BBC** and applied it; the view showed `Search: “BBC”`, **All types (1) · TV (1) · Radio (0)**, **All channels · 1 channels**, and the single **BBC** card. Opened BBC, force-stopped the app, launched it again: BBC auto-played, and after BACK the guide showed exactly the same search text, country flag, counts and BBC card. The saved view contained query + country + type/category/favourites/sort, not just the raw query. | [Restored search](mi5/restored-search-2.61.png) |
+| Autoplay last played channel (2.61) | Passed. After opening BBC once and force-stopping the app, a cold start automatically reopened BBC and played the BBC News stream without any tap (screenshot shows live video). The app was left on the restored BBC search guide after pressing BACK. | [Autoplay BBC](mi5/autoplay-last-channel-2.61.png) |
 | Quick favourite (2.53) | Passed. While `3HD` was playing, tapping the bottom toolbar star added the favourite: both star icons filled gold and the “Added to favorites” pill appeared. Tapping the bottom star again removed it (outlined star, “Add to favorites” content description). The test favourite was removed before cleanup. | [Quick favourite active](mi5/player-favorite-quick-2.53.png) |
 | Mute toggle (2.55) | Passed. Tapping the bottom VolumeUp icon while `3HD` played switched it to an accent-tinted VolumeOff icon and changed its content description to “Unmute audio”. Tapping again restored the VolumeUp icon and “Mute audio” label. The player was left unmuted. | [Muted toolbar](mi5/player-muted-2.55.png) |
 | Channel options popup (2.54) | Passed. Opening ⋮ on `103 Like FM` showed the redesigned popup: a top-right **X** (`Close channel options`) and a wide bottom **Close** button, with the hint “Close or BACK closes”. Tapping the bottom Close dismissed the popup to the Thailand guide (191 channels, Favorites 0). Reopening and tapping the top-right X also dismissed it. | [Popup with Close buttons](mi5/channel-menu-close-2.54.png) |
@@ -53,7 +56,7 @@ was checked by opening a second-row channel and returning to the guide.
 | Startup location: permission prompt | Passed. After `pm clear` + revoking approximate location, the first launch showed “Allow PowerTV to access this device’s approximate location?”. Tapping **While using the app** granted the permission and the app proceeded to detect Thailand. | [Permission prompt](mi5/location-permission-prompt.png) |
 | Startup location: no favourites | Passed. With approximate location granted, no favourites and the tablet located in Thailand, the app opened with the 🇹🇭 **Thailand** country filter and **191 channels**. | [Thailand filter](mi5/location-country-th.png) |
 | Startup location: favourites exist | Passed. Added one favourite, force-stopped and relaunched: location was **not** used, the guide opened with **All countries**, **All (44614)** and **Favorites (1)**. Removing the favourite and restarting applied **Thailand (191)** again. | — |
-| Safety cleanup | The temporary `Mi5 Test TV` channel was removed. The final 2.60 APK was removed from Download, temporary package-verifier settings were restored to unset, and PowerTV was left on the guide after the focus test. `RECORD_AUDIO` and approximate-location permissions remain granted on the test tablet. | — |
+| Safety cleanup | The test app data was cleared before the 2.61 resume test and the final 2.61 APK was removed from Download. Temporary package-verifier settings were restored to unset. PowerTV was left on the restored **BBC** search guide after the autoplay check; `RECORD_AUDIO` and approximate-location permissions remain granted on the test tablet. | [Restored search](mi5/restored-search-2.61.png) |
 
 ## Touch-mode note
 
@@ -120,3 +123,12 @@ check for couch-remote focus inside the full-screen player overlay.
     `HomeScreen` scrolls the LazyGrid to that card, suppresses the stale
     scroll-to-top effect, and requests focus on it. If CH+/CH− zapping moved
     beyond the loaded pages, it loads up to eight more pages to find the card.
+15. In 2.61 the guide view is saved in `power_tv_state` SharedPreferences:
+    search query, category, country, TV/Radio type, Favorites-only and sort.
+    `initialize()` restores it before the first page query. A non-default
+    restored filter skips startup location so the same results return; a saved
+    sort alone still allows location. The last played channel id is saved on
+    open and on a successful CH+/CH− zap, then reopened once per cold start
+    (missing/deleted channels are forgotten). If location runs while the
+    auto-played channel is open, the country filter is still allowed to apply
+    behind it.

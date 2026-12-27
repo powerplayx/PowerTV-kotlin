@@ -13,6 +13,8 @@ More screenshots: [Add channel](docs/screenshots/add-channel-tv.png) ·
 
 Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-device-test.md)
 — [final guide](docs/testing/mi5/final-guide.png) ·
+[restored search](docs/testing/mi5/restored-search-2.61.png) ·
+[autoplay last channel](docs/testing/mi5/autoplay-last-channel-2.61.png) ·
 [player toolbar (3 icon buttons)](docs/testing/mi5/player-controls-2.59.png) ·
 [muted toolbar](docs/testing/mi5/player-muted-2.55.png) ·
 [Radio filter](docs/testing/mi5/filter-radio-2.56.png) ·
@@ -28,15 +30,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.60` (versionCode `260`); versionName = `2.5 + build / 100` |
+| Version | `2.61` (versionCode `261`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.60> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.61> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.60.apk](dist/PowerTV-kotlin-2.60.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.61.apk](dist/PowerTV-kotlin-2.61.apk) (18.6 MB) |
 
 ### Features
 
@@ -67,6 +69,9 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 - **Guide focus restoration:** returning with Select channel or BACK focuses
   and scrolls back to the channel that was just playing, not the top of the
   guide.
+- **Startup resume:** the search query and the rest of the guide view (filters
+  and sort) are saved and restored on the next cold start, showing the same
+  result channels. The last played channel opens automatically once per start.
 - **Startup location filter:** when there are no favourite channels, the app
   asks once for approximate location, detects the country, and starts with the
   matching country filter. If favourites exist, location is not used.
@@ -79,14 +84,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.60.apk](dist/PowerTV-kotlin-2.60.apk) to an
+Copy [dist/PowerTV-kotlin-2.61.apk](dist/PowerTV-kotlin-2.61.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.60.apk
+adb install -r dist/PowerTV-kotlin-2.61.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.60](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.60)
+GitHub release: [PowerTV Kotlin 2.61](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.61)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -131,16 +136,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `10`). Override it
+`build-number.txt` holds the current build number (currently `11`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=10 assembleRelease
+.\gradlew.bat -PbuildNumber=11 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.60` (build 10); subsequent releases use tags such as `v2.61`, `v2.62`, etc.
+is `v2.61` (build 11); subsequent releases use tags such as `v2.62`, `v2.63`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -169,12 +174,42 @@ Run only at app start, once per process:
    **All countries**.
 4. When a country matches, the country filter is applied and a message shows
    “Showing channels for &lt;country&gt; — detected from your location”. The
-   auto-filter is skipped if the user already chose a filter, opened a
-   channel/editor during the lookup, or added a favourite.
+   auto-filter is skipped if the user already chose a filter, manually opened
+   a channel/editor during the lookup, or added a favourite. The channel
+   reopened automatically by startup resume is not treated as a manual choice.
 
 Only `ACCESS_COARSE_LOCATION` is declared. Coordinates are processed locally
 and are never sent to the PowerTV server; Android's geocoder is a system
 service. The guide remains fully usable if permission is denied.
+
+If a non-default guide filter was restored from the previous session (search,
+category, country, TV/Radio type or favourites-only), startup location is
+skipped so it cannot replace those restored results. A saved sort order alone
+does not block location detection. Clearing the filters saves the default view,
+so location detection runs again on the next start.
+
+## Startup resume: search and last played channel
+
+The guide view is stored in app preferences `power_tv_state` whenever it changes:
+
+- **Search query** — restored before the first page query, shown in the search
+  bar (`Search: “…”`) and in the search dialog, with the same filtered result
+  channels and live counts.
+- **The rest of the view** — category, country, TV/Radio type, Favorites-only
+  toggle and A–Z / Z–A sort are saved too, so the next start shows the same
+  channels in the same order. Changing filters or using Clear filters updates
+  the saved view.
+- **Last played channel** — saved when a channel opens and when CH+/CH− zaps to
+  a neighbour. On the next cold start the app automatically opens that channel
+  once (for example, BBC after a BBC search). If the saved channel was deleted
+  or no longer exists, it is forgotten and the guide opens normally.
+
+The startup order is: restore the saved view → load the guide page → start
+location detection if the view is default and there are no favourites, and
+reopen the saved last-played channel once. Pressing BACK or Select channel then returns to
+the restored guide. A fresh install, Clear filters, or delete/reinstall resets
+the saved search; playback always starts from the channel's live stream rather
+than a saved position.
 
 ## TV / Radio filter
 
@@ -430,13 +465,13 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.60.apk` | `6de46406f7b6ecfbdd7ad981509ec8d0412d3f011bf9148c92fff7bdeb782d19` |
+| `dist/PowerTV-kotlin-2.61.apk` | `1c77d45fc4e02546077d897854fc22c084dcd4cd9f6cc7648ee4bb62d77044cb` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The final **2.60** release was then
+Android 13, 2560×1600) during development. The final **2.61** release was then
 installed on the same tablet and verified to launch; its on-device `base.apk`
 SHA-256 matched the shipped artifact. Verified on the device:
 
@@ -459,6 +494,11 @@ SHA-256 matched the shipped artifact. Verified on the device:
   (`+TV`, `.977 80s`, `.977 90s`, …) so the played card is focused/scrolled
   into view instead of the previous first row. Select channel uses the same
   close-player path (2.60);
+- startup resume: in Thailand, searched **BBC** (one result), opened **BBC**,
+  force-stopped the app, and launched it again. It automatically played BBC
+  (BBC News video) without any tap; BACK then returned to the guide with
+  `Search: “BBC”`, 🇹🇭 Thailand, **All types (1) · TV (1) · Radio (0)** and the
+  same single **BBC** channel (2.61);
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was
@@ -538,7 +578,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.60.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.61.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native
