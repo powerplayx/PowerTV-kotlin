@@ -18,8 +18,8 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 [player toolbar (3 icon buttons)](docs/testing/mi5/player-controls-2.59.png) ·
 [muted toolbar](docs/testing/mi5/player-muted-2.55.png) ·
 [Radio filter](docs/testing/mi5/filter-radio-2.56.png) ·
-[real waveform](docs/testing/mi5/audio-wave-2.58.png) ·
-[real EQ](docs/testing/mi5/audio-eq-2.58.png) ·
+[real waveform — cyan](docs/testing/mi5/audio-wave-2.63.png) ·
+[real EQ — amber/gold](docs/testing/mi5/audio-eq-2.63.png) ·
 [visualization off](docs/testing/mi5/audio-none-2.58.png) ·
 [audio access needed](docs/testing/mi5/audio-access-needed-2.58.png) ·
 [quick favourite active](docs/testing/mi5/player-favorite-quick-2.53.png) ·
@@ -30,15 +30,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.62` (versionCode `262`); versionName = `2.5 + build / 100` |
+| Version | `2.63` (versionCode `263`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.62> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.63> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.62.apk](dist/PowerTV-kotlin-2.62.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.63.apk](dist/PowerTV-kotlin-2.63.apk) (18.6 MB) |
 
 ### Features
 
@@ -66,7 +66,8 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   guide can show only TV channels, only radio stations, or all types.
 - **Real audio visualizer:** radio stations show a real **Wave** or 28-band
   **EQ** from the actual ExoPlayer output. Tap the stage to cycle
-  **Wave → EQ → None**. No microphone recording is stored or sent.
+  **Wave → EQ → None**. Wave uses a cyan/mint palette; EQ uses amber/gold.
+  No microphone recording is stored or sent.
 - **Guide focus restoration:** returning with Select channel or BACK focuses
   and scrolls back to the channel that was just playing, not the top of the
   guide.
@@ -85,14 +86,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.62.apk](dist/PowerTV-kotlin-2.62.apk) to an
+Copy [dist/PowerTV-kotlin-2.63.apk](dist/PowerTV-kotlin-2.63.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.62.apk
+adb install -r dist/PowerTV-kotlin-2.63.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.62](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.62)
+GitHub release: [PowerTV Kotlin 2.63](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.63)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -137,16 +138,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `12`). Override it
+`build-number.txt` holds the current build number (currently `13`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=12 assembleRelease
+.\gradlew.bat -PbuildNumber=13 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.62` (build 12); subsequent releases use tags such as `v2.63`, `v2.64`, etc.
+is `v2.63` (build 13); subsequent releases use tags such as `v2.64`, `v2.65`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -244,6 +245,12 @@ engine, the player replaces the empty video surface with a real audio stage:
   per-frame auto-gain, smoothing and a reflection;
 - **None** — hides the Wave/EQ drawing and leaves the station stage/dark
   background; the current mode is always shown under the status.
+
+**Colours:** **Wave** is cyan/mint — its trace, label, glow and logo ring are
+cool-toned. **EQ** switches the whole stage to a warm **amber/gold** palette —
+the 28 bars use a cream → gold → amber gradient, the reflection is amber, the
+glow is orange/gold and the status, mode label and logo ring are gold. The
+mode is therefore distinguishable by colour as well as by shape.
 
 Tap the stage (or its label) to cycle **Wave → EQ → None → Wave**; the tap
 also reveals the controls. The chosen mode is kept while zapping until the
@@ -467,13 +474,13 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.62.apk` | `30cf0692ef586f2b31ddbd8f3e93df795c9ae57ff45a9fc45f1cdffe8f3a07ce` |
+| `dist/PowerTV-kotlin-2.63.apk` | `77a2c7d1b4a86abefe2b419b7faaecc5b8c74d5e677fc1f0863db0eefe4f509f` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The final **2.62** release was then
+Android 13, 2560×1600) during development. The final **2.63** release was then
 installed on the same tablet and verified to launch; its on-device `base.apk`
 SHA-256 matched the shipped artifact. Verified on the device:
 
@@ -501,6 +508,9 @@ SHA-256 matched the shipped artifact. Verified on the device:
   (BBC News video) without any tap; BACK then returned to the guide with
   `Search: “BBC”`, 🇹🇭 Thailand, **All types (1) · TV (1) · Radio (0)** and the
   same single **BBC** channel (2.61);
+- Wave/EQ colours: playing `Cool Farenheit` showed the **Wave** mode with a
+  cyan/mint trace, label and glow. Tapping the stage switched to **EQ** with
+  warm amber/gold bars, reflection, glow, label and gold logo ring (2.63);
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was
@@ -580,7 +590,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.62.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.63.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native

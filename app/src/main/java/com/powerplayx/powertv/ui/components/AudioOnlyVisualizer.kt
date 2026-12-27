@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.powerplayx.powertv.data.Channel
 import com.powerplayx.powertv.ui.theme.PowerAccent
+import com.powerplayx.powertv.ui.theme.PowerAccentBlue
 import com.powerplayx.powertv.ui.theme.PowerGold
 import com.powerplayx.powertv.ui.theme.PowerMuted
 import com.powerplayx.powertv.ui.theme.PowerText
@@ -244,6 +245,9 @@ fun AudioOnlyVisualizer(
             mode == AudioVisualizerMode.NONE -> "Visualization off  •  Tap to switch"
             else -> "${mode.label.uppercase()}  •  Tap to switch"
         }
+        val visualAccent = if (mode == AudioVisualizerMode.EQ) PowerGold else PowerAccent
+        val primaryGlow = if (mode == AudioVisualizerMode.EQ) Color(0xFFFB923C) else PowerAccent
+        val secondaryGlow = if (mode == AudioVisualizerMode.EQ) PowerGold else PowerAccentBlue
 
         Canvas(modifier = Modifier.matchParentSize()) {
             drawRect(
@@ -253,7 +257,7 @@ fun AudioOnlyVisualizer(
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(PowerAccent.copy(alpha = 0.22f), Color.Transparent),
+                    colors = listOf(primaryGlow.copy(alpha = 0.22f), Color.Transparent),
                     center = Offset(size.width * 0.5f, size.height * 0.34f),
                     radius = size.width * 0.62f,
                 ),
@@ -262,7 +266,7 @@ fun AudioOnlyVisualizer(
             )
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(PowerGold.copy(alpha = 0.12f), Color.Transparent),
+                    colors = listOf(secondaryGlow.copy(alpha = 0.12f), Color.Transparent),
                     center = Offset(size.width * 0.78f, size.height * 0.68f),
                     radius = size.width * 0.42f,
                 ),
@@ -284,13 +288,13 @@ fun AudioOnlyVisualizer(
                     .size(logoSize)
                     .clip(CircleShape)
                     .background(Color(0xFF0C2032))
-                    .border(2.dp, PowerAccent.copy(alpha = 0.55f), CircleShape),
+                    .border(2.dp, visualAccent.copy(alpha = 0.55f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Radio,
                     contentDescription = null,
-                    tint = PowerAccent.copy(alpha = 0.45f),
+                    tint = visualAccent.copy(alpha = 0.45f),
                     modifier = Modifier.fillMaxSize(0.45f),
                 )
                 if (!logoUrl.isNullOrBlank()) {
@@ -318,7 +322,7 @@ fun AudioOnlyVisualizer(
             Spacer(Modifier.height(if (short) 4.dp else 8.dp))
             Text(
                 text = status,
-                color = PowerAccent,
+                color = visualAccent,
                 fontSize = if (short) 9.sp else 11.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.5.sp,
@@ -326,7 +330,12 @@ fun AudioOnlyVisualizer(
             Spacer(Modifier.height(if (short) 4.dp else 8.dp))
             Text(
                 text = modeHint,
-                color = if (!hasAudioPermission) PowerGold else PowerMuted,
+                color = when {
+                    !hasAudioPermission -> PowerGold
+                    mode == AudioVisualizerMode.EQ -> PowerGold
+                    mode == AudioVisualizerMode.WAVE -> PowerAccent
+                    else -> PowerMuted
+                },
                 fontSize = if (short) 10.sp else 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
@@ -406,7 +415,7 @@ private fun DrawScope.drawRealEqualizer(bars: FloatArray) {
         val top = baselineY - barHeight
         drawRoundRect(
             brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFF8BF8EE), PowerAccent, Color(0xFF1A7B9A)),
+                colors = listOf(Color(0xFFFFF1C2), PowerGold, Color(0xFFF08A24)),
                 startY = top,
                 endY = baselineY,
             ),
@@ -415,7 +424,7 @@ private fun DrawScope.drawRealEqualizer(bars: FloatArray) {
             cornerRadius = corner,
         )
         drawRoundRect(
-            color = PowerAccent.copy(alpha = 0.11f),
+            color = Color(0xFFFFB347).copy(alpha = 0.13f),
             topLeft = Offset(left, baselineY + 2.dp.toPx()),
             size = Size(barWidth, barHeight * 0.24f),
             cornerRadius = corner,

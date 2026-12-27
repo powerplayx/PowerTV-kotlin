@@ -8,8 +8,8 @@ Date: 2026-12-26
 | Android | 13 / API 33 |
 | Display | 2560×1600, density 360, landscape during the session |
 | Connection | Wireless debugging (`adb-c5e9a38d-8tHF21`, 192.168.1.114:37579) |
-| Final release APK | `dist/PowerTV-kotlin-2.62.apk` (versionName 2.62, versionCode 262) |
-| On-device APK SHA-256 | `30cf0692ef586f2b31ddbd8f3e93df795c9ae57ff45a9fc45f1cdffe8f3a07ce` |
+| Final release APK | `dist/PowerTV-kotlin-2.63.apk` (versionName 2.63, versionCode 263) |
+| On-device APK SHA-256 | `77a2c7d1b4a86abefe2b419b7faaecc5b8c74d5e677fc1f0863db0eefe4f509f` |
 
 The same SHA-256 was read back from the installed
 `/data/app/.../com.powerplayx.powertv-.../base.apk` after installation.
@@ -25,17 +25,19 @@ player bottom toolbar, 2.56 added TV / Radio filter chips, 2.57 added an
 audio-only visualizer stage, 2.58 makes it use the real audio stream, 2.59
 removed the Previous channel and Next channel buttons from the player toolbar,
 2.60 returns the guide to the channel that was just playing, 2.61 saves the
-guide view and reopens the last played channel on the next cold start, and
-**2.62** increases paging to **100 channels per page**. The final 2.62 release
-is installed on the tablet (hash above) and was launched after updating from
-2.61.
+guide view and reopens the last played channel on the next cold start, 2.62
+increases paging to **100 channels per page**, and **2.63** gives **Wave** a
+cool cyan/mint palette and **EQ** a warm amber/gold palette. The final 2.63
+release is installed on the tablet (hash above) and was launched after updating
+from 2.62.
 
 ## Results
 
 | Area | Result | Evidence |
 |---|---|---|
-| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.62 release installed over 2.61 and launched. | [Final guide](mi5/final-guide.png) |
+| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.63 release installed over 2.62; after clearing test data and granting location + audio permissions it opened Thailand (191 channels). | [Final guide](mi5/final-guide.png) |
 | 100 results per page (2.62) | Passed in Robolectric/JVM tests: the real `MainActivity` smoke test reads `MainViewModel.state.channels.size` after the first load and asserts **100**; `ChannelRepositoryTest` loads 100 rows at offset 0 and 100 more at offset 100 with no overlap. The final APK was installed and launched on the tablet. | — |
+| Different Wave / EQ colours (2.63) | Passed. From the Thailand guide, filtered Radio and played `Cool Farenheit`. Wave showed a cyan/mint oscilloscope trace, cyan label/status and cool blue/teal glow. Tapping the stage switched to EQ with cream → gold → amber bars, amber reflection, warm orange/gold glow, gold label/status and a gold logo ring. | [Cyan Wave](mi5/audio-wave-2.63.png), [Amber/gold EQ](mi5/audio-eq-2.63.png) |
 | Guide / server images | Passed. Real logos loaded for cards such as `&TV`, `+TV`, `.black`, `.red`, `.sci-fi`, `BBC` and `BBC Alba`; missing logos used the local placeholder. | [Final guide](mi5/final-guide.png), [BBC results](mi5/bbc-results.png) |
 | Search | Passed. Tapping the search bar opens a dialog with the keyboard. Typing `BBC` produced 111 results; typing `Mi5` after adding a test channel produced one. Closing the dialog no longer leaves the keyboard above the guide. | [Search dialog](mi5/search-dialog.png), [BBC results](mi5/bbc-results.png) |
 | Add channel | Passed. `Add channel` opened the editor; entered `Mi5 Test TV` and the Mux test HLS URL; saving returned to the guide with 44,615 channels. | [Add editor](mi5/add-channel-editor.png) |
@@ -58,7 +60,7 @@ is installed on the tablet (hash above) and was launched after updating from
 | Startup location: permission prompt | Passed. After `pm clear` + revoking approximate location, the first launch showed “Allow PowerTV to access this device’s approximate location?”. Tapping **While using the app** granted the permission and the app proceeded to detect Thailand. | [Permission prompt](mi5/location-permission-prompt.png) |
 | Startup location: no favourites | Passed. With approximate location granted, no favourites and the tablet located in Thailand, the app opened with the 🇹🇭 **Thailand** country filter and **191 channels**. | [Thailand filter](mi5/location-country-th.png) |
 | Startup location: favourites exist | Passed. Added one favourite, force-stopped and relaunched: location was **not** used, the guide opened with **All countries**, **All (44614)** and **Favorites (1)**. Removing the favourite and restarting applied **Thailand (191)** again. | — |
-| Safety cleanup | The final 2.62 APK was removed from Download and temporary package-verifier settings were restored to unset. PowerTV was relaunched after the update and permissions remain granted on the test tablet. | — |
+| Safety cleanup | The final 2.63 APK was removed from Download and temporary package-verifier settings were restored to unset. PowerTV was left on **All types** at the Thailand guide with **Favorites (0)**; location and audio permissions remain granted on the test tablet. | — |
 
 ## Touch-mode note
 
@@ -138,3 +140,8 @@ check for couch-remote focus inside the full-screen player overlay.
     reload loads 100 channels at offset 0 and every automatic next-page batch
     appends another 100 using `offset = state.channels.size`. The real
     `MainActivitySmokeTest` asserts the initial loaded page contains 100.
+17. In 2.63 the audio stage has separate mode palettes: Wave stays cyan/mint
+    (`PowerAccent` trace, glow and label); EQ uses amber/gold bars (cream →
+    `PowerGold` → amber), amber reflection, orange/gold glow, gold status/mode
+    label and logo ring. The final APK was installed on the Mi 5 tablet and both
+    modes were captured while `Cool Farenheit` played.
