@@ -46,6 +46,8 @@ data class EditorUi(
 sealed interface HomeDialog {
     data object Search : HomeDialog
     data object Country : HomeDialog
+    data object Category : HomeDialog
+    data object MediaKind : HomeDialog
     data class Menu(val channel: Channel) : HomeDialog
     data class Delete(val channel: Channel) : HomeDialog
 }
@@ -409,8 +411,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectCategory(key: String) {
-        if (_state.value.filter.category == key) return
-        _state.update { it.copy(filter = it.filter.copy(category = key)) }
+        val filter = _state.value.filter
+        if (filter.category == key && !filter.favoritesOnly) return
+        _state.update { it.copy(filter = it.filter.copy(category = key, favoritesOnly = false)) }
+        persistGuideState()
+        reload()
+    }
+
+    fun selectFavorites() {
+        val filter = _state.value.filter
+        if (filter.favoritesOnly && filter.category == null) return
+        _state.update { it.copy(filter = it.filter.copy(category = null, favoritesOnly = true)) }
         persistGuideState()
         reload()
     }

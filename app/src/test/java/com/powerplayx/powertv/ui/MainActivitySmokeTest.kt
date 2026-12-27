@@ -34,13 +34,14 @@ class MainActivitySmokeTest {
     @Test
     fun guideLoadsFromSeedAndOpensTheChannelEditor() {
         composeRule.waitUntil(timeoutMillis = 60_000) {
-            composeRule.onAllNodesWithText("All channels").fetchSemanticsNodes().isNotEmpty()
+            composeRule.onAllNodesWithText("All channels").fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodesWithText("#1 HITS 70s").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("All channels").assertIsDisplayed()
-        composeRule.onNodeWithText("All (44614)").assertExists()
-        composeRule.onNodeWithText("Favorites (0)").assertExists()
+        composeRule.onNodeWithText("All types", substring = true).assertExists()
+        composeRule.onNodeWithText("All categories").assertExists()
         composeRule.onNodeWithText("Sort: A–Z").assertExists()
         composeRule.onNodeWithText("Add channel").assertExists()
         composeRule.activityRule.scenario.onActivity { activity ->

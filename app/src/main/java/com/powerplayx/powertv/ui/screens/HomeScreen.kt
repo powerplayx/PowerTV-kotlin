@@ -22,17 +22,16 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.CircularProgressIndicator
@@ -90,7 +89,12 @@ fun HomeScreen(
     gridState: LazyGridState,
     viewModel: MainViewModel,
 ) {
-    val compact = LocalConfiguration.current.screenWidthDp < 640
+    val configuration = LocalConfiguration.current
+    val narrow = configuration.screenWidthDp < 520
+    val short = configuration.screenHeightDp < 520
+    // Use the space-saving guide chrome on phones (portrait and landscape) and
+    // narrow/short windows; 1280dp tablets and 1080p TV keep the roomy layout.
+    val compact = configuration.screenWidthDp < 900 || short
     var dialog by remember { mutableStateOf<HomeDialog?>(null) }
     var focusedChannelId by remember { mutableStateOf<String?>(null) }
     var autoFocusSettled by remember { mutableStateOf(false) }
@@ -161,7 +165,11 @@ fun HomeScreen(
                 .safeDrawingPadding()
                 .padding(
                     horizontal = if (compact) 16.dp else 38.dp,
-                    vertical = if (compact) 12.dp else 22.dp,
+                    vertical = when {
+                        short -> 8.dp
+                        compact -> 12.dp
+                        else -> 22.dp
+                    },
                 ),
         ) {
             if (compact) {
@@ -170,6 +178,12 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PowerLogo(compact = true, modifier = Modifier.weight(1f))
+                    CompactSearchButton(
+                        query = state.filter.query,
+                        iconOnly = narrow,
+                        onClick = { dialog = HomeDialog.Search },
+                    )
+                    Spacer(Modifier.width(if (narrow) 6.dp else 8.dp))
                     ActionButton(
                         text = "Add",
                         icon = Icons.Rounded.Add,
@@ -211,30 +225,53 @@ fun HomeScreen(
                 }
             }
 
-            Spacer(Modifier.height(if (compact) 12.dp else 16.dp))
+            Spacer(Modifier.height(if (compact) 6.dp else 16.dp))
             if (compact) {
-                ChannelSearchButton(
-                    query = state.filter.query,
-                    onClick = { dialog = HomeDialog.Search },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(
+                LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(end = 8.dp),
                 ) {
-                    FilterButton(
-                        icon = Icons.Rounded.Public,
-                        text = selectedCountryLabel(state),
-                        onClick = { dialog = HomeDialog.Country },
-                        modifier = Modifier.weight(1f),
-                    )
-                    FilterButton(
-                        icon = Icons.Rounded.SwapVert,
-                        text = "Sort: ${state.sort.label}",
-                        onClick = viewModel::toggleSort,
-                        modifier = Modifier.weight(1f),
-                    )
+                    item(key = "filter-category") {
+                        FilterButton(
+                            icon = Icons.Rounded.Category,
+                            text = selectedCategoryLabel(state),
+                            onClick = { dialog = HomeDialog.Category },
+                            modifier = Modifier.width(176.dp),
+                            compact = true,
+                        )
+                    }
+                    item(key = "filter-kind") {
+                        FilterButton(
+                            icon = if (state.filter.mediaKind == ChannelKind.RADIO) {
+                                Icons.Rounded.Radio
+                            } else {
+                                Icons.Rounded.Tv
+                            },
+                            text = selectedKindLabel(state),
+                            onClick = { dialog = HomeDialog.MediaKind },
+                            modifier = Modifier.width(130.dp),
+                            compact = true,
+                        )
+                    }
+                    item(key = "filter-country") {
+                        FilterButton(
+                            icon = Icons.Rounded.Public,
+                            text = selectedCountryLabel(state),
+                            onClick = { dialog = HomeDialog.Country },
+                            modifier = Modifier.width(168.dp),
+                            compact = true,
+                        )
+                    }
+                    item(key = "filter-sort") {
+                        FilterButton(
+                            icon = Icons.Rounded.SwapVert,
+                            text = "Sort: ${state.sort.label}",
+                            onClick = viewModel::toggleSort,
+                            modifier = Modifier.width(140.dp),
+                            compact = true,
+                        )
+                    }
                 }
             } else {
                 Row(
@@ -247,6 +284,13 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f),
                     )
                     Spacer(Modifier.width(12.dp))
+                    FilterButton(
+                        icon = Icons.Rounded.Category,
+                        text = selectedCategoryLabel(state),
+                        onClick = { dialog = HomeDialog.Category },
+                        modifier = Modifier.width(224.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
                     FilterButton(
                         icon = Icons.Rounded.Public,
                         text = selectedCountryLabel(state),
@@ -261,17 +305,17 @@ fun HomeScreen(
                         modifier = Modifier.width(184.dp),
                     )
                 }
+                Spacer(Modifier.height(12.dp))
+                MediaKindChips(state = state, viewModel = viewModel)
             }
-
-            Spacer(Modifier.height(12.dp))
-            MediaKindChips(state = state, viewModel = viewModel)
-            Spacer(Modifier.height(8.dp))
-            CategoryChips(state = state, viewModel = viewModel)
 
             ResultSummary(
                 state = state,
                 compact = compact,
-                modifier = Modifier.padding(top = 12.dp, bottom = 10.dp),
+                modifier = Modifier.padding(
+                    top = if (compact) 6.dp else 12.dp,
+                    bottom = if (compact) 4.dp else 10.dp,
+                ),
             )
 
             Box(
@@ -395,6 +439,44 @@ fun HomeScreen(
                 )
             }
 
+            is HomeDialog.Category -> {
+                PickerDialog(
+                    title = "Filter by category",
+                    subtitle = "Counts follow your current search, type, country and favorites.",
+                    rows = buildCategoryPickerRows(state),
+                    searchable = true,
+                    searchPlaceholder = "Search categories…",
+                    onPick = { key ->
+                        dialog = null
+                        when {
+                            key == CATEGORY_ALL_KEY -> viewModel.selectAllCategories()
+                            key == CATEGORY_FAVORITES_KEY -> viewModel.selectFavorites()
+                            else -> viewModel.selectCategory(key.removePrefix(CATEGORY_KEY_PREFIX))
+                        }
+                    },
+                    onDismiss = { dialog = null },
+                )
+            }
+
+            is HomeDialog.MediaKind -> {
+                PickerDialog(
+                    title = "Filter by type",
+                    subtitle = "Counts follow your current search, category, country and favorites.",
+                    rows = buildMediaKindPickerRows(state),
+                    onPick = { key ->
+                        dialog = null
+                        viewModel.selectMediaKind(
+                            when (key) {
+                                "tv" -> ChannelKind.TV
+                                "radio" -> ChannelKind.RADIO
+                                else -> null
+                            },
+                        )
+                    },
+                    onDismiss = { dialog = null },
+                )
+            }
+
             is HomeDialog.Menu -> {
                 ChannelMenuDialog(
                     channel = current.channel,
@@ -478,17 +560,65 @@ private fun ChannelSearchButton(
 }
 
 @Composable
+private fun CompactSearchButton(
+    query: String,
+    iconOnly: Boolean,
+    onClick: () -> Unit,
+) {
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(13.dp)
+    val hasQuery = query.isNotBlank()
+    val searchLabel = if (hasQuery) "Search: “${query.trim()}”" else "Search"
+    Row(
+        modifier = Modifier
+            .width(if (iconOnly) 40.dp else 196.dp)
+            .height(40.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .graphicsLayer {
+                scaleX = if (focused) 1.03f else 1f
+                scaleY = if (focused) 1.03f else 1f
+            }
+            .clip(shape)
+            .background(if (focused) PowerSurfaceRaised else PowerSurface)
+            .border(if (focused) 2.dp else 1.dp, if (focused) PowerAccent else PowerBorder, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = if (iconOnly) 0.dp else 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (iconOnly) Arrangement.Center else Arrangement.Start,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Search,
+            contentDescription = if (iconOnly) searchLabel else null,
+            tint = if (focused || hasQuery) PowerAccent else PowerDim,
+            modifier = Modifier.size(19.dp),
+        )
+        if (!iconOnly) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = searchLabel,
+                color = if (hasQuery) PowerText else PowerMuted,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
 private fun FilterButton(
     icon: ImageVector,
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(15.dp)
     Row(
         modifier = modifier
-            .height(56.dp)
+            .height(if (compact) 40.dp else 56.dp)
             .onFocusChanged { focused = it.isFocused }
             .graphicsLayer {
                 scaleX = if (focused) 1.025f else 1f
@@ -498,16 +628,16 @@ private fun FilterButton(
             .background(if (focused) PowerSurfaceRaised else PowerSurface)
             .border(if (focused) 2.dp else 1.dp, if (focused) PowerAccent else PowerBorder, shape)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = if (compact) 11.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = if (focused) PowerAccent else PowerMuted,
-            modifier = Modifier.size(19.dp),
+            modifier = Modifier.size(if (compact) 17.dp else 19.dp),
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(if (compact) 6.dp else 8.dp))
         Text(
             text = text,
             color = PowerText,
@@ -520,7 +650,7 @@ private fun FilterButton(
             imageVector = Icons.Rounded.ArrowDropDown,
             contentDescription = null,
             tint = PowerDim,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(if (compact) 18.dp else 20.dp),
         )
     }
 }
@@ -561,44 +691,78 @@ private fun MediaKindChips(
     }
 }
 
-@Composable
-private fun CategoryChips(
-    state: MainUiState,
-    viewModel: MainViewModel,
-) {
-    val counts = remember(state.categoryFacets) {
-        state.categoryFacets.associate { it.key to it.count }
-    }
+private const val CATEGORY_ALL_KEY = "all"
+private const val CATEGORY_FAVORITES_KEY = "__favorites__"
+private const val CATEGORY_KEY_PREFIX = "category:"
+
+private fun buildCategoryPickerRows(state: MainUiState): List<PickerRow> {
+    val counts = state.categoryFacets.associate { it.key to it.count }
     val allCount = state.categoryFacets.sumOf { it.count }
-    LazyRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(end = 12.dp),
-    ) {
-        item(key = "chip-all") {
-            PillChip(
-                text = "All ($allCount)",
-                selected = state.filter.category == null && !state.filter.favoritesOnly,
-                onClick = viewModel::selectAllCategories,
-            )
-        }
-        item(key = "chip-favorites") {
-            PillChip(
-                text = "Favorites (${state.favoriteCount})",
-                leadingIcon = Icons.Rounded.Star,
+    val selectedCategory = state.filter.category
+    return buildList {
+        add(
+            PickerRow(
+                key = CATEGORY_ALL_KEY,
+                title = "All categories",
+                subtitle = "$allCount channels",
+                selected = selectedCategory == null && !state.filter.favoritesOnly,
+            ),
+        )
+        add(
+            PickerRow(
+                key = CATEGORY_FAVORITES_KEY,
+                title = "Favorites",
+                subtitle = "${state.favoriteCount} favorites",
                 selected = state.filter.favoritesOnly,
-                onClick = viewModel::toggleFavorites,
-            )
-        }
-        items(state.allCategories, key = { "chip-${it.key}" }) { option ->
-            PillChip(
-                text = "${option.label} (${counts[option.key] ?: 0})",
-                selected = state.filter.category == option.key,
-                onClick = { viewModel.selectCategory(option.key) },
+            ),
+        )
+        state.allCategories.forEach { option ->
+            add(
+                PickerRow(
+                    key = "$CATEGORY_KEY_PREFIX${option.key}",
+                    title = option.label,
+                    subtitle = "${counts[option.key] ?: 0} channels",
+                    selected = selectedCategory == option.key,
+                ),
             )
         }
     }
 }
+
+private fun buildMediaKindPickerRows(state: MainUiState): List<PickerRow> = listOf(
+    PickerRow(
+        key = "all",
+        title = "All types",
+        subtitle = "${state.allKindsCount} channels",
+        selected = state.filter.mediaKind == null,
+    ),
+    PickerRow(
+        key = "tv",
+        title = "TV",
+        subtitle = "${state.tvCount} channels",
+        selected = state.filter.mediaKind == ChannelKind.TV,
+    ),
+    PickerRow(
+        key = "radio",
+        title = "Radio",
+        subtitle = "${state.radioCount} channels",
+        selected = state.filter.mediaKind == ChannelKind.RADIO,
+    ),
+)
+
+private fun selectedCategoryLabel(state: MainUiState): String {
+    val categoryLabel = state.allCategories.firstOrNull { it.key == state.filter.category }?.label
+        ?: state.categoryFacets.firstOrNull { it.key == state.filter.category }?.label
+    return when {
+        state.filter.favoritesOnly && categoryLabel != null -> "Favorites · $categoryLabel"
+        state.filter.favoritesOnly -> "Favorites"
+        categoryLabel != null -> categoryLabel
+        else -> "All categories"
+    }
+}
+
+private fun selectedKindLabel(state: MainUiState): String =
+    state.filter.mediaKind?.label ?: "All types"
 
 @Composable
 private fun ResultSummary(
@@ -627,7 +791,7 @@ private fun ResultSummary(
     ) {
         Text(
             text = title,
-            style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
+            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
             color = PowerText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
