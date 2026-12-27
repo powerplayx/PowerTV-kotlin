@@ -82,6 +82,7 @@ data class ChannelFilter(
     val country: String? = null,
     val mediaKind: ChannelKind? = null,
     val favoritesOnly: Boolean = false,
+    val initial: String? = null,
 )
 
 enum class SortOrder(val label: String) {

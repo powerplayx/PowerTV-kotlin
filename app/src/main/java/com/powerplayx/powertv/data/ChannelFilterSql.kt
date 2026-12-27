@@ -26,6 +26,13 @@ internal object ChannelFilterSql {
             parts += "c.country = ?"
             args += filter.country
         }
+        val initial = filter.initial?.trim()?.uppercase().orEmpty()
+        if (initial == "#") {
+            parts += "UPPER(SUBSTR(TRIM(c.name), 1, 1)) NOT BETWEEN 'A' AND 'Z'"
+        } else if (initial.length == 1 && initial[0] in 'A'..'Z') {
+            parts += "UPPER(SUBSTR(TRIM(c.name), 1, 1)) = ?"
+            args += initial
+        }
         when (filter.mediaKind) {
             ChannelKind.RADIO ->
                 parts += "(COALESCE(c.famelack_kind, '') = 'radio' OR COALESCE(c.cat, '') = 'radio')"

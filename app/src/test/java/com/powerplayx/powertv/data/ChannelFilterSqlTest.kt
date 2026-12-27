@@ -51,6 +51,21 @@ class ChannelFilterSqlTest {
     }
 
     @Test
+    fun firstCharacterFilterHandlesAsciiLettersAndOtherStarts() {
+        val letter = ChannelFilterSql.where(ChannelFilter(initial = "a"))
+        assertEquals("UPPER(SUBSTR(TRIM(c.name), 1, 1)) = ?", letter.sql)
+        assertEquals(listOf("A"), letter.args)
+
+        val other = ChannelFilterSql.where(ChannelFilter(initial = "#"))
+        assertEquals(
+            "UPPER(SUBSTR(TRIM(c.name), 1, 1)) NOT BETWEEN 'A' AND 'Z'",
+            other.sql,
+        )
+        assertTrue(other.args.isEmpty())
+        assertEquals("", ChannelFilterSql.where(ChannelFilter(initial = null)).sql)
+    }
+
+    @Test
     fun likeWildcardsAndBackslashesAreEscaped() {
         assertEquals("50\\%\\_off\\\\", ChannelFilterSql.escapeLike("50%_off\\"))
         val clause = ChannelFilterSql.where(ChannelFilter(query = "50%_off\\"))

@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Tv
@@ -292,6 +293,15 @@ fun HomeScreen(
                             compact = true,
                         )
                     }
+                    item(key = "filter-initial") {
+                        FilterButton(
+                            icon = Icons.Rounded.SortByAlpha,
+                            text = selectedInitialLabel(state),
+                            onClick = { dialog = HomeDialog.Initial },
+                            modifier = Modifier.width(148.dp),
+                            compact = true,
+                        )
+                    }
                     item(key = "filter-country") {
                         FilterButton(
                             icon = Icons.Rounded.Public,
@@ -319,28 +329,35 @@ fun HomeScreen(
                     ChannelSearchButton(
                         query = state.filter.query,
                         onClick = { dialog = HomeDialog.Search },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1.45f),
                     )
                     Spacer(Modifier.width(12.dp))
                     FilterButton(
                         icon = Icons.Rounded.Category,
                         text = selectedCategoryLabel(state),
                         onClick = { dialog = HomeDialog.Category },
-                        modifier = Modifier.width(224.dp),
+                        modifier = Modifier.weight(0.88f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    FilterButton(
+                        icon = Icons.Rounded.SortByAlpha,
+                        text = selectedInitialLabel(state),
+                        onClick = { dialog = HomeDialog.Initial },
+                        modifier = Modifier.weight(0.62f),
                     )
                     Spacer(Modifier.width(8.dp))
                     FilterButton(
                         icon = Icons.Rounded.Public,
                         text = selectedCountryLabel(state),
                         onClick = { dialog = HomeDialog.Country },
-                        modifier = Modifier.width(226.dp),
+                        modifier = Modifier.weight(0.88f),
                     )
                     Spacer(Modifier.width(8.dp))
                     FilterButton(
                         icon = Icons.Rounded.SwapVert,
                         text = "Sort: ${state.sort.label}",
                         onClick = viewModel::toggleSort,
-                        modifier = Modifier.width(184.dp),
+                        modifier = Modifier.weight(0.72f),
                     )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -524,6 +541,21 @@ fun HomeScreen(
                         } else {
                             viewModel.selectCategory(key.removePrefix(CATEGORY_KEY_PREFIX))
                         }
+                    },
+                    onDismiss = { dialog = null },
+                )
+            }
+
+            is HomeDialog.Initial -> {
+                PickerDialog(
+                    title = "Filter by first character",
+                    subtitle = "Choose the first letter of the channel name. # includes numbers and symbols.",
+                    rows = buildInitialPickerRows(state),
+                    searchable = true,
+                    searchPlaceholder = "Search first letters…",
+                    onPick = { key ->
+                        dialog = null
+                        viewModel.selectInitial(key.ifEmpty { null })
                     },
                     onDismiss = { dialog = null },
                 )
@@ -817,6 +849,41 @@ private fun selectedCategoryLabel(state: MainUiState): String {
         ?: state.categoryFacets.firstOrNull { it.key == state.filter.category }?.label
     return categoryLabel ?: "All categories"
 }
+
+private fun buildInitialPickerRows(state: MainUiState): List<PickerRow> {
+    val selected = state.filter.initial
+    return buildList {
+        add(
+            PickerRow(
+                key = "",
+                title = "All letters",
+                subtitle = "Show every starting character",
+                selected = selected == null,
+            ),
+        )
+        add(
+            PickerRow(
+                key = "#",
+                title = "# — numbers & symbols",
+                subtitle = "Names that do not start with A–Z",
+                selected = selected == "#",
+            ),
+        )
+        for (letter in 'A'..'Z') {
+            add(
+                PickerRow(
+                    key = letter.toString(),
+                    title = letter.toString(),
+                    subtitle = "Starts with $letter",
+                    selected = selected == letter.toString(),
+                ),
+            )
+        }
+    }
+}
+
+private fun selectedInitialLabel(state: MainUiState): String =
+    state.filter.initial?.let { "Letter: $it" } ?: "All letters"
 
 @Composable
 private fun ResultSummary(

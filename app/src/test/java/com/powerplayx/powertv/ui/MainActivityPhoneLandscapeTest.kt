@@ -42,6 +42,7 @@ class MainActivityPhoneLandscapeTest {
         composeRule.onNodeWithText("All channels").assertIsDisplayed()
         composeRule.onNodeWithText("Search").assertIsDisplayed()
         composeRule.onNodeWithText("All categories").assertIsDisplayed()
+        composeRule.onNodeWithText("All letters").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("TV channels").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Radio channels").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Favorite channels").assertIsDisplayed()

@@ -48,6 +48,7 @@ sealed interface HomeDialog {
     data object Search : HomeDialog
     data object Country : HomeDialog
     data object Category : HomeDialog
+    data object Initial : HomeDialog
     data object Exit : HomeDialog
     data class Menu(val channel: Channel) : HomeDialog
     data class Delete(val channel: Channel) : HomeDialog
@@ -164,7 +165,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             runCatching { ChannelKind.valueOf(name) }.getOrNull()
         },
         favoritesOnly = statePrefs.getBoolean(KEY_FILTER_FAVORITES_ONLY, false),
+        initial = normalizeInitial(statePrefs.getString(KEY_FILTER_INITIAL, null)),
     )
+
+    private fun normalizeInitial(value: String?): String? {
+        val initial = value?.trim()?.uppercase().orEmpty()
+        return if (initial == "#" || (initial.length == 1 && initial[0] in 'A'..'Z')) {
+            initial
+        } else {
+            null
+        }
+    }
 
     private fun loadSavedSort(): SortOrder =
         statePrefs.getString(KEY_SORT_ORDER, null)?.let { name ->
@@ -184,6 +195,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .putString(KEY_FILTER_COUNTRY, filter.country)
             .putString(KEY_FILTER_MEDIA_KIND, filter.mediaKind?.name)
             .putBoolean(KEY_FILTER_FAVORITES_ONLY, filter.favoritesOnly)
+            .putString(KEY_FILTER_INITIAL, filter.initial)
             .putString(KEY_SORT_ORDER, snapshot.sort.name)
             .apply()
     }
@@ -433,6 +445,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun selectMediaKind(kind: ChannelKind?) {
         if (_state.value.filter.mediaKind == kind) return
         _state.update { it.copy(filter = it.filter.copy(mediaKind = kind)) }
+        persistGuideState()
+        reload()
+    }
+
+    fun selectInitial(initial: String?) {
+        val normalized = normalizeInitial(initial)
+        if (_state.value.filter.initial == normalized) return
+        _state.update { it.copy(filter = it.filter.copy(initial = normalized)) }
         persistGuideState()
         reload()
     }
@@ -771,6 +791,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private const val KEY_FILTER_COUNTRY = "filter_country"
         private const val KEY_FILTER_MEDIA_KIND = "filter_media_kind"
         private const val KEY_FILTER_FAVORITES_ONLY = "filter_favorites_only"
+        private const val KEY_FILTER_INITIAL = "filter_initial"
         private const val KEY_SORT_ORDER = "sort_order"
     }
 }
