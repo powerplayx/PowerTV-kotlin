@@ -2,6 +2,7 @@ package com.powerplayx.powertv.ui
 
 import android.app.Application
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.powerplayx.powertv.data.CategoryFacet
@@ -456,6 +457,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun dismissVisibleMessage() {
+        _state.update { it.copy(message = null) }
+    }
+
     fun openAddChannel() {
         _state.update {
             if (it.editorBusy) it else it.copy(
@@ -600,6 +605,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 player = PlayerUi(channel = channel, filter = it.filter, sort = it.sort),
                 guideFocusChannelId = null,
             )
+        }
+    }
+
+    fun useCapturedChannelImage(channelId: String, bitmap: Bitmap) {
+        viewModelScope.launch {
+            try {
+                val updated = withContext(Dispatchers.IO) {
+                    repository.saveCapturedChannelImage(channelId, bitmap)
+                }
+                _state.update { state ->
+                    state.copy(
+                        player = state.player?.let { player ->
+                            if (player.channel.id == channelId) {
+                                player.copy(channel = updated)
+                            } else {
+                                player
+                            }
+                        },
+                        channels = state.channels.map { channel ->
+                            if (channel.id == channelId) updated else channel
+                        },
+                        message = message("Channel image updated from the TV screen."),
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(message = message("Could not use this capture: ${friendly(error)}"))
+                }
+            }
         }
     }
 

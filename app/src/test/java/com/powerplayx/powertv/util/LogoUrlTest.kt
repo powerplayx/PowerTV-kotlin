@@ -3,6 +3,8 @@ package com.powerplayx.powertv.util
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
 
 class LogoUrlTest {
     @Test
@@ -56,5 +58,23 @@ class LogoUrlTest {
         )
         assertNull(LogoUrl.resolve("javascript:alert(1)"))
         assertNull(LogoUrl.resolve("data:image/png;base64,abc"))
+    }
+
+    @Test
+    fun localChannelCapturesResolveOnlyFromTheAppFilesDirectory() {
+        val root = Files.createTempDirectory("powertv-logos").toFile()
+        try {
+            val directory = File(root, "local-captures").apply { mkdirs() }
+            val file = File(directory, "abc-123.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+            assertEquals(
+                "file://${file.absolutePath}",
+                LogoUrl.resolve("local-captures/${file.name}", localFilesDir = root),
+            )
+            assertNull(LogoUrl.resolve("local-captures/missing.jpg", localFilesDir = root))
+            assertNull(LogoUrl.resolve("local-captures/${file.name}"))
+            assertNull(LogoUrl.resolve("local-captures/../secret.jpg", localFilesDir = root))
+        } finally {
+            root.deleteRecursively()
+        }
     }
 }

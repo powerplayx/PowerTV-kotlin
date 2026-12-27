@@ -1,5 +1,7 @@
 package com.powerplayx.powertv.util
 
+import java.io.File
+
 /**
  * Resolves the logo value stored in the catalogue into a network URL.
  *
@@ -12,10 +14,21 @@ object LogoUrl {
 
     private val httpUrl = Regex("^https?://[^\\s]+$", RegexOption.IGNORE_CASE)
     private val otherScheme = Regex("^[A-Za-z][A-Za-z0-9+.-]*:")
+    private val localCapture = Regex("^local-captures/[A-Za-z0-9][A-Za-z0-9._-]*$")
 
-    fun resolve(raw: String?, base: String = CATALOG_BASE_URL): String? {
+    fun resolve(
+        raw: String?,
+        base: String = CATALOG_BASE_URL,
+        localFilesDir: File? = null,
+    ): String? {
         val value = raw?.trim().orEmpty()
         if (value.isEmpty()) return null
+        if (value.startsWith("local-captures/", ignoreCase = true)) {
+            if (!localCapture.matches(value)) return null
+            val root = localFilesDir ?: return null
+            val file = File(root, value)
+            return if (file.isFile) "file://${file.absolutePath}" else null
+        }
 
         val encoded = value
             .replace(" ", "%20")

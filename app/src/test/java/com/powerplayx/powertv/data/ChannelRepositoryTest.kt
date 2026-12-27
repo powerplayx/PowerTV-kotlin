@@ -1,6 +1,7 @@
 package com.powerplayx.powertv.data
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -13,6 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -202,5 +204,31 @@ class ChannelRepositoryTest {
         assertEquals(44_614, repository.loadPage(ChannelFilter(), SortOrder.AZ, 30, 0).total)
         assertEquals(0, repository.loadPage(ChannelFilter(favoritesOnly = true), SortOrder.AZ, 30, 0).total)
         assertFalse(repository.deleteChannel(id))
+    }
+
+    @Test
+    fun capturedScreenIsStoredLocallyAndReplacesTheChannelLogo() {
+        val original = repository.loadPage(ChannelFilter(), SortOrder.AZ, 10, 0).channels.first()
+        val bitmap = Bitmap.createBitmap(32, 18, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(0xFF336699.toInt())
+        }
+        val updated = repository.saveCapturedChannelImage(original.id, bitmap)
+        assertTrue(updated.logo.startsWith("local-captures/"))
+        assertEquals("", updated.logoRemote)
+        val firstFile = File(context.filesDir, updated.logo)
+        assertTrue(firstFile.isFile)
+        assertTrue(firstFile.length() > 0)
+        assertEquals(updated.logo, repository.getChannel(original.id)!!.logo)
+
+        val second = repository.saveCapturedChannelImage(original.id, bitmap)
+        assertTrue(second.logo != updated.logo)
+        assertFalse(firstFile.exists())
+        assertTrue(File(context.filesDir, second.logo).isFile)
+
+        repository.updateChannel(second.toDraft().copy(name = "Captured Image Channel"))
+        val renamed = repository.getChannel(original.id)!!
+        assertEquals("Captured Image Channel", renamed.name)
+        assertEquals(second.logo, renamed.logo)
+        bitmap.recycle()
     }
 }

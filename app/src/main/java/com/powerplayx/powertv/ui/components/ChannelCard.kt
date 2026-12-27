@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -68,8 +69,12 @@ fun ChannelCard(
     val highlighted = cardFocused || menuFocused
     val shape = RoundedCornerShape(17.dp)
     val menuShape = RoundedCornerShape(9.dp)
-    val logoUrl = remember(channel.logo, channel.logoRemote) {
-        LogoUrl.resolve(channel.logo.ifBlank { channel.logoRemote })
+    val context = LocalContext.current
+    val logoUrl = remember(channel.logo, channel.logoRemote, context.filesDir) {
+        LogoUrl.resolve(
+            channel.logo.ifBlank { channel.logoRemote },
+            localFilesDir = context.filesDir,
+        )
     }
     val meta = buildList {
         val flag = channel.flag.trim()

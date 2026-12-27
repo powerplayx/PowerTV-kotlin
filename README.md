@@ -17,6 +17,9 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 [phone landscape guide](docs/testing/mi5/phone-landscape-guide-2.66.png) ·
 [icon-only TV / Radio / Favorite filters](docs/testing/mi5/guide-icon-filters-2.66.png) ·
 [TV icon selected](docs/testing/mi5/icon-filter-selected-2.66.png) ·
+[capture toolbar button](docs/testing/mi5/player-capture-toolbar-2.67.png) ·
+[capture confirmation](docs/testing/mi5/capture-confirm-2.67.png) ·
+[captured channel image](docs/testing/mi5/captured-channel-image-2.67.png) ·
 [restored search](docs/testing/mi5/restored-search-2.61.png) ·
 [autoplay last channel](docs/testing/mi5/autoplay-last-channel-2.61.png) ·
 [restored last play config](docs/testing/mi5/restored-last-play-config-2.64.png) ·
@@ -35,15 +38,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.66` (versionCode `266`); versionName = `2.5 + build / 100` |
+| Version | `2.67` (versionCode `267`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.66> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.67> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.66.apk](dist/PowerTV-kotlin-2.66.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.67.apk](dist/PowerTV-kotlin-2.67.apk) (18.6 MB) |
 
 ### Features
 
@@ -84,6 +87,13 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 - **Guide focus restoration:** returning with Select channel or BACK focuses
   and scrolls back to the channel that was just playing, not the top of the
   guide.
+- **Capture TV screen as channel image:** the player bottom toolbar now has a
+  camera icon. It captures the live TV picture without the controls, then
+  previews it and asks **Use captured screen as channel image?** before
+  replacing the channel image. **Use as image** saves the JPEG locally and
+  updates the guide card, player header and radio stage; **Keep current**
+  leaves the existing image untouched. Captures survive restarts and are never
+  uploaded.
 - **Startup resume (local device):** the search query and the rest of the guide
   view (filters and sort) are saved and restored on the next cold start,
   showing the same result channels. The last played channel opens
@@ -101,14 +111,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.66.apk](dist/PowerTV-kotlin-2.66.apk) to an
+Copy [dist/PowerTV-kotlin-2.67.apk](dist/PowerTV-kotlin-2.67.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.66.apk
+adb install -r dist/PowerTV-kotlin-2.67.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.66](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.66)
+GitHub release: [PowerTV Kotlin 2.67](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.67)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -153,16 +163,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `16`). Override it
+`build-number.txt` holds the current build number (currently `17`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=16 assembleRelease
+.\gradlew.bat -PbuildNumber=17 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.66` (build 16); subsequent releases use tags such as `v2.67`, `v2.68`, etc.
+is `v2.67` (build 17); subsequent releases use tags such as `v2.68`, `v2.69`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -246,6 +256,11 @@ server-side preference:
   player's **mute** state and **Wave / EQ / None** visualizer mode are stored
   in `power_tv_player`, so reopening the player or restarting the app keeps the
   same audio and visual configuration.
+- **Captured channel images:** a confirmed player-screen capture is saved as
+  a JPEG under the app-private `files/local-captures/` directory, and that
+  channel's `logo` field points to `local-captures/<file>.jpg`. The image is
+  read only from the local device and never uploaded. Clearing app data or
+  uninstalling removes captures too. Screen capture requires Android 8.0+.
 
 ## TV / Radio / Favorite filters
 
@@ -320,10 +335,11 @@ their embedded controls. No permission is requested for video channels.
 | Guide | OK on search bar | Open the Search dialog and keyboard. Type a name; the guide filters after a 280 ms debounce. Keyboard Search/Done or **Done** applies; **Clear** resets the query. BACK hides the keyboard, then closes the dialog |
 | Guide | **⋮** on a card | **Edit channel**, **Add/Remove favourite**, or **Delete channel**; the popup has a top-right **X** and a bottom **Close** button to dismiss it without BACK |
 | Guide | TV / Radio / Favorite icons | Tap **TV** or **Radio** to filter the type; tap the active icon again for all types. Tap the star for favorites only — separate from category and combinable with TV/Radio |
-| Player | D-pad **Down** | When the video is focused, move focus to the icon-only Select channel / Favourite / Mute buttons; when controls are hidden, reveal them |
+| Player | D-pad **Down** | When the video is focused, move focus to the icon-only Select channel / Favourite / Mute / Capture buttons; when controls are hidden, reveal them |
 | Player | OK / Enter when the video is focused | Open the guide to select a channel (same as the center Select channel icon button), with the just-played channel focused and scrolled into view |
 | Player | Star icon in the bottom toolbar | Toggle the current channel's favourite immediately; the star fills gold while it is a favourite |
 | Player | Volume icon in the bottom toolbar | Mute or unmute direct ExoPlayer playback; the icon switches between VolumeUp and VolumeOff and is accent-tinted while muted |
+| Player | Camera icon in the bottom toolbar | Capture the current TV picture without the controls, preview it and ask **Use captured screen as channel image?** before changing the channel image. **Use as image** saves locally; **Keep current** cancels |
 | Player (touch) | Audio-only / Radio stage | Tap the stage to cycle **Wave → EQ → None → Wave**; shows the current mode label. The first tap without audio permission opens the Android audio-access prompt |
 | Player | Select channel icon / BACK from the video | Return to the guide on the channel that was playing — the guide scrolls its row into view and (in D-pad/TV mode) focuses that card |
 | Player | Media Play/Pause key | Play or pause |
@@ -477,14 +493,16 @@ Run all JVM tests:
 .\gradlew.bat testDebugUnitTest
 ```
 
-The suite has 36 tests:
+The suite has 38 tests:
 
-- 33 pure JVM tests for logo URL resolution, field validation, country
+- 34 pure JVM tests for logo URL resolution (including local-capture paths),
+  field validation, country
   code mapping, playback fallback planning, filter/sort SQL generation,
   the TV/Radio split predicates, and the real waveform/FFT-to-bar conversions.
 - `ChannelRepositoryTest` (Robolectric, Android 15 SQLite): validates the real
   44,614-row seed, paging in 100-row pages, filters, facets, favourites, CH+/CH− navigation and
-  add → favorite → update → delete against Android's SQLite implementation.
+  add → favorite → update → delete against Android's SQLite implementation,
+  plus local JPEG capture storage and replacing/retaining the channel logo.
 - `MainActivitySmokeTest` (Robolectric + Compose + native graphics): launches
   the real `MainActivity` on a 1920×1080 landscape profile, waits for the
   seeded guide, asserts the initial loaded page has **100 channels**, verifies
@@ -519,13 +537,13 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.66.apk` | `031fc94a53d8ffd70d40df0d6f15c73ed60237d53f0cacc9978f5fdf70831932` |
+| `dist/PowerTV-kotlin-2.67.apk` | `d504702bc6fea5cd10ad8e57bece9dfd107b42880382a6dfb83d703442ff525e` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The final **2.66** release was then
+Android 13, 2560×1600) during development. The final **2.67** release was then
 installed on the same tablet and verified to launch; its on-device `base.apk`
 SHA-256 matched the shipped artifact. Verified on the device:
 
@@ -576,6 +594,14 @@ SHA-256 matched the shipped artifact. Verified on the device:
   channels · 191 channels**. The 892×412 dp phone-landscape check still shows
   five channel cards in the first row with the three icons beside the
   Category / Country / Sort dropdowns (2.66);
+- TV screen capture: with **BBC** video playing, the bottom toolbar showed a
+  camera icon beside Select channel / Favourite / Mute. Tapping it hid the
+  controls, captured the actual video frame and opened **Use captured screen
+  as channel image?** with a real-frame preview and **Keep current** / **Use
+  as image** buttons. Confirming saved the image locally; BACK showed the BBC
+  guide card displaying the captured picture. After force-stop and cold start,
+  BBC auto-played again and the captured image was still on its guide card
+  (2.67);
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was
@@ -655,7 +681,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.66.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.67.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native

@@ -2,21 +2,32 @@ package com.powerplayx.powertv.ui.screens
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.media.AudioManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyEvent as AndroidKeyEvent
+import android.view.PixelCopy
+import android.view.SurfaceView
 import android.view.ViewGroup
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +38,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,12 +55,14 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.LiveTv
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -59,6 +73,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +84,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.KeyEventType
@@ -87,6 +103,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -126,6 +143,9 @@ import com.powerplayx.powertv.ui.theme.PowerSurface
 import com.powerplayx.powertv.ui.theme.PowerText
 import com.powerplayx.powertv.util.LogoUrl
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 private enum class PlayerMode {
     DIRECT,
@@ -201,6 +221,10 @@ private fun PlayerContent(
     var hasAudioCapturePermission by remember { mutableStateOf(hasRecordAudioPermission(context)) }
     var suppressVisualizerTapUntil by remember { mutableLongStateOf(0L) }
     var lastVisualizerTapAt by remember { mutableLongStateOf(0L) }
+    var capturedPreview by remember { mutableStateOf<Bitmap?>(null) }
+    var captureInProgress by remember { mutableStateOf(false) }
+    var playerSurfaceView by remember { mutableStateOf<SurfaceView?>(null) }
+    val captureScope = rememberCoroutineScope()
 
     val rootFocus = remember { FocusRequester() }
     val channelSelectFocus = remember { FocusRequester() }
@@ -341,6 +365,41 @@ private fun PlayerContent(
         playerPrefs.edit().putBoolean(KEY_PLAYER_MUTED, isMuted).apply()
         exoPlayer?.volume = if (isMuted) 0f else 1f
         controlsVisible = true
+    }
+
+    fun captureCurrentScreen() {
+        if (captureInProgress || capturedPreview != null || errorMessage != null) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            Toast.makeText(
+                context,
+                "Screen capture requires Android 8.0 or newer.",
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
+        }
+        captureInProgress = true
+        viewModel.dismissVisibleMessage()
+        controlsVisible = false
+        captureScope.launch {
+            try {
+                // Let the controls overlay leave composition before copying
+                // the window, so the saved image shows only the TV picture.
+                delay(200)
+                val raw = capturePlayerWindow(context, playerSurfaceView)
+                if (raw == null) {
+                    Toast.makeText(
+                        context,
+                        "Screen capture failed. Try again while the channel is showing.",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                } else {
+                    capturedPreview = downscaleCapture(raw)
+                }
+            } finally {
+                captureInProgress = false
+                controlsVisible = true
+            }
+        }
     }
 
     fun hideControls() {
@@ -515,10 +574,13 @@ private fun PlayerContent(
                         update = { view ->
                             view.player = exoPlayer
                             view.keepScreenOn = true
+                            val surface = view.videoSurfaceView as? SurfaceView
+                            if (playerSurfaceView !== surface) playerSurfaceView = surface
                         },
                         onRelease = { view ->
                             view.player = null
                             view.keepScreenOn = false
+                            if (playerSurfaceView === view.videoSurfaceView) playerSurfaceView = null
                         },
                         modifier = Modifier.fillMaxSize(),
                     )
@@ -634,6 +696,7 @@ private fun PlayerContent(
                 onToggleFavorite = { viewModel.toggleFavorite(channel.id) },
                 isMuted = isMuted,
                 onToggleMute = ::toggleMute,
+                onCaptureScreen = ::captureCurrentScreen,
                 onFocusedChanged = ::onControlFocus,
             )
         }
@@ -647,6 +710,23 @@ private fun PlayerContent(
                 onRetry = ::retryPlayback,
                 onBack = { viewModel.closePlayer() },
                 modifier = Modifier.align(Alignment.Center),
+            )
+        }
+
+        val preview = capturedPreview
+        if (preview != null) {
+            CapturedImageDialog(
+                channelName = channel.name,
+                preview = preview,
+                onConfirm = {
+                    capturedPreview = null
+                    controlsVisible = true
+                    viewModel.useCapturedChannelImage(channel.id, preview)
+                },
+                onDismiss = {
+                    capturedPreview = null
+                    controlsVisible = true
+                },
             )
         }
     }
@@ -664,11 +744,16 @@ private fun PlayerControlsOverlay(
     onToggleFavorite: () -> Unit,
     isMuted: Boolean,
     onToggleMute: () -> Unit,
+    onCaptureScreen: () -> Unit,
     onFocusedChanged: (String, Boolean) -> Unit,
 ) {
     val horizontal = if (compact) 16.dp else 30.dp
-    val logoUrl = remember(channel.logo, channel.logoRemote) {
-        LogoUrl.resolve(channel.logo.ifBlank { channel.logoRemote })
+    val context = LocalContext.current
+    val logoUrl = remember(channel.logo, channel.logoRemote, context.filesDir) {
+        LogoUrl.resolve(
+            channel.logo.ifBlank { channel.logoRemote },
+            localFilesDir = context.filesDir,
+        )
     }
     Box(
         modifier = Modifier
@@ -808,6 +893,13 @@ private fun PlayerControlsOverlay(
                         iconTint = if (isMuted) PowerAccent else null,
                         onFocusedChanged = { onFocusedChanged("mute", it) },
                     )
+                    PlayerControlIconButton(
+                        icon = Icons.Rounded.PhotoCamera,
+                        contentDescription = "Capture TV screen",
+                        onClick = onCaptureScreen,
+                        size = if (compact) 46.dp else 56.dp,
+                        onFocusedChanged = { onFocusedChanged("capture", it) },
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
@@ -822,6 +914,19 @@ private fun PlayerControlsOverlay(
                     maxLines = 2,
                 )
             } else {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
+                ) {
+                    PlayerControlIconButton(
+                        icon = Icons.Rounded.PhotoCamera,
+                        contentDescription = "Capture TV screen",
+                        onClick = onCaptureScreen,
+                        size = if (compact) 46.dp else 56.dp,
+                        onFocusedChanged = { onFocusedChanged("capture", it) },
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
                 Text(
                     text = "YouTube embed  •  use the player's on-screen controls  •  BACK: guide",
                     color = Color.White.copy(alpha = 0.8f),
@@ -832,6 +937,149 @@ private fun PlayerControlsOverlay(
             }
         }
     }
+}
+
+@Composable
+private fun CapturedImageDialog(
+    channelName: String,
+    preview: Bitmap,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val keepFocus = remember { FocusRequester() }
+    val short = LocalConfiguration.current.screenHeightDp < 520
+    LaunchedEffect(Unit) {
+        delay(140)
+        runCatching { keepFocus.requestFocus() }
+    }
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = Color(0xFF071521),
+            border = BorderStroke(1.dp, PowerBorder),
+            modifier = Modifier.widthIn(max = 620.dp),
+        ) {
+            Column(modifier = Modifier.padding(if (short) 16.dp else 22.dp)) {
+                Text(
+                    text = "Use captured screen as channel image?",
+                    color = PowerText,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Use this capture for “$channelName”? It replaces the channel image on this device.",
+                    color = PowerMuted,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(if (short) 10.dp else 16.dp))
+                Image(
+                    bitmap = preview.asImageBitmap(),
+                    contentDescription = "Captured TV screen preview",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(if (short) 132.dp else 260.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.Black),
+                )
+                Spacer(Modifier.height(if (short) 12.dp else 18.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ActionButton(
+                        text = "Keep current",
+                        onClick = onDismiss,
+                        style = ActionButtonStyle.SECONDARY,
+                        compact = true,
+                        focusRequester = keepFocus,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    ActionButton(
+                        text = "Use as image",
+                        onClick = onConfirm,
+                        style = ActionButtonStyle.PRIMARY,
+                        compact = true,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun Context.findActivity(): Activity? {
+    var current: Context? = this
+    while (current != null) {
+        if (current is Activity) return current
+        current = (current as? ContextWrapper)?.baseContext
+    }
+    return null
+}
+
+private suspend fun capturePlayerWindow(context: Context, videoSurfaceView: SurfaceView?): Bitmap? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
+    val surface = videoSurfaceView?.takeIf { view ->
+        view.width > 0 && view.height > 0 && view.holder.surface.isValid
+    }
+    if (surface != null) {
+        val bitmap = createCaptureBitmap(surface.width, surface.height) ?: return null
+        return copyWithPixelCopy(bitmap) { listener ->
+            PixelCopy.request(surface, bitmap, listener, Handler(Looper.getMainLooper()))
+        }
+    }
+    val window = context.findActivity()?.window ?: return null
+    val view = window.decorView
+    val bitmap = createCaptureBitmap(view.width, view.height) ?: return null
+    return copyWithPixelCopy(bitmap) { listener ->
+        PixelCopy.request(window, bitmap, listener, Handler(Looper.getMainLooper()))
+    }
+}
+
+private fun createCaptureBitmap(width: Int, height: Int): Bitmap? {
+    if (width <= 0 || height <= 0) return null
+    return try {
+        Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private suspend fun copyWithPixelCopy(
+    bitmap: Bitmap,
+    start: (PixelCopy.OnPixelCopyFinishedListener) -> Unit,
+): Bitmap? = suspendCancellableCoroutine { continuation ->
+    val listener = PixelCopy.OnPixelCopyFinishedListener { result ->
+        if (!continuation.isActive) {
+            bitmap.recycle()
+        } else if (result == PixelCopy.SUCCESS) {
+            continuation.resume(bitmap)
+        } else {
+            bitmap.recycle()
+            continuation.resume(null)
+        }
+    }
+    try {
+        start(listener)
+    } catch (_: Exception) {
+        bitmap.recycle()
+        if (continuation.isActive) continuation.resume(null)
+    }
+}
+
+private fun downscaleCapture(source: Bitmap, maxWidth: Int = 960): Bitmap {
+    if (source.width <= maxWidth) return source
+    val targetHeight = (source.height.toLong() * maxWidth / source.width)
+        .toInt()
+        .coerceAtLeast(1)
+    val scaled = try {
+        Bitmap.createScaledBitmap(source, maxWidth, targetHeight, true)
+    } catch (_: Exception) {
+        return source
+    }
+    if (scaled !== source) source.recycle()
+    return scaled
 }
 
 @Composable

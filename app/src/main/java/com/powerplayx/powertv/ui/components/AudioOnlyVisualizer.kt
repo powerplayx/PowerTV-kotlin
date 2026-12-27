@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -208,8 +209,12 @@ fun AudioOnlyVisualizer(
     isBuffering: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val logoUrl = remember(channel.logo, channel.logoRemote) {
-        LogoUrl.resolve(channel.logo.ifBlank { channel.logoRemote })
+    val context = LocalContext.current
+    val logoUrl = remember(channel.logo, channel.logoRemote, context.filesDir) {
+        LogoUrl.resolve(
+            channel.logo.ifBlank { channel.logoRemote },
+            localFilesDir = context.filesDir,
+        )
     }
 
     BoxWithConstraints(

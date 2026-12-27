@@ -5,6 +5,10 @@ import android.content.Context
 import android.database.Cursor
 import android.database.DatabaseUtils
 import android.database.sqlite.SQLiteDatabase
+import android.graphics.Bitmap
+import java.io.File
+import java.io.FileOutputStream
+import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -15,6 +19,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class ChannelRepository(context: Context) {
     private val database = ChannelDatabase(context.applicationContext)
     private val db: SQLiteDatabase get() = database.open()
+    private val filesDir = context.applicationContext.filesDir
     private val initialized = AtomicBoolean(false)
 
     fun ensureReady() {
@@ -230,6 +235,47 @@ class ChannelRepository(context: Context) {
         if (rows != 1) throw IllegalStateException("The channel could not be updated.")
     }
 
+    /**
+     * Saves a user-confirmed player-screen capture into the app's private
+     * files directory and uses it as the channel's local image.
+     */
+    fun saveCapturedChannelImage(channelId: String, bitmap: Bitmap): Channel {
+        val existing = getChannel(channelId) ?: throw IllegalArgumentException("This channel no longer exists.")
+        val directory = File(filesDir, CAPTURE_DIR).apply { mkdirs() }
+        val prefix = captureFilePrefix(channelId)
+        val file = File(directory, "$prefix-${System.currentTimeMillis()}.jpg")
+        val localLogo = "$CAPTURE_DIR/${file.name}"
+        var saved = false
+        try {
+            FileOutputStream(file).use { output ->
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, output)) {
+                    throw IllegalStateException("The screen capture could not be encoded.")
+                }
+            }
+            val values = ContentValues().apply {
+                put("logo", localLogo)
+                put("logo_remote", "")
+            }
+            val rows = db.update("channels", values, "id = ?", arrayOf(channelId))
+            if (rows != 1) throw IllegalStateException("The channel image could not be updated.")
+            saved = true
+        } finally {
+            if (!saved) file.delete()
+        }
+        directory.listFiles()?.forEach { old ->
+            if (old.name.startsWith("$prefix-") && old.name != file.name) old.delete()
+        }
+        return getChannel(channelId) ?: existing.copy(logo = localLogo, logoRemote = "")
+    }
+
+    private fun captureFilePrefix(channelId: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(channelId.toByteArray(Charsets.UTF_8))
+        return digest.take(8).joinToString("") { byte ->
+            (byte.toInt() and 0xFF).toString(16).padStart(2, '0')
+        }
+    }
+
     fun deleteChannel(channelId: String): Boolean {
         val sqlite = db
         sqlite.beginTransaction()
@@ -335,6 +381,7 @@ class ChannelRepository(context: Context) {
 
     companion object {
         private const val FROM = "FROM channels c LEFT JOIN favorites f ON f.channel_id = c.id"
+        private const val CAPTURE_DIR = "local-captures"
 
         private const val CHANNEL_COLUMNS =
             "c.id, c.name, COALESCE(c.url, '') AS url, COALESCE(c.logo, '') AS logo, " +
