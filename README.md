@@ -13,8 +13,10 @@ More screenshots: [Add channel](docs/screenshots/add-channel-tv.png) ·
 
 Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-device-test.md)
 — [final guide](docs/testing/mi5/final-guide.png) ·
-[category dropdown](docs/testing/mi5/category-dropdown-2.65.png) ·
-[phone landscape guide](docs/testing/mi5/phone-landscape-guide-2.65.png) ·
+[category dropdown](docs/testing/mi5/category-dropdown-2.66.png) ·
+[phone landscape guide](docs/testing/mi5/phone-landscape-guide-2.66.png) ·
+[icon-only TV / Radio / Favorite filters](docs/testing/mi5/guide-icon-filters-2.66.png) ·
+[TV icon selected](docs/testing/mi5/icon-filter-selected-2.66.png) ·
 [restored search](docs/testing/mi5/restored-search-2.61.png) ·
 [autoplay last channel](docs/testing/mi5/autoplay-last-channel-2.61.png) ·
 [restored last play config](docs/testing/mi5/restored-last-play-config-2.64.png) ·
@@ -33,26 +35,27 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.65` (versionCode `265`); versionName = `2.5 + build / 100` |
+| Version | `2.66` (versionCode `266`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.65> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.66> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.65.apk](dist/PowerTV-kotlin-2.65.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.66.apk](dist/PowerTV-kotlin-2.66.apk) (18.6 MB) |
 
 ### Features
 
-- Fast, paged channel guide with live counts, A–Z / Z–A sort, searchable
-  category dropdown, country picker, search, favourites and automatic next-page loading —
+- Fast, paged channel guide with live counts, A–Z / Z–A sort, a searchable
+  category-only dropdown, separate icon-only TV / Radio / Favorite toggles,
+  country picker, search and automatic next-page loading —
   **100 channels per page** (first load and each next batch).
 - **Phone-friendly guide chrome:** on phone landscape (and narrow/short
   windows) the header collapses to logo + compact Search + Add, with one slim
-  row of Category, Type, Country and Sort dropdowns. Channel cards are visible
-  immediately without scrolling the filters away; category/type are no longer
-  full horizontal chip strips.
+  row of icon-only TV / Radio / Favorite toggles followed by Category, Country
+  and Sort dropdowns. Channel cards are visible immediately without scrolling
+  the filters away; category/type are no longer full horizontal chip strips.
 - Channel playback for HTTP(S) HLS and other ExoPlayer-supported streams, with
   automatic fallback through alternate `stream_urls`, generic URLs forced to
   HLS as a second attempt, and clear offline/geo-restriction errors.
@@ -70,8 +73,10 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   immediately when the current channel is favourited, without leaving playback.
 - Mute toggle icon in the player's bottom toolbar: VolumeUp / VolumeOff with an
   accent tint while muted for ExoPlayer streams.
-- **TV / Radio filter chips** in the guide, with live counts, so the
-  guide can show only TV channels, only radio stations, or all types.
+- **Separate filter controls:** Category (dropdown) is independent from
+  **Favorites**, which is a standalone star icon toggle. **TV**, **Radio** and
+  **Favorite** use icon-only buttons — no text or count labels — and combine
+  with search, category and country.
 - **Real audio visualizer:** radio stations show a real **Wave** or 28-band
   **EQ** from the actual ExoPlayer output. Tap the stage to cycle
   **Wave → EQ → None**. Wave uses a cyan/mint palette; EQ uses amber/gold.
@@ -96,14 +101,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.65.apk](dist/PowerTV-kotlin-2.65.apk) to an
+Copy [dist/PowerTV-kotlin-2.66.apk](dist/PowerTV-kotlin-2.66.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.65.apk
+adb install -r dist/PowerTV-kotlin-2.66.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.65](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.65)
+GitHub release: [PowerTV Kotlin 2.66](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.66)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -148,16 +153,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `15`). Override it
+`build-number.txt` holds the current build number (currently `16`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=15 assembleRelease
+.\gradlew.bat -PbuildNumber=16 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.65` (build 15); subsequent releases use tags such as `v2.66`, `v2.67`, etc.
+is `v2.66` (build 16); subsequent releases use tags such as `v2.67`, `v2.68`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -242,26 +247,29 @@ server-side preference:
   in `power_tv_player`, so reopening the player or restarting the app keeps the
   same audio and visual configuration.
 
-## TV / Radio filter
+## TV / Radio / Favorite filters
 
-Category is chosen from the searchable **All categories** dropdown (it lists
-All categories, Favorites and every category with live counts). On roomy
-layouts the **All types**, **TV** and **Radio** chips sit in their own row; on
-phone landscape and other compact layouts they become a **Type** dropdown in
-the single filter row. Each shows a live count and combines with search,
-country, category and favourites:
+**TV**, **Radio** and **Favorite** are separate **icon-only** toggle buttons
+(TV icon, radio icon, star). They show no text or count labels; their
+accessibility names are “TV channels”, “Radio channels” and “Favorite
+channels”.
+
+- **TV** and **Radio** are mutually exclusive type toggles. Tapping the active
+  one again turns it off, meaning all types; there is no explicit All types
+  chip.
+- **Favorite** is a standalone favorites-only toggle, separate from Category.
+  It combines with TV/Radio, category, country and search.
+- Category is chosen from the searchable **All categories** dropdown. It lists
+  only All categories and every category with live counts — Favorites is not
+  a category option.
 
 - **Radio** matches explicit radio metadata: `famelack_kind = 'radio'`
   (26,585 Framelack stations) or the manual `cat = 'radio'` category
   (14 stations). That is **26,599 radio** channels in the bundled catalogue.
 - **TV** is the complement: every non-radio channel, including webcam-style
   video feeds that are not tagged as radio. That is **18,015 TV** channels.
-- **All types** removes the type restriction. The selected type is kept while
-  sorting, searching, zapping and opening a channel; **Clear filters** resets it.
-
-The counts follow the other active filters but ignore the currently selected
-type, so both choices stay visible. For the location-detected Thailand view the
-row reads **All types (191) · TV (155) · Radio (36)**.
+- The selected type and Favorite toggle are kept while sorting, searching,
+  zapping and opening a channel; **Clear filters** resets them.
 
 ## Audio-only visualizer
 
@@ -307,11 +315,11 @@ their embedded controls. No permission is requested for video channels.
 
 | Screen | Remote / D-pad | Action |
 |---|---|---|
-| Guide | D-pad arrows | Move the focus ring between the header, Search, the Category / Type / Country / Sort dropdowns, channel cards and each card's **⋮** button |
+| Guide | D-pad arrows | Move the focus ring between the header, Search, the TV / Radio / Favorite icon toggles, Category / Country / Sort dropdowns, channel cards and each card's **⋮** button |
 | Guide | OK / Enter | Open the focused control: play a channel, choose a filter, or open the options menu |
 | Guide | OK on search bar | Open the Search dialog and keyboard. Type a name; the guide filters after a 280 ms debounce. Keyboard Search/Done or **Done** applies; **Clear** resets the query. BACK hides the keyboard, then closes the dialog |
 | Guide | **⋮** on a card | **Edit channel**, **Add/Remove favourite**, or **Delete channel**; the popup has a top-right **X** and a bottom **Close** button to dismiss it without BACK |
-| Guide | TV / Radio chips | Choose **All types**, **TV** or **Radio** to filter the guide; the chips show live counts for the current search, country, category and favourites |
+| Guide | TV / Radio / Favorite icons | Tap **TV** or **Radio** to filter the type; tap the active icon again for all types. Tap the star for favorites only — separate from category and combinable with TV/Radio |
 | Player | D-pad **Down** | When the video is focused, move focus to the icon-only Select channel / Favourite / Mute buttons; when controls are hidden, reveal them |
 | Player | OK / Enter when the video is focused | Open the guide to select a channel (same as the center Select channel icon button), with the just-played channel focused and scrolled into view |
 | Player | Star icon in the bottom toolbar | Toggle the current channel's favourite immediately; the star fills gold while it is a favourite |
@@ -480,13 +488,14 @@ The suite has 36 tests:
 - `MainActivitySmokeTest` (Robolectric + Compose + native graphics): launches
   the real `MainActivity` on a 1920×1080 landscape profile, waits for the
   seeded guide, asserts the initial loaded page has **100 channels**, verifies
-  counts/chips, opens the editor, returns, opens the
+  controls and counts, opens the editor, returns, opens the
   player error state for a stream-less test channel, returns to the guide, and
   writes the three screenshots under `docs/screenshots/`.
 - `MainActivityPhoneLandscapeTest` (Robolectric + Compose + native graphics):
   runs the real app at **892×412 dp landscape**, asserts the compact Search,
-  Category / Type / Country / Sort dropdowns and the first-channel card are
-  displayed without scrolling, and opens the searchable category dropdown.
+  TV / Radio / Favorite icon buttons, Category / Country / Sort dropdowns and
+  the first-channel card are displayed without scrolling, and opens the
+  searchable category dialog (confirming Favorites is no longer a row there).
 
 Desktop checks:
 
@@ -510,13 +519,13 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.65.apk` | `f66f520eefea8aea86992ea9b82dcde8c1df7c055a59fa1aac7e88df7265fd14` |
+| `dist/PowerTV-kotlin-2.66.apk` | `031fc94a53d8ffd70d40df0d6f15c73ed60237d53f0cacc9978f5fdf70831932` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The final **2.65** release was then
+Android 13, 2560×1600) during development. The final **2.66** release was then
 installed on the same tablet and verified to launch; its on-device `base.apk`
 SHA-256 matched the shipped artifact. Verified on the device:
 
@@ -558,6 +567,15 @@ SHA-256 matched the shipped artifact. Verified on the device:
   In the 892×412 dp phone-landscape Robolectric check the compact Search,
   Add and Category / Type / Country / Sort dropdowns leave the first row of
   **five channel cards visible without scrolling** (2.65);
+- icon-only filters: **TV**, **Radio** and the **Favorite** star are three
+  square icon-only toggles with no text or counts. The category dialog lists
+  only All categories and categories (no Favorites row). On the Mi 5, selecting
+  the TV icon changed the heading to **TV channels · 155 channels**; turning on
+  the star while TV stayed active showed **Favorites · TV · 0 channels** with
+  both icons selected. Turning the star off and then TV off restored **All
+  channels · 191 channels**. The 892×412 dp phone-landscape check still shows
+  five channel cards in the first row with the three icons beside the
+  Category / Country / Sort dropdowns (2.66);
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was
@@ -637,7 +655,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.65.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.66.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native

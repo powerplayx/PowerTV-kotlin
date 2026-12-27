@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
@@ -40,8 +41,10 @@ class MainActivitySmokeTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("All channels").assertIsDisplayed()
-        composeRule.onNodeWithText("All types", substring = true).assertExists()
         composeRule.onNodeWithText("All categories").assertExists()
+        composeRule.onNodeWithContentDescription("TV channels").assertExists()
+        composeRule.onNodeWithContentDescription("Radio channels").assertExists()
+        composeRule.onNodeWithContentDescription("Favorite channels").assertExists()
         composeRule.onNodeWithText("Sort: A–Z").assertExists()
         composeRule.onNodeWithText("Add channel").assertExists()
         composeRule.activityRule.scenario.onActivity { activity ->

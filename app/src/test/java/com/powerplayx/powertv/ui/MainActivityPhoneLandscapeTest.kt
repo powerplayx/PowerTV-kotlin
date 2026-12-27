@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.powerplayx.powertv.MainActivity
@@ -41,7 +42,9 @@ class MainActivityPhoneLandscapeTest {
         composeRule.onNodeWithText("All channels").assertIsDisplayed()
         composeRule.onNodeWithText("Search").assertIsDisplayed()
         composeRule.onNodeWithText("All categories").assertIsDisplayed()
-        composeRule.onNodeWithText("All types").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("TV channels").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Radio channels").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Favorite channels").assertIsDisplayed()
         composeRule.onNodeWithText("Sort: A–Z").assertIsDisplayed()
         // The first channel is visible without scrolling on the phone landscape.
         composeRule.onNodeWithText("#1 HITS 70s").assertIsDisplayed()
@@ -53,7 +56,8 @@ class MainActivityPhoneLandscapeTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Filter by category").assertIsDisplayed()
         composeRule.onNodeWithText("Search categories…").assertExists()
-        composeRule.onNodeWithText("Favorites").assertExists()
+        // Favorites is a separate icon toggle, not a category-row option.
+        assertTrue(composeRule.onAllNodesWithText("Favorites").fetchSemanticsNodes().isEmpty())
         saveScreenshot("phone-landscape-category-dropdown")
     }
 

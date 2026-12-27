@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,6 +55,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,13 +75,13 @@ import com.powerplayx.powertv.ui.components.EmptyState
 import com.powerplayx.powertv.ui.components.LoadingState
 import com.powerplayx.powertv.ui.components.PickerDialog
 import com.powerplayx.powertv.ui.components.PickerRow
-import com.powerplayx.powertv.ui.components.PillChip
 import com.powerplayx.powertv.ui.components.PowerLogo
 import com.powerplayx.powertv.ui.components.SearchDialog
 import com.powerplayx.powertv.ui.theme.PowerAccent
 import com.powerplayx.powertv.ui.theme.PowerBg
 import com.powerplayx.powertv.ui.theme.PowerBorder
 import com.powerplayx.powertv.ui.theme.PowerDim
+import com.powerplayx.powertv.ui.theme.PowerGold
 import com.powerplayx.powertv.ui.theme.PowerMuted
 import com.powerplayx.powertv.ui.theme.PowerSurface
 import com.powerplayx.powertv.ui.theme.PowerSurfaceRaised
@@ -232,25 +236,49 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(end = 8.dp),
                 ) {
+                    item(key = "filter-tv") {
+                        GuideIconButton(
+                            icon = Icons.Rounded.Tv,
+                            description = "TV channels",
+                            selected = state.filter.mediaKind == ChannelKind.TV,
+                            onClick = {
+                                viewModel.selectMediaKind(
+                                    if (state.filter.mediaKind == ChannelKind.TV) null else ChannelKind.TV,
+                                )
+                            },
+                            compact = true,
+                        )
+                    }
+                    item(key = "filter-radio") {
+                        GuideIconButton(
+                            icon = Icons.Rounded.Radio,
+                            description = "Radio channels",
+                            selected = state.filter.mediaKind == ChannelKind.RADIO,
+                            onClick = {
+                                viewModel.selectMediaKind(
+                                    if (state.filter.mediaKind == ChannelKind.RADIO) null else ChannelKind.RADIO,
+                                )
+                            },
+                            compact = true,
+                        )
+                    }
+                    item(key = "filter-favorite") {
+                        GuideIconButton(
+                            icon = Icons.Rounded.Star,
+                            description = "Favorite channels",
+                            selected = state.filter.favoritesOnly,
+                            onClick = viewModel::toggleFavorites,
+                            compact = true,
+                            selectedTint = PowerGold,
+                            selectedBackground = Color(0xFF3A2C14),
+                        )
+                    }
                     item(key = "filter-category") {
                         FilterButton(
                             icon = Icons.Rounded.Category,
                             text = selectedCategoryLabel(state),
                             onClick = { dialog = HomeDialog.Category },
                             modifier = Modifier.width(176.dp),
-                            compact = true,
-                        )
-                    }
-                    item(key = "filter-kind") {
-                        FilterButton(
-                            icon = if (state.filter.mediaKind == ChannelKind.RADIO) {
-                                Icons.Rounded.Radio
-                            } else {
-                                Icons.Rounded.Tv
-                            },
-                            text = selectedKindLabel(state),
-                            onClick = { dialog = HomeDialog.MediaKind },
-                            modifier = Modifier.width(130.dp),
                             compact = true,
                         )
                     }
@@ -305,8 +333,41 @@ fun HomeScreen(
                         modifier = Modifier.width(184.dp),
                     )
                 }
-                Spacer(Modifier.height(12.dp))
-                MediaKindChips(state = state, viewModel = viewModel)
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GuideIconButton(
+                        icon = Icons.Rounded.Tv,
+                        description = "TV channels",
+                        selected = state.filter.mediaKind == ChannelKind.TV,
+                        onClick = {
+                            viewModel.selectMediaKind(
+                                if (state.filter.mediaKind == ChannelKind.TV) null else ChannelKind.TV,
+                            )
+                        },
+                    )
+                    GuideIconButton(
+                        icon = Icons.Rounded.Radio,
+                        description = "Radio channels",
+                        selected = state.filter.mediaKind == ChannelKind.RADIO,
+                        onClick = {
+                            viewModel.selectMediaKind(
+                                if (state.filter.mediaKind == ChannelKind.RADIO) null else ChannelKind.RADIO,
+                            )
+                        },
+                    )
+                    GuideIconButton(
+                        icon = Icons.Rounded.Star,
+                        description = "Favorite channels",
+                        selected = state.filter.favoritesOnly,
+                        onClick = viewModel::toggleFavorites,
+                        selectedTint = PowerGold,
+                        selectedBackground = Color(0xFF3A2C14),
+                    )
+                }
             }
 
             ResultSummary(
@@ -448,30 +509,11 @@ fun HomeScreen(
                     searchPlaceholder = "Search categories…",
                     onPick = { key ->
                         dialog = null
-                        when {
-                            key == CATEGORY_ALL_KEY -> viewModel.selectAllCategories()
-                            key == CATEGORY_FAVORITES_KEY -> viewModel.selectFavorites()
-                            else -> viewModel.selectCategory(key.removePrefix(CATEGORY_KEY_PREFIX))
+                        if (key == CATEGORY_ALL_KEY) {
+                            viewModel.selectAllCategories()
+                        } else {
+                            viewModel.selectCategory(key.removePrefix(CATEGORY_KEY_PREFIX))
                         }
-                    },
-                    onDismiss = { dialog = null },
-                )
-            }
-
-            is HomeDialog.MediaKind -> {
-                PickerDialog(
-                    title = "Filter by type",
-                    subtitle = "Counts follow your current search, category, country and favorites.",
-                    rows = buildMediaKindPickerRows(state),
-                    onPick = { key ->
-                        dialog = null
-                        viewModel.selectMediaKind(
-                            when (key) {
-                                "tv" -> ChannelKind.TV
-                                "radio" -> ChannelKind.RADIO
-                                else -> null
-                            },
-                        )
                     },
                     onDismiss = { dialog = null },
                 )
@@ -656,43 +698,63 @@ private fun FilterButton(
 }
 
 @Composable
-private fun MediaKindChips(
-    state: MainUiState,
-    viewModel: MainViewModel,
+private fun GuideIconButton(
+    icon: ImageVector,
+    description: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    selectedTint: Color = PowerAccent,
+    selectedBackground: Color = Color(0xFF123C45),
 ) {
-    LazyRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(end = 12.dp),
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(if (compact) 13.dp else 14.dp)
+    val size = if (compact) 40.dp else 44.dp
+    Box(
+        modifier = modifier
+            .size(size)
+            .onFocusChanged { focused = it.isFocused }
+            .graphicsLayer {
+                val scale = if (focused) 1.04f else 1f
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(shape)
+            .background(
+                when {
+                    focused -> PowerSurfaceRaised
+                    selected -> selectedBackground
+                    else -> PowerSurface
+                },
+            )
+            .border(
+                if (focused) 2.dp else 1.dp,
+                when {
+                    focused -> PowerAccent
+                    selected -> selectedTint.copy(alpha = 0.72f)
+                    else -> PowerBorder
+                },
+                shape,
+            )
+            .semantics { this.contentDescription = description }
+            .toggleable(value = selected, role = Role.Button, onValueChange = { onClick() }),
+        contentAlignment = Alignment.Center,
     ) {
-        item(key = "kind-all") {
-            PillChip(
-                text = "All types (${state.allKindsCount})",
-                selected = state.filter.mediaKind == null,
-                onClick = { viewModel.selectMediaKind(null) },
-            )
-        }
-        item(key = "kind-tv") {
-            PillChip(
-                text = "TV (${state.tvCount})",
-                leadingIcon = Icons.Rounded.Tv,
-                selected = state.filter.mediaKind == ChannelKind.TV,
-                onClick = { viewModel.selectMediaKind(ChannelKind.TV) },
-            )
-        }
-        item(key = "kind-radio") {
-            PillChip(
-                text = "Radio (${state.radioCount})",
-                leadingIcon = Icons.Rounded.Radio,
-                selected = state.filter.mediaKind == ChannelKind.RADIO,
-                onClick = { viewModel.selectMediaKind(ChannelKind.RADIO) },
-            )
-        }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = when {
+                focused -> PowerAccent
+                selected -> selectedTint
+                else -> PowerMuted
+            },
+            modifier = Modifier.size(if (compact) 19.dp else 21.dp),
+        )
     }
 }
 
 private const val CATEGORY_ALL_KEY = "all"
-private const val CATEGORY_FAVORITES_KEY = "__favorites__"
 private const val CATEGORY_KEY_PREFIX = "category:"
 
 private fun buildCategoryPickerRows(state: MainUiState): List<PickerRow> {
@@ -705,15 +767,7 @@ private fun buildCategoryPickerRows(state: MainUiState): List<PickerRow> {
                 key = CATEGORY_ALL_KEY,
                 title = "All categories",
                 subtitle = "$allCount channels",
-                selected = selectedCategory == null && !state.filter.favoritesOnly,
-            ),
-        )
-        add(
-            PickerRow(
-                key = CATEGORY_FAVORITES_KEY,
-                title = "Favorites",
-                subtitle = "${state.favoriteCount} favorites",
-                selected = state.filter.favoritesOnly,
+                selected = selectedCategory == null,
             ),
         )
         state.allCategories.forEach { option ->
@@ -729,40 +783,11 @@ private fun buildCategoryPickerRows(state: MainUiState): List<PickerRow> {
     }
 }
 
-private fun buildMediaKindPickerRows(state: MainUiState): List<PickerRow> = listOf(
-    PickerRow(
-        key = "all",
-        title = "All types",
-        subtitle = "${state.allKindsCount} channels",
-        selected = state.filter.mediaKind == null,
-    ),
-    PickerRow(
-        key = "tv",
-        title = "TV",
-        subtitle = "${state.tvCount} channels",
-        selected = state.filter.mediaKind == ChannelKind.TV,
-    ),
-    PickerRow(
-        key = "radio",
-        title = "Radio",
-        subtitle = "${state.radioCount} channels",
-        selected = state.filter.mediaKind == ChannelKind.RADIO,
-    ),
-)
-
 private fun selectedCategoryLabel(state: MainUiState): String {
     val categoryLabel = state.allCategories.firstOrNull { it.key == state.filter.category }?.label
         ?: state.categoryFacets.firstOrNull { it.key == state.filter.category }?.label
-    return when {
-        state.filter.favoritesOnly && categoryLabel != null -> "Favorites · $categoryLabel"
-        state.filter.favoritesOnly -> "Favorites"
-        categoryLabel != null -> categoryLabel
-        else -> "All categories"
-    }
+    return categoryLabel ?: "All categories"
 }
-
-private fun selectedKindLabel(state: MainUiState): String =
-    state.filter.mediaKind?.label ?: "All types"
 
 @Composable
 private fun ResultSummary(

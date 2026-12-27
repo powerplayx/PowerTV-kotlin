@@ -8,8 +8,8 @@ Date: 2026-12-26
 | Android | 13 / API 33 |
 | Display | 2560×1600, density 360, landscape during the session |
 | Connection | Wireless debugging (`adb-c5e9a38d-8tHF21`, 192.168.1.114:37579) |
-| Final release APK | `dist/PowerTV-kotlin-2.65.apk` (versionName 2.65, versionCode 265) |
-| On-device APK SHA-256 | `f66f520eefea8aea86992ea9b82dcde8c1df7c055a59fa1aac7e88df7265fd14` |
+| Final release APK | `dist/PowerTV-kotlin-2.66.apk` (versionName 2.66, versionCode 266) |
+| On-device APK SHA-256 | `031fc94a53d8ffd70d40df0d6f15c73ed60237d53f0cacc9978f5fdf70831932` |
 
 The same SHA-256 was read back from the installed
 `/data/app/.../com.powerplayx.powertv-.../base.apk` after installation.
@@ -28,21 +28,23 @@ removed the Previous channel and Next channel buttons from the player toolbar,
 guide view and reopens the last played channel on the next cold start, 2.62
 increases paging to **100 channels per page**, and **2.63** gives **Wave** a
 cool cyan/mint palette and **EQ** a warm amber/gold palette, 2.64 saves the last
-player config (mute and Wave/EQ/None mode) locally, and **2.65** replaces the
-category chip strip with a searchable **All categories** dropdown and uses
-compact guide chrome so phone landscape shows channel cards immediately. The
-final 2.65 release is installed on the tablet (hash above) and was launched
-after updating from 2.64.
+player config (mute and Wave/EQ/None mode) locally, 2.65 replaces the category
+chip strip with a searchable **All categories** dropdown and uses compact
+guide chrome so phone landscape shows channel cards immediately, and **2.66**
+separates **Favorites** from Category and turns TV / Radio / Favorite into
+icon-only toggles. The final 2.66 release is installed on the tablet (hash
+above) and was launched after updating from 2.65.
 
 ## Results
 
 | Area | Result | Evidence |
 |---|---|---|
-| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.65 release installed over 2.64 with saved data preserved and auto-played the stored last channel (`Cool Farenheit`, Thailand); BACK showed the new guide layout. | [Guide](mi5/guide-category-dropdown-2.65.png) |
+| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.66 release installed over 2.65 with saved data preserved and auto-played the stored last channel (`Cool Farenheit`, Thailand); BACK showed the icon-only guide layout. | [Guide](mi5/guide-icon-filters-2.66.png) |
 | 100 results per page (2.62) | Passed in Robolectric/JVM tests: the real `MainActivity` smoke test reads `MainViewModel.state.channels.size` after the first load and asserts **100**; `ChannelRepositoryTest` loads 100 rows at offset 0 and 100 more at offset 100 with no overlap. The final APK was installed and launched on the tablet. | — |
 | Different Wave / EQ colours (2.63) | Passed. From the Thailand guide, filtered Radio and played `Cool Farenheit`. Wave showed a cyan/mint oscilloscope trace, cyan label/status and cool blue/teal glow. Tapping the stage switched to EQ with cream → gold → amber bars, amber reflection, warm orange/gold glow, gold label/status and a gold logo ring. | [Cyan Wave](mi5/audio-wave-2.63.png), [Amber/gold EQ](mi5/audio-eq-2.63.png) |
 | Last play config saved locally (2.64) | Passed. With `Cool Farenheit` playing, switched Wave → **EQ** and tapped **Mute**; the EQ palette and accent muted icon were captured. Force-stopped and cold-started: the saved channel auto-played still in amber **EQ**, visualizer muted (no waveform amplitude, accent VolumeOff icon). The mute and visualizer-mode settings persisted. Cleanup switched back to Wave and unmuted; Favorites (0) and the All types Thailand guide were left displayed. | [Muted EQ](mi5/player-muted-eq-2.64.png), [Restored config](mi5/restored-last-play-config-2.64.png) |
 | Category dropdown + compact chrome (2.65) | Passed. On the Mi 5 the **All categories** button sits in the search/country/sort row; opening it showed the searchable **Filter by category** dialog. Typing `news` found **News — 1 channels**; picking it closed the dialog and filtered the guide to **News · 1 channels** with **All types (1)**. Searching the picker for `all` and picking All categories restored the Thailand 191-channel view. In the Robolectric **892×412 dp phone landscape** test, compact Search + Add and Category / Type / Country / Sort dropdowns leave the first row of **five channel cards** displayed without scrolling. | [Tablet guide](mi5/guide-category-dropdown-2.65.png), [Category dialog](mi5/category-dropdown-2.65.png), [Phone landscape](mi5/phone-landscape-guide-2.65.png) |
+| Separate Favorites + icon-only TV / Radio / Favorite (2.66) | Passed. The category dropdown now lists only All categories and categories (no Favorites row); **Favorites**, **TV** and **Radio** are three icon-only toggles with accessibility names TV channels / Radio channels / Favorite channels. On the Mi 5, selecting the TV icon showed **TV channels · 155 channels** and a checked TV toggle. With TV active, tapping the star showed **Favorites · TV · 0 channels** while both icons stayed selected. Turning the star off returned TV 155; turning TV off restored **All channels · 191 channels**. The 892×412 dp phone-landscape test still shows five channel cards, with the three icons first in the compact filter row. | [Icon-only guide](mi5/guide-icon-filters-2.66.png), [TV selected](mi5/icon-filter-selected-2.66.png), [Category dialog](mi5/category-dropdown-2.66.png), [Phone landscape](mi5/phone-landscape-guide-2.66.png) |
 | Guide / server images | Passed. Real logos loaded for cards such as `&TV`, `+TV`, `.black`, `.red`, `.sci-fi`, `BBC` and `BBC Alba`; missing logos used the local placeholder. | [Final guide](mi5/final-guide.png), [BBC results](mi5/bbc-results.png) |
 | Search | Passed. Tapping the search bar opens a dialog with the keyboard. Typing `BBC` produced 111 results; typing `Mi5` after adding a test channel produced one. Closing the dialog no longer leaves the keyboard above the guide. | [Search dialog](mi5/search-dialog.png), [BBC results](mi5/bbc-results.png) |
 | Add channel | Passed. `Add channel` opened the editor; entered `Mi5 Test TV` and the Mux test HLS URL; saving returned to the guide with 44,615 channels. | [Add editor](mi5/add-channel-editor.png) |
@@ -65,7 +67,7 @@ after updating from 2.64.
 | Startup location: permission prompt | Passed. After `pm clear` + revoking approximate location, the first launch showed “Allow PowerTV to access this device’s approximate location?”. Tapping **While using the app** granted the permission and the app proceeded to detect Thailand. | [Permission prompt](mi5/location-permission-prompt.png) |
 | Startup location: no favourites | Passed. With approximate location granted, no favourites and the tablet located in Thailand, the app opened with the 🇹🇭 **Thailand** country filter and **191 channels**. | [Thailand filter](mi5/location-country-th.png) |
 | Startup location: favourites exist | Passed. Added one favourite, force-stopped and relaunched: location was **not** used, the guide opened with **All countries**, **All (44614)** and **Favorites (1)**. Removing the favourite and restarting applied **Thailand (191)** again. | — |
-| Safety cleanup | The final 2.65 APK was removed from Download and temporary package-verifier settings were restored to unset. PowerTV was left on **All categories / All types** at the Thailand guide with **Favorites (0)**, in Wave mode and unmuted; location and audio permissions remain granted on the test tablet. | [Restored guide](mi5/guide-category-dropdown-2.65.png) |
+| Safety cleanup | The final 2.66 APK was removed from Download and temporary package-verifier settings were restored to unset. PowerTV was left on **All categories / all types** at the Thailand guide with **Favorites (0)**, no icon toggles selected, in Wave mode and unmuted; location and audio permissions remain granted on the test tablet. | [Restored guide](mi5/guide-icon-filters-2.66.png) |
 
 ## Touch-mode note
 
@@ -168,3 +170,14 @@ check for couch-remote focus inside the full-screen player overlay.
     1280×800 dp tablet keeps the full header and type chips.
     `MainActivityPhoneLandscapeTest` runs 892×412 dp and asserts five channel
     cards plus the compact controls are visible without scrolling.
+20. In 2.66 Favorites was removed from the category picker; the category
+    dropdown now lists only All categories plus category rows with counts.
+    TV, Radio and Favorite are separate icon-only `GuideIconButton`s
+    (accessible names "TV channels", "Radio channels", "Favorite channels",
+    toggleable state). TV and Radio are mutually exclusive and tapping the
+    active one clears it; Favorite calls `toggleFavorites` independently and
+    can combine with category/type. `selectCategory` / `selectAllCategories`
+    no longer clear favoritesOnly. Roomy layouts put the three icons in a row
+    after the search/filter row; compact layouts put them first in the same
+    horizontal filter row. Phone-landscape first-row channel visibility is
+    unchanged.
