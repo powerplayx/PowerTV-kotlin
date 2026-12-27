@@ -40,11 +40,11 @@ class ChannelRepositoryTest {
         assertEquals(233, options.countries.size)
 
         // Paged guide, sorted A-Z, without loading all 44k rows.
-        val firstPage = repository.loadPage(ChannelFilter(), SortOrder.AZ, 60, 0)
-        val secondPage = repository.loadPage(ChannelFilter(), SortOrder.AZ, 60, 60)
+        val firstPage = repository.loadPage(ChannelFilter(), SortOrder.AZ, 100, 0)
+        val secondPage = repository.loadPage(ChannelFilter(), SortOrder.AZ, 100, 100)
         assertEquals(44_614, firstPage.total)
-        assertEquals(60, firstPage.channels.size)
-        assertEquals(60, secondPage.channels.size)
+        assertEquals(100, firstPage.channels.size)
+        assertEquals(100, secondPage.channels.size)
         assertTrue(firstPage.channels.map { it.id }.toSet().intersect(secondPage.channels.map { it.id }.toSet()).isEmpty())
         assertTrue(
             firstPage.channels.zipWithNext().all { (a, b) ->

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
 import com.powerplayx.powertv.MainActivity
 import com.powerplayx.powertv.data.Channel
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -42,6 +43,10 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("Favorites (0)").assertExists()
         composeRule.onNodeWithText("Sort: A–Z").assertExists()
         composeRule.onNodeWithText("Add channel").assertExists()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val viewModel = ViewModelProvider(activity)[MainViewModel::class.java]
+            assertEquals(100, viewModel.state.value.channels.size)
+        }
 
         saveScreenshot("01-guide")
 

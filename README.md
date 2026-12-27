@@ -30,20 +30,21 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.61` (versionCode `261`); versionName = `2.5 + build / 100` |
+| Version | `2.62` (versionCode `262`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.61> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.62> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.61.apk](dist/PowerTV-kotlin-2.61.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.62.apk](dist/PowerTV-kotlin-2.62.apk) (18.6 MB) |
 
 ### Features
 
 - Fast, paged channel guide with live counts, A–Z / Z–A sort, category chips,
-  country picker, search, favourites and automatic next-page loading.
+  country picker, search, favourites and automatic next-page loading —
+  **100 channels per page** (first load and each next batch).
 - Channel playback for HTTP(S) HLS and other ExoPlayer-supported streams, with
   automatic fallback through alternate `stream_urls`, generic URLs forced to
   HLS as a second attempt, and clear offline/geo-restriction errors.
@@ -84,14 +85,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.61.apk](dist/PowerTV-kotlin-2.61.apk) to an
+Copy [dist/PowerTV-kotlin-2.62.apk](dist/PowerTV-kotlin-2.62.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.61.apk
+adb install -r dist/PowerTV-kotlin-2.62.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.61](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.61)
+GitHub release: [PowerTV Kotlin 2.62](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.62)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -136,16 +137,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `11`). Override it
+`build-number.txt` holds the current build number (currently `12`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=11 assembleRelease
+.\gradlew.bat -PbuildNumber=12 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.61` (build 11); subsequent releases use tags such as `v2.62`, `v2.63`, etc.
+is `v2.62` (build 12); subsequent releases use tags such as `v2.63`, `v2.64`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -417,7 +418,7 @@ dist/                                    APK + legacy PHP upload bundle
 ```
 
 The guide never loads all 44,614 rows into memory at once. `ChannelRepository`
-loads 60-row pages with `LIMIT/OFFSET`, computes facet counts in SQL, and finds
+loads 100-row pages with `LIMIT/OFFSET`, computes facet counts in SQL, and finds
 neighbours for CH+/CH− with a keyset boundary in the current filter and sort.
 The UI moves query work to `Dispatchers.IO`.
 
@@ -435,11 +436,12 @@ The suite has 35 tests:
   code mapping, playback fallback planning, filter/sort SQL generation,
   the TV/Radio split predicates, and the real waveform/FFT-to-bar conversions.
 - `ChannelRepositoryTest` (Robolectric, Android 15 SQLite): validates the real
-  44,614-row seed, paging, filters, facets, favourites, CH+/CH− navigation and
+  44,614-row seed, paging in 100-row pages, filters, facets, favourites, CH+/CH− navigation and
   add → favorite → update → delete against Android's SQLite implementation.
 - `MainActivitySmokeTest` (Robolectric + Compose + native graphics): launches
   the real `MainActivity` on a 1920×1080 landscape profile, waits for the
-  seeded guide, verifies counts/chips, opens the editor, returns, opens the
+  seeded guide, asserts the initial loaded page has **100 channels**, verifies
+  counts/chips, opens the editor, returns, opens the
   player error state for a stream-less test channel, returns to the guide, and
   writes the three screenshots under `docs/screenshots/`.
 
@@ -465,13 +467,13 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.61.apk` | `1c77d45fc4e02546077d897854fc22c084dcd4cd9f6cc7648ee4bb62d77044cb` |
+| `dist/PowerTV-kotlin-2.62.apk` | `30cf0692ef586f2b31ddbd8f3e93df795c9ae57ff45a9fc45f1cdffe8f3a07ce` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The final **2.61** release was then
+Android 13, 2560×1600) during development. The final **2.62** release was then
 installed on the same tablet and verified to launch; its on-device `base.apk`
 SHA-256 matched the shipped artifact. Verified on the device:
 
@@ -578,7 +580,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.61.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.62.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native

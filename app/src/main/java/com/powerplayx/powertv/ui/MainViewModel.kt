@@ -725,7 +725,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     companion object {
-        private const val PAGE_SIZE = 60
+        private const val PAGE_SIZE = 100
         private const val QUERY_DEBOUNCE_MS = 280L
         private const val LOCATION_PREFS = "power_tv_location"
         private const val KEY_LOCATION_PERMISSION_ASKED = "permission_asked"
