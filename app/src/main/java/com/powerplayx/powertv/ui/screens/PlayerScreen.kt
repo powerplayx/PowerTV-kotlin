@@ -134,6 +134,9 @@ private enum class PlayerMode {
 }
 
 private const val STREAM_ENDED_CODE = -1000
+private const val PLAYER_PREFS = "power_tv_player"
+private const val KEY_PLAYER_MUTED = "muted"
+private const val KEY_VISUALIZER_MODE = "visualizer_mode"
 
 @Composable
 fun PlayerScreen(
@@ -154,6 +157,9 @@ private fun PlayerContent(
     val channel = playerUi.channel
     val context = LocalContext.current
     val compact = LocalConfiguration.current.screenWidthDp < 640
+    val playerPrefs = remember(context) {
+        context.getSharedPreferences(PLAYER_PREFS, Context.MODE_PRIVATE)
+    }
     val plan: PlaybackPlan = remember(channel.id, channel.url, channel.streamUrls, channel.youtubeUrls) {
         PlaybackResolver.plan(channel)
     }
@@ -176,14 +182,22 @@ private fun PlayerContent(
     var retryTick by remember { mutableIntStateOf(0) }
     var ytReload by remember { mutableIntStateOf(0) }
     var isPlaying by remember { mutableStateOf(false) }
-    var isMuted by remember { mutableStateOf(false) }
+    var isMuted by remember {
+        mutableStateOf(playerPrefs.getBoolean(KEY_PLAYER_MUTED, false))
+    }
     var isBuffering by remember { mutableStateOf(initialMode == PlayerMode.DIRECT) }
     var errorEvent by remember { mutableIntStateOf(0) }
     var lastErrorCode by remember { mutableStateOf<Int?>(null) }
     var controlsVisible by remember { mutableStateOf(true) }
     var focusedControl by remember { mutableStateOf<String?>(null) }
     var rootFocused by remember { mutableStateOf(false) }
-    var visualizerMode by remember { mutableStateOf(AudioVisualizerMode.WAVE) }
+    var visualizerMode by remember {
+        mutableStateOf(
+            playerPrefs.getString(KEY_VISUALIZER_MODE, null)
+                ?.let { name -> runCatching { AudioVisualizerMode.valueOf(name) }.getOrNull() }
+                ?: AudioVisualizerMode.WAVE,
+        )
+    }
     var hasAudioCapturePermission by remember { mutableStateOf(hasRecordAudioPermission(context)) }
     var suppressVisualizerTapUntil by remember { mutableLongStateOf(0L) }
     var lastVisualizerTapAt by remember { mutableLongStateOf(0L) }
@@ -324,6 +338,7 @@ private fun PlayerContent(
     fun toggleMute() {
         if (mode != PlayerMode.DIRECT || errorMessage != null) return
         isMuted = !isMuted
+        playerPrefs.edit().putBoolean(KEY_PLAYER_MUTED, isMuted).apply()
         exoPlayer?.volume = if (isMuted) 0f else 1f
         controlsVisible = true
     }
@@ -567,7 +582,11 @@ private fun PlayerContent(
                                 if (!hasAudioCapturePermission && visualizerMode != AudioVisualizerMode.NONE) {
                                     audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                                 } else {
-                                    visualizerMode = visualizerMode.next()
+                                    val nextMode = visualizerMode.next()
+                                    visualizerMode = nextMode
+                                    playerPrefs.edit()
+                                        .putString(KEY_VISUALIZER_MODE, nextMode.name)
+                                        .apply()
                                 }
                                 controlsVisible = true
                             } else if (controlsVisible) {

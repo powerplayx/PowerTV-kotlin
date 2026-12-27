@@ -15,6 +15,7 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 — [final guide](docs/testing/mi5/final-guide.png) ·
 [restored search](docs/testing/mi5/restored-search-2.61.png) ·
 [autoplay last channel](docs/testing/mi5/autoplay-last-channel-2.61.png) ·
+[restored last play config](docs/testing/mi5/restored-last-play-config-2.64.png) ·
 [player toolbar (3 icon buttons)](docs/testing/mi5/player-controls-2.59.png) ·
 [muted toolbar](docs/testing/mi5/player-muted-2.55.png) ·
 [Radio filter](docs/testing/mi5/filter-radio-2.56.png) ·
@@ -30,15 +31,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.63` (versionCode `263`); versionName = `2.5 + build / 100` |
+| Version | `2.64` (versionCode `264`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.63> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.64> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.63.apk](dist/PowerTV-kotlin-2.63.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.64.apk](dist/PowerTV-kotlin-2.64.apk) (18.6 MB) |
 
 ### Features
 
@@ -71,9 +72,11 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 - **Guide focus restoration:** returning with Select channel or BACK focuses
   and scrolls back to the channel that was just playing, not the top of the
   guide.
-- **Startup resume:** the search query and the rest of the guide view (filters
-  and sort) are saved and restored on the next cold start, showing the same
-  result channels. The last played channel opens automatically once per start.
+- **Startup resume (local device):** the search query and the rest of the guide
+  view (filters and sort) are saved and restored on the next cold start,
+  showing the same result channels. The last played channel opens
+  automatically once per start. Mute state and Wave/EQ/None visualizer mode
+  are also remembered as the last player configuration.
 - **Startup location filter:** when there are no favourite channels, the app
   asks once for approximate location, detects the country, and starts with the
   matching country filter. If favourites exist, location is not used.
@@ -86,14 +89,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.63.apk](dist/PowerTV-kotlin-2.63.apk) to an
+Copy [dist/PowerTV-kotlin-2.64.apk](dist/PowerTV-kotlin-2.64.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.63.apk
+adb install -r dist/PowerTV-kotlin-2.64.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.63](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.63)
+GitHub release: [PowerTV Kotlin 2.64](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.64)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -138,16 +141,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `13`). Override it
+`build-number.txt` holds the current build number (currently `14`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=13 assembleRelease
+.\gradlew.bat -PbuildNumber=14 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.63` (build 13); subsequent releases use tags such as `v2.64`, `v2.65`, etc.
+is `v2.64` (build 14); subsequent releases use tags such as `v2.65`, `v2.66`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -212,6 +215,25 @@ reopen the saved last-played channel once. Pressing BACK or Select channel then 
 the restored guide. A fresh install, Clear filters, or delete/reinstall resets
 the saved search; playback always starts from the channel's live stream rather
 than a saved position.
+
+## Local device storage
+
+Everything is kept on the device only — there is no account, cloud sync or
+server-side preference:
+
+- **Favorites:** stored in the app's local SQLite `favorites` table. They
+  survive closing the app, force-stop and app updates; clearing app data or
+  uninstalling removes them.
+- **Search results and guide view:** search text, category, country,
+  TV/Radio type, Favorites-only and sort are stored in the local
+  `power_tv_state` SharedPreferences. Search runs against the bundled local
+  SQLite catalogue, so restoring the view returns the same result channels
+  without a network request.
+- **Last play configuration:** the last played/zapped channel id is in
+  `power_tv_state`; the player opens it once on the next cold start. The
+  player's **mute** state and **Wave / EQ / None** visualizer mode are stored
+  in `power_tv_player`, so reopening the player or restarting the app keeps the
+  same audio and visual configuration.
 
 ## TV / Radio filter
 
@@ -474,13 +496,13 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.63.apk` | `77a2c7d1b4a86abefe2b419b7faaecc5b8c74d5e677fc1f0863db0eefe4f509f` |
+| `dist/PowerTV-kotlin-2.64.apk` | `b8cafadbb19b3764f9b155df4376baafd7e93dd03ca1ec976e5bca5afdb44d3a` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The final **2.63** release was then
+Android 13, 2560×1600) during development. The final **2.64** release was then
 installed on the same tablet and verified to launch; its on-device `base.apk`
 SHA-256 matched the shipped artifact. Verified on the device:
 
@@ -511,6 +533,10 @@ SHA-256 matched the shipped artifact. Verified on the device:
 - Wave/EQ colours: playing `Cool Farenheit` showed the **Wave** mode with a
   cyan/mint trace, label and glow. Tapping the stage switched to **EQ** with
   warm amber/gold bars, reflection, glow, label and gold logo ring (2.63);
+- last play config: after switching `Cool Farenheit` to **EQ** and tapping
+  Mute, a force-stop and cold start auto-played the radio station in the warm
+  EQ palette with the accent-tinted muted icon still active. The mute state
+  and visualizer mode survived the restart on the device (2.64);
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was
@@ -590,7 +616,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.63.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.64.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native
