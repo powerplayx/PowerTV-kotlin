@@ -13,6 +13,7 @@ More screenshots: [Add channel](docs/screenshots/add-channel-tv.png) ·
 
 Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-device-test.md)
 — [final guide](docs/testing/mi5/final-guide.png) ·
+[exit confirmation](docs/testing/mi5/exit-confirm-2.69.png) ·
 [category dropdown](docs/testing/mi5/category-dropdown-2.66.png) ·
 [phone landscape guide](docs/testing/mi5/phone-landscape-guide-2.66.png) ·
 [icon-only TV / Radio / Favorite filters](docs/testing/mi5/guide-icon-filters-2.66.png) ·
@@ -39,15 +40,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.68` (versionCode `268`); versionName = `2.5 + build / 100` |
+| Version | `2.69` (versionCode `269`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.68> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.69> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.68.apk](dist/PowerTV-kotlin-2.68.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.69.apk](dist/PowerTV-kotlin-2.69.apk) (18.6 MB) |
 
 ### Features
 
@@ -113,6 +114,12 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
     leaving the player or backgrounding the app also stops recording and
     finalizes the file. Requires Android 10 or newer (older versions show a
     message and leave normal playback available).
+- **Confirm before exit:** pressing BACK on the guide opens **Exit PowerTV?**
+  with **Cancel** and **Exit**. Cancel, BACK or tapping outside closes the
+  dialog and keeps the guide open; Exit closes the app. The dialog also notes
+  that favorites, search, and the last played channel are saved. The player's
+  own BACK behavior (stop recording first if recording, otherwise return to
+  the guide) and the editor's discard-changes guard are unchanged.
 - **Startup resume (local device):** the search query and the rest of the guide
   view (filters and sort) are saved and restored on the next cold start,
   showing the same result channels. The last played channel opens
@@ -130,14 +137,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.68.apk](dist/PowerTV-kotlin-2.68.apk) to an
+Copy [dist/PowerTV-kotlin-2.69.apk](dist/PowerTV-kotlin-2.69.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.68.apk
+adb install -r dist/PowerTV-kotlin-2.69.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.68](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.68)
+GitHub release: [PowerTV Kotlin 2.69](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.69)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -182,16 +189,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `18`). Override it
+`build-number.txt` holds the current build number (currently `19`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=18 assembleRelease
+.\gradlew.bat -PbuildNumber=19 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.68` (build 18); subsequent releases use tags such as `v2.69`, `v2.70`, etc.
+is `v2.69` (build 19); subsequent releases use tags such as `v2.70`, `v2.71`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -354,6 +361,7 @@ their embedded controls. No permission is requested for video channels.
 | Screen | Remote / D-pad | Action |
 |---|---|---|
 | Guide | D-pad arrows | Move the focus ring between the header, Search, the TV / Radio / Favorite icon toggles, Category / Country / Sort dropdowns, channel cards and each card's **⋮** button |
+| Guide | BACK | Show **Exit PowerTV?** — Cancel/BACK stays in the guide; Exit closes the app |
 | Guide | OK / Enter | Open the focused control: play a channel, choose a filter, or open the options menu |
 | Guide | OK on search bar | Open the Search dialog and keyboard. Type a name; the guide filters after a 280 ms debounce. Keyboard Search/Done or **Done** applies; **Clear** resets the query. BACK hides the keyboard, then closes the dialog |
 | Guide | **⋮** on a card | **Edit channel**, **Add/Remove favourite**, or **Delete channel**; the popup has a top-right **X** and a bottom **Close** button to dismiss it without BACK |
@@ -531,8 +539,9 @@ The suite has 38 tests:
   the real `MainActivity` on a 1920×1080 landscape profile, waits for the
   seeded guide, asserts the initial loaded page has **100 channels**, verifies
   controls and counts, opens the editor, returns, opens the
-  player error state for a stream-less test channel, returns to the guide, and
-  writes the three screenshots under `docs/screenshots/`.
+  player error state for a stream-less test channel, returns to the guide,
+  presses BACK and verifies the **Exit PowerTV?** dialog (Cancel keeps the
+  guide open), and writes the three screenshots under `docs/screenshots/`.
 - `MainActivityPhoneLandscapeTest` (Robolectric + Compose + native graphics):
   runs the real app at **892×412 dp landscape**, asserts the compact Search,
   TV / Radio / Favorite icon buttons, Category / Country / Sort dropdowns and
@@ -561,13 +570,13 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.68.apk` | `b57b5ed292889609b91f9758c406de51533d46b6047130e150ad63f71c6755a0` |
+| `dist/PowerTV-kotlin-2.69.apk` | `2bcab3700a48873931c954b4bdb76e775aa50cccfee552299ec7033e855f8a86` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The final **2.68** release was then
+Android 13, 2560×1600) during development. The final **2.69** release was then
 installed on the same tablet and verified to launch; its on-device `base.apk`
 SHA-256 matched the shipped artifact. Verified on the device:
 
@@ -635,6 +644,11 @@ SHA-256 matched the shipped artifact. Verified on the device:
   both an `avc1` video track and an `mp4a` audio track: container duration
   **7.639 s**, video 7.419 s, audio 7.639 s. The test clip was removed and app
   data cleared afterwards (2.68);
+- exit confirmation: on the guide, pressing BACK opened **Exit PowerTV?** with
+  “Close the app? Your favorites, search, and last played channel are saved
+  on this device.” and **Cancel** / **Exit** buttons. Cancel closed the dialog
+  and kept the guide open; BACK again reopened the dialog, and Exit closed the
+  app. Data was preserved (2.69);
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was
@@ -714,7 +728,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.68.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.69.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native

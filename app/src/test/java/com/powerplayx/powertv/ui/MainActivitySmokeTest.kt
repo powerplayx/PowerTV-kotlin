@@ -108,6 +108,21 @@ class MainActivitySmokeTest {
             composeRule.onAllNodesWithText("All channels").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("All channels").assertIsDisplayed()
+
+        // BACK from the guide asks before closing the app; Cancel keeps it open.
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("Exit PowerTV?").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Exit PowerTV?").assertIsDisplayed()
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("Exit PowerTV?").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.onNodeWithText("All channels").assertIsDisplayed()
     }
 
     private fun saveScreenshot(name: String) {

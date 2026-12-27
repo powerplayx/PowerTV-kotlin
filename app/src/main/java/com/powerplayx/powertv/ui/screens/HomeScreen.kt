@@ -1,5 +1,9 @@
 package com.powerplayx.powertv.ui.screens
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -94,6 +99,7 @@ fun HomeScreen(
     viewModel: MainViewModel,
 ) {
     val configuration = LocalConfiguration.current
+    val context = LocalContext.current
     val narrow = configuration.screenWidthDp < 520
     val short = configuration.screenHeightDp < 520
     // Use the space-saving guide chrome on phones (portrait and landscape) and
@@ -156,6 +162,10 @@ fun HomeScreen(
         } else if (!state.loading && !state.loadingMore) {
             viewModel.consumeGuideFocusRequest(targetId)
         }
+    }
+
+    BackHandler(enabled = dialog == null) {
+        dialog = HomeDialog.Exit
     }
 
     Box(
@@ -548,9 +558,28 @@ fun HomeScreen(
                 )
             }
 
+            is HomeDialog.Exit -> {
+                ConfirmDialog(
+                    title = "Exit PowerTV?",
+                    message = "Close the app? Your favorites, search, and last played channel are saved on this device.",
+                    confirmLabel = "Exit",
+                    onConfirm = {
+                        dialog = null
+                        context.findActivity()?.finish()
+                    },
+                    onDismiss = { dialog = null },
+                )
+            }
+
             null -> Unit
         }
     }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable

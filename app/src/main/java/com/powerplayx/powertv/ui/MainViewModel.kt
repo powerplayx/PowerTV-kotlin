@@ -48,6 +48,7 @@ sealed interface HomeDialog {
     data object Search : HomeDialog
     data object Country : HomeDialog
     data object Category : HomeDialog
+    data object Exit : HomeDialog
     data class Menu(val channel: Channel) : HomeDialog
     data class Delete(val channel: Channel) : HomeDialog
 }

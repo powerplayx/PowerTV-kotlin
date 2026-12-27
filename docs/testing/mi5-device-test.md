@@ -8,8 +8,8 @@ Date: 2026-12-26
 | Android | 13 / API 33 |
 | Display | 2560×1600, density 360, landscape during the session |
 | Connection | Wireless debugging (`adb-c5e9a38d-8tHF21`, 192.168.1.114:37579) |
-| Final release APK | `dist/PowerTV-kotlin-2.68.apk` (versionName 2.68, versionCode 268) |
-| On-device APK SHA-256 | `b57b5ed292889609b91f9758c406de51533d46b6047130e150ad63f71c6755a0` |
+| Final release APK | `dist/PowerTV-kotlin-2.69.apk` (versionName 2.69, versionCode 269) |
+| On-device APK SHA-256 | `2bcab3700a48873931c954b4bdb76e775aa50cccfee552299ec7033e855f8a86` |
 
 The same SHA-256 was read back from the installed
 `/data/app/.../com.powerplayx.powertv-.../base.apk` after installation.
@@ -35,14 +35,15 @@ separates **Favorites** from Category and turns TV / Radio / Favorite into
 icon-only toggles, 2.67 adds a player toolbar camera button that asks before
 using a captured TV screen as the channel image, and **2.68** adds a Record
 button that writes channels to MP4 in `DCIM/PowerTV` with a blinking red dot
-and stops on BACK. The final 2.68 release is installed on the tablet (hash
-above) and was launched after updating from 2.67.
+and stops on BACK; **2.69** asks **Exit PowerTV?** before closing the app.
+The final 2.69 release is installed on the tablet (hash above) and was
+launched after updating from 2.68.
 
 ## Results
 
 | Area | Result | Evidence |
 |---|---|---|
-| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.68 release installed over 2.67 with data preserved and launched normally. | — |
+| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.69 release installed over 2.68 with saved data preserved and launched normally. | — |
 | 100 results per page (2.62) | Passed in Robolectric/JVM tests: the real `MainActivity` smoke test reads `MainViewModel.state.channels.size` after the first load and asserts **100**; `ChannelRepositoryTest` loads 100 rows at offset 0 and 100 more at offset 100 with no overlap. The final APK was installed and launched on the tablet. | — |
 | Different Wave / EQ colours (2.63) | Passed. From the Thailand guide, filtered Radio and played `Cool Farenheit`. Wave showed a cyan/mint oscilloscope trace, cyan label/status and cool blue/teal glow. Tapping the stage switched to EQ with cream → gold → amber bars, amber reflection, warm orange/gold glow, gold label/status and a gold logo ring. | [Cyan Wave](mi5/audio-wave-2.63.png), [Amber/gold EQ](mi5/audio-eq-2.63.png) |
 | Last play config saved locally (2.64) | Passed. With `Cool Farenheit` playing, switched Wave → **EQ** and tapped **Mute**; the EQ palette and accent muted icon were captured. Force-stopped and cold-started: the saved channel auto-played still in amber **EQ**, visualizer muted (no waveform amplitude, accent VolumeOff icon). The mute and visualizer-mode settings persisted. Cleanup switched back to Wave and unmuted; Favorites (0) and the All types Thailand guide were left displayed. | [Muted EQ](mi5/player-muted-eq-2.64.png), [Restored config](mi5/restored-last-play-config-2.64.png) |
@@ -50,6 +51,7 @@ above) and was launched after updating from 2.67.
 | Separate Favorites + icon-only TV / Radio / Favorite (2.66) | Passed. The category dropdown now lists only All categories and categories (no Favorites row); **Favorites**, **TV** and **Radio** are three icon-only toggles with accessibility names TV channels / Radio channels / Favorite channels. On the Mi 5, selecting the TV icon showed **TV channels · 155 channels** and a checked TV toggle. With TV active, tapping the star showed **Favorites · TV · 0 channels** while both icons stayed selected. Turning the star off returned TV 155; turning TV off restored **All channels · 191 channels**. The 892×412 dp phone-landscape test still shows five channel cards, with the three icons first in the compact filter row. | [Icon-only guide](mi5/guide-icon-filters-2.66.png), [TV selected](mi5/icon-filter-selected-2.66.png), [Category dialog](mi5/category-dropdown-2.66.png), [Phone landscape](mi5/phone-landscape-guide-2.66.png) |
 | Capture TV screen as channel image (2.67) | Passed. Playing **BBC** video, the toolbar exposed a camera **Capture TV screen** button beside Select channel / Favourite / Mute. Tapping it hid the controls, captured the real video frame from the ExoPlayer SurfaceView, and showed **Use captured screen as channel image?** with a preview of the actual video (not black / not the overlay) plus **Keep current** and **Use as image**. Confirming **Use as image** closed the dialog; BACK showed the BBC card in the search guide displaying the captured frame. After force-stop and cold start, BBC auto-played and the captured image was still on its card. App data was then cleared to restore the original channel images and leave a clean Thailand guide. | [Capture toolbar](mi5/player-capture-toolbar-2.67.png), [Confirmation](mi5/capture-confirm-2.67.png), [Captured card](mi5/captured-channel-image-2.67.png), [Persisted](mi5/captured-channel-image-persisted-2.67.png) |
 | Record channel to MP4 + red dot + BACK stops (2.68) | Passed. With BBC playing, tapping the red **Record TV screen** icon opened Android's **Start recording or casting with PowerTV?** prompt; **START NOW** started the foreground ScreenRecordingService. A red dot blinked at the top-right corner (red-channel samples across three captures: 71 → 149 → 202) while recording. After about 7.6 s, pressing **BACK** stopped recording and left the player open. `DCIM/PowerTV/PowerTV_BBC_20261227_130932.mp4` was saved (2,494,230 bytes): an MP4 with avc1 video and mp4a audio; container 7.639 s, video 7.419 s, audio 7.639 s. A second BACK leaves the player as usual. The test clip was removed and app data cleared afterwards. | [Recording red dot](mi5/record-indicator-2.68.png) |
+| Confirm before exit (2.69) | Passed. BACK from the player returned to the guide normally; BACK on the guide opened **Exit PowerTV?** with “Close the app? Your favorites, search, and last played channel are saved on this device.”, **Cancel** and **Exit**. Cancel closed the dialog and kept the guide open. BACK again reopened the dialog; tapping Exit closed the app (focus returned to the previous task). App data was preserved. | [Exit confirmation](mi5/exit-confirm-2.69.png) |
 | Guide / server images | Passed. Real logos loaded for cards such as `&TV`, `+TV`, `.black`, `.red`, `.sci-fi`, `BBC` and `BBC Alba`; missing logos used the local placeholder. | [Final guide](mi5/final-guide.png), [BBC results](mi5/bbc-results.png) |
 | Search | Passed. Tapping the search bar opens a dialog with the keyboard. Typing `BBC` produced 111 results; typing `Mi5` after adding a test channel produced one. Closing the dialog no longer leaves the keyboard above the guide. | [Search dialog](mi5/search-dialog.png), [BBC results](mi5/bbc-results.png) |
 | Add channel | Passed. `Add channel` opened the editor; entered `Mi5 Test TV` and the Mux test HLS URL; saving returned to the guide with 44,615 channels. | [Add editor](mi5/add-channel-editor.png) |
@@ -72,7 +74,7 @@ above) and was launched after updating from 2.67.
 | Startup location: permission prompt | Passed. After `pm clear` + revoking approximate location, the first launch showed “Allow PowerTV to access this device’s approximate location?”. Tapping **While using the app** granted the permission and the app proceeded to detect Thailand. | [Permission prompt](mi5/location-permission-prompt.png) |
 | Startup location: no favourites | Passed. With approximate location granted, no favourites and the tablet located in Thailand, the app opened with the 🇹🇭 **Thailand** country filter and **191 channels**. | [Thailand filter](mi5/location-country-th.png) |
 | Startup location: favourites exist | Passed. Added one favourite, force-stopped and relaunched: location was **not** used, the guide opened with **All countries**, **All (44614)** and **Favorites (1)**. Removing the favourite and restarting applied **Thailand (191)** again. | — |
-| Safety cleanup | The final 2.68 APK was removed from Download, the test recording was deleted from `DCIM/PowerTV`, and temporary package-verifier settings were restored to unset. App data was cleared and the app relaunched, leaving a clean **All categories / all types** Thailand guide with **Favorites (0)**, Wave mode and unmuted. Location and audio permissions remain granted on the test tablet. | — |
+| Safety cleanup | The final 2.69 APK was removed from Download and temporary package-verifier settings were restored to unset. App data was preserved (not cleared) and PowerTV was relaunched after the exit test. Location and audio permissions remain granted on the test tablet. | — |
 
 ## Touch-mode note
 
@@ -215,3 +217,11 @@ check for couch-remote focus inside the full-screen player overlay.
     While `isRecording` the UI shows a blinking red dot at top-right; BACK
     stops and consumes the first press while staying in the player; leaving
     the player / backgrounding also stops and finalizes. Requires Android 10+.
+23. In 2.69 `HomeScreen` installs a `BackHandler(enabled = dialog == null)`
+    that opens the new `HomeDialog.Exit` ConfirmDialog instead of allowing the
+    system BACK to finish the activity. **Cancel**, BACK or outside tap
+    dismisses it; **Exit** calls the host Activity.finish(). PlayerScreen and
+    ChannelEditorScreen keep their own higher-priority back behavior
+    (recording-stop, guide return, discard guard). `MainActivitySmokeTest`
+    now presses BACK at the end of its guide workflow, asserts the exit title
+    and taps Cancel to verify the app remains open.
