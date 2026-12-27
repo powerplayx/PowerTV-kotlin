@@ -47,6 +47,7 @@ class MainActivityPhoneLandscapeTest {
         composeRule.onNodeWithContentDescription("Radio channels").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Favorite channels").assertIsDisplayed()
         composeRule.onNodeWithText("Sort: A–Z").assertIsDisplayed()
+        composeRule.onNodeWithText("100 channels per page", substring = true).assertIsDisplayed()
         // The first channel is visible without scrolling on the phone landscape.
         composeRule.onNodeWithText("#1 HITS 70s").assertIsDisplayed()
 

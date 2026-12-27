@@ -71,6 +71,46 @@ class ChannelRepository(context: Context) {
         return ChannelPage(channels, countChannels(filter))
     }
 
+    /**
+     * Zero-based position of a channel in the filtered, sorted guide, or null
+     * when it is not part of that view. Used to switch to the page containing
+     * the just-played channel.
+     */
+    fun indexOfChannelInFilter(
+        filter: ChannelFilter,
+        sort: SortOrder,
+        channelId: String,
+    ): Int? {
+        val target = getChannel(channelId) ?: return null
+        val filterClause = ChannelFilterSql.where(filter)
+        val matchSql = if (filterClause.sql.isEmpty()) {
+            "c.id = ?"
+        } else {
+            "${filterClause.sql} AND c.id = ?"
+        }
+        val matches = db.rawQuery(
+            "SELECT COUNT(*) $FROM WHERE $matchSql",
+            (filterClause.args + channelId).toTypedArray(),
+        ).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getInt(0) else 0
+        }
+        if (matches == 0) return null
+        val beforeDirection = if (sort == SortOrder.AZ) -1 else 1
+        val before = ChannelFilterSql.boundary(
+            filter,
+            sort,
+            target.name,
+            target.id,
+            beforeDirection,
+        )
+        return db.rawQuery(
+            "SELECT COUNT(*) $FROM WHERE ${before.sql}",
+            before.args.toTypedArray(),
+        ).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getInt(0) else 0
+        }
+    }
+
     fun countChannels(filter: ChannelFilter): Int {
         val where = ChannelFilterSql.where(filter)
         val whereSql = if (where.sql.isEmpty()) "" else "WHERE ${where.sql}"

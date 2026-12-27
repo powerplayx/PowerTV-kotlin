@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -32,6 +31,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Category
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Refresh
@@ -83,6 +84,7 @@ import com.powerplayx.powertv.ui.components.PickerDialog
 import com.powerplayx.powertv.ui.components.PickerRow
 import com.powerplayx.powertv.ui.components.PowerLogo
 import com.powerplayx.powertv.ui.components.SearchDialog
+import com.powerplayx.powertv.ui.components.TvIconButton
 import com.powerplayx.powertv.ui.theme.PowerAccent
 import com.powerplayx.powertv.ui.theme.PowerBg
 import com.powerplayx.powertv.ui.theme.PowerBorder
@@ -117,23 +119,6 @@ fun HomeScreen(
         else -> pendingFocusChannelId ?: firstVisibleKey
     }
 
-    val lastVisibleIndex = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-    LaunchedEffect(
-        lastVisibleIndex,
-        state.channels.size,
-        state.hasMore,
-        state.loadingMore,
-        state.loading,
-    ) {
-        if (state.hasMore &&
-            !state.loadingMore &&
-            !state.loading &&
-            state.channels.isNotEmpty() &&
-            lastVisibleIndex >= state.channels.lastIndex - 8
-        ) {
-            viewModel.loadMore()
-        }
-    }
     LaunchedEffect(state.guideFocusChannelId) {
         guideFocusLoadAttempts = 0
     }
@@ -141,27 +126,28 @@ fun HomeScreen(
         state.guideFocusChannelId,
         state.channels,
         state.loading,
-        state.loadingMore,
-        state.hasMore,
+        state.pageLoading,
+        state.page,
     ) {
         val targetId = state.guideFocusChannelId ?: return@LaunchedEffect
         val targetIndex = state.channels.indexOfFirst { it.id == targetId }
-        if (targetIndex >= 0) {
-            pendingFocusChannelId = targetId
-            autoFocusSettled = false
-            gridState.scrollToItem(targetIndex)
-            viewModel.consumeGuideFocusRequest(targetId)
-        } else if (!state.loading &&
-            !state.loadingMore &&
-            state.hasMore &&
-            guideFocusLoadAttempts < 8
-        ) {
-            // A hardware CH+/− zap may have moved past the loaded pages.
-            // Load a few more pages so the played channel can receive focus.
-            guideFocusLoadAttempts += 1
-            viewModel.loadMore()
-        } else if (!state.loading && !state.loadingMore) {
-            viewModel.consumeGuideFocusRequest(targetId)
+        when {
+            targetIndex >= 0 -> {
+                pendingFocusChannelId = targetId
+                autoFocusSettled = false
+                gridState.scrollToItem(targetIndex)
+                viewModel.consumeGuideFocusRequest(targetId)
+            }
+
+            state.loading || state.pageLoading -> Unit
+
+            guideFocusLoadAttempts == 0 -> {
+                // The played channel may be on another 100-row page.
+                guideFocusLoadAttempts += 1
+                viewModel.revealGuideChannel(targetId)
+            }
+
+            else -> viewModel.consumeGuideFocusRequest(targetId)
         }
     }
 
@@ -457,24 +443,60 @@ fun HomeScreen(
                                     },
                                 )
                             }
-                            if (state.loadingMore) {
-                                item(span = { GridItemSpan(maxLineSpan) }) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 14.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        CircularProgressIndicator(
-                                            color = PowerAccent,
-                                            strokeWidth = 2.5.dp,
-                                            modifier = Modifier.size(26.dp),
-                                        )
-                                    }
-                                }
-                            }
                         }
                     }
+                }
+            }
+
+            if (state.channels.isNotEmpty() && state.pageCount > 0) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            top = if (compact) 2.dp else 6.dp,
+                            bottom = if (compact) 2.dp else 0.dp,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    TvIconButton(
+                        icon = Icons.Rounded.ChevronLeft,
+                        contentDescription = "Previous page",
+                        onClick = viewModel::previousPage,
+                        enabled = state.hasPrevious && !state.pageLoading,
+                        size = if (compact) 36.dp else 40.dp,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    if (state.pageLoading) {
+                        CircularProgressIndicator(
+                            color = PowerAccent,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    } else {
+                        Text(
+                            text = if (narrow) {
+                                "${state.page + 1} / ${state.pageCount}  •  100 / page"
+                            } else {
+                                "Page ${state.page + 1} of ${state.pageCount}  •  100 channels per page"
+                            },
+                            color = PowerMuted,
+                            style = if (compact) {
+                                MaterialTheme.typography.labelLarge
+                            } else {
+                                MaterialTheme.typography.bodyMedium
+                            },
+                            maxLines = 1,
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    TvIconButton(
+                        icon = Icons.Rounded.ChevronRight,
+                        contentDescription = "Next page",
+                        onClick = viewModel::nextPage,
+                        enabled = state.hasNext && !state.pageLoading,
+                        size = if (compact) 36.dp else 40.dp,
+                    )
                 }
             }
 

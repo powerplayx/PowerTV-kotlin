@@ -62,6 +62,23 @@ class ChannelRepositoryTest {
         val us = repository.loadPage(ChannelFilter(country = "US"), SortOrder.AZ, 30, 0)
         assertEquals(8_325, us.total)
         assertTrue(us.channels.all { it.country == "US" })
+        val usSecondPage = repository.loadPage(ChannelFilter(country = "US"), SortOrder.AZ, 100, 100)
+        assertEquals(100, usSecondPage.channels.size)
+        assertEquals(
+            100,
+            repository.indexOfChannelInFilter(
+                ChannelFilter(country = "US"),
+                SortOrder.AZ,
+                usSecondPage.channels.first().id,
+            ),
+        )
+        assertNull(
+            repository.indexOfChannelInFilter(
+                ChannelFilter(country = "TH"),
+                SortOrder.AZ,
+                usSecondPage.channels.first().id,
+            ),
+        )
         val bbc = repository.loadPage(ChannelFilter(query = "BBC"), SortOrder.AZ, 100, 0)
         assertTrue(bbc.total > 0)
         assertTrue(bbc.channels.all { it.name.contains("bbc", ignoreCase = true) })

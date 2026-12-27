@@ -8,8 +8,8 @@ Date: 2026-12-26
 | Android | 13 / API 33 |
 | Display | 2560×1600, density 360, landscape during the session |
 | Connection | Wireless debugging (`adb-c5e9a38d-8tHF21`, 192.168.1.114:37579) |
-| Final release APK | `dist/PowerTV-kotlin-2.70.apk` (versionName 2.70, versionCode 270) |
-| On-device APK SHA-256 | `4614afa548e090c3b2f41e47bc5ab276003004612596496e61cfca5de015c9d9` |
+| Final release APK | `dist/PowerTV-kotlin-2.71.apk` (versionName 2.71, versionCode 271) |
+| On-device APK SHA-256 | `a549269258ad3824d510c6efef1e6ce807dfda6574862977daf5402fd0ab0340` |
 
 The same SHA-256 was read back from the installed
 `/data/app/.../com.powerplayx.powertv-.../base.apk` after installation.
@@ -36,15 +36,16 @@ icon-only toggles, 2.67 adds a player toolbar camera button that asks before
 using a captured TV screen as the channel image, and **2.68** adds a Record
 button that writes channels to MP4 in `DCIM/PowerTV` with a blinking red dot
 and stops on BACK; **2.69** asks **Exit PowerTV?** before closing the app,
-and **2.70** adds the **All letters** first-character filter. The final 2.70
-release is installed on the tablet (hash above) and was launched after
-updating from 2.69.
+and **2.70** adds the **All letters** first-character filter; **2.71** replaces
+infinite auto-loading with real 100-row pages and Previous/Next page controls.
+The final 2.71 release is installed on the tablet (hash above) and was launched
+after updating from 2.70.
 
 ## Results
 
 | Area | Result | Evidence |
 |---|---|---|
-| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.70 release installed over 2.69; after clearing test data and granting location/audio permissions it opened Thailand (191 channels). | — |
+| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.71 release installed over 2.70 with saved data preserved; the guide opened on the saved **United States** view (8,325 channels). | — |
 | 100 results per page (2.62) | Passed in Robolectric/JVM tests: the real `MainActivity` smoke test reads `MainViewModel.state.channels.size` after the first load and asserts **100**; `ChannelRepositoryTest` loads 100 rows at offset 0 and 100 more at offset 100 with no overlap. The final APK was installed and launched on the tablet. | — |
 | Different Wave / EQ colours (2.63) | Passed. From the Thailand guide, filtered Radio and played `Cool Farenheit`. Wave showed a cyan/mint oscilloscope trace, cyan label/status and cool blue/teal glow. Tapping the stage switched to EQ with cream → gold → amber bars, amber reflection, warm orange/gold glow, gold label/status and a gold logo ring. | [Cyan Wave](mi5/audio-wave-2.63.png), [Amber/gold EQ](mi5/audio-eq-2.63.png) |
 | Last play config saved locally (2.64) | Passed. With `Cool Farenheit` playing, switched Wave → **EQ** and tapped **Mute**; the EQ palette and accent muted icon were captured. Force-stopped and cold-started: the saved channel auto-played still in amber **EQ**, visualizer muted (no waveform amplitude, accent VolumeOff icon). The mute and visualizer-mode settings persisted. Cleanup switched back to Wave and unmuted; Favorites (0) and the All types Thailand guide were left displayed. | [Muted EQ](mi5/player-muted-eq-2.64.png), [Restored config](mi5/restored-last-play-config-2.64.png) |
@@ -54,6 +55,7 @@ updating from 2.69.
 | Record channel to MP4 + red dot + BACK stops (2.68) | Passed. With BBC playing, tapping the red **Record TV screen** icon opened Android's **Start recording or casting with PowerTV?** prompt; **START NOW** started the foreground ScreenRecordingService. A red dot blinked at the top-right corner (red-channel samples across three captures: 71 → 149 → 202) while recording. After about 7.6 s, pressing **BACK** stopped recording and left the player open. `DCIM/PowerTV/PowerTV_BBC_20261227_130932.mp4` was saved (2,494,230 bytes): an MP4 with avc1 video and mp4a audio; container 7.639 s, video 7.419 s, audio 7.639 s. A second BACK leaves the player as usual. The test clip was removed and app data cleared afterwards. | [Recording red dot](mi5/record-indicator-2.68.png) |
 | Confirm before exit (2.69) | Passed. BACK from the player returned to the guide normally; BACK on the guide opened **Exit PowerTV?** with “Close the app? Your favorites, search, and last played channel are saved on this device.”, **Cancel** and **Exit**. Cancel closed the dialog and kept the guide open. BACK again reopened the dialog; tapping Exit closed the app (focus returned to the previous task). App data was preserved. | [Exit confirmation](mi5/exit-confirm-2.69.png) |
 | First-character filter (2.70) | Passed. On the clean Thailand guide the **All letters** button sat between Category and Country. Opening it showed **Filter by first character** with All letters, `# — numbers & symbols`, and A–Z rows (with per-row “Starts with …” subtitles). Selecting **C** changed the button to **Letter: C** and the guide to **22 channels**; visible channel names all started with C (case-insensitive): `carac1`, `CBS News`, `CH3 Family Radio`, `CH5 05`, `CH7on`, `Channel 8 Thailand`. Force-stop and cold start restored **Letter: C · 22 channels**. Phone-landscape test at 892×412 dp still shows five fully visible channel cards with All letters in the compact row. | [First-letter filter](mi5/first-letter-filter-2.70.png), [First-letter dialog](mi5/first-letter-dialog-2.70.png), [Phone landscape](mi5/phone-landscape-first-letter-2.70.png) |
+| True pagination — 100 channels per page (2.71) | Passed on the saved **🇺🇸 United States** guide: summary **8325 channels**; pager **Page 1 of 84 • 100 channels per page**. Page 1's first visible cards were `#ds106radio`, `.977 80s`, `.977 90s`, `.977 Comedy`, `.977 Country`. Tapping **Next page** showed **Page 2 of 84** with a different first row: `102.3 The Wolf`, `102.5 Jack FM`, `102.5 KZOK`, `102.5 The Bone`, `102.5 The Game`. Tapping **Previous page** returned to Page 1 with the original rows. 84 pages = ceil(8325 / 100). The Robolectric smoke test reads ViewModel state: page 1 has exactly 100 channels and pageCount 447 for all 44,614; Next loads 100 different channels and Previous restores the original first 100. | [USA page 1](mi5/usa-pagination-2.71.png), [USA page 2](mi5/usa-pagination-page2-2.71.png), [Phone landscape pager](mi5/pagination-phone-2.71.png) |
 | Guide / server images | Passed. Real logos loaded for cards such as `&TV`, `+TV`, `.black`, `.red`, `.sci-fi`, `BBC` and `BBC Alba`; missing logos used the local placeholder. | [Final guide](mi5/final-guide.png), [BBC results](mi5/bbc-results.png) |
 | Search | Passed. Tapping the search bar opens a dialog with the keyboard. Typing `BBC` produced 111 results; typing `Mi5` after adding a test channel produced one. Closing the dialog no longer leaves the keyboard above the guide. | [Search dialog](mi5/search-dialog.png), [BBC results](mi5/bbc-results.png) |
 | Add channel | Passed. `Add channel` opened the editor; entered `Mi5 Test TV` and the Mux test HLS URL; saving returned to the guide with 44,615 channels. | [Add editor](mi5/add-channel-editor.png) |
@@ -76,7 +78,7 @@ updating from 2.69.
 | Startup location: permission prompt | Passed. After `pm clear` + revoking approximate location, the first launch showed “Allow PowerTV to access this device’s approximate location?”. Tapping **While using the app** granted the permission and the app proceeded to detect Thailand. | [Permission prompt](mi5/location-permission-prompt.png) |
 | Startup location: no favourites | Passed. With approximate location granted, no favourites and the tablet located in Thailand, the app opened with the 🇹🇭 **Thailand** country filter and **191 channels**. | [Thailand filter](mi5/location-country-th.png) |
 | Startup location: favourites exist | Passed. Added one favourite, force-stopped and relaunched: location was **not** used, the guide opened with **All countries**, **All (44614)** and **Favorites (1)**. Removing the favourite and restarting applied **Thailand (191)** again. | — |
-| Safety cleanup | The final 2.70 APK was removed from Download and temporary package-verifier settings were restored to unset. The letter-filter test data was cleared and the app relaunched on the clean **All categories / All letters / all types** Thailand guide with **Favorites (0)**, Wave mode and unmuted. Location and audio permissions remain granted on the test tablet. | [Phone landscape](mi5/phone-landscape-first-letter-2.70.png) |
+| Safety cleanup | The final 2.71 APK was removed from Download and temporary package-verifier settings were restored to unset. App data was preserved (not cleared); PowerTV was left on the **United States / Page 1 of 84** guide after the pagination test. Location and audio permissions remain granted on the test tablet. | [USA page 1](mi5/usa-pagination-2.71.png) |
 
 ## Touch-mode note
 
@@ -237,3 +239,17 @@ check for couch-remote focus inside the full-screen player overlay.
     `filter_initial` in `power_tv_state` and reloads the first 100-row page;
     the rest of the view (search, category, type, country, favorites) still
     combines normally. Phone landscape remains 892×412 dp with five cards.
+25. In 2.71 `MainUiState` replaces infinite-scroll `hasMore`/`loadingMore`
+    with `page`, `pageCount`, `hasPrevious`, `hasNext` and `pageLoading`.
+    `reload()` always resets to page 0 and loads `LIMIT 100 OFFSET 0`;
+    `nextPage`/`previousPage` call `loadGuidePage()` which loads exactly one
+    `PAGE_SIZE=100` offset page and replaces `channels` (never appends), bumps
+    `filterRevision` for scroll-to-top, and updates the pager label.
+    `HomeScreen` no longer has a near-bottom auto-load `LaunchedEffect` or a
+    loading-more grid item; a bottom pager row shows Previous/Next arrows and
+    "Page X of N • 100 channels per page" (compact/narrow variant uses
+    "X / N • 100 / page"). On return from the player, `revealGuideChannel`
+    uses `ChannelRepository.indexOfChannelInFilter` (sorted-rank count before
+    the channel) to load the page containing the played channel, then
+    HomeScreen scrolls/focuses it. Smoke and phone-landscape tests assert the
+    pager and 100-channel pages; three device screenshots captured.

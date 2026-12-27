@@ -48,12 +48,52 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithContentDescription("Favorite channels").assertExists()
         composeRule.onNodeWithText("Sort: A–Z").assertExists()
         composeRule.onNodeWithText("Add channel").assertExists()
+        composeRule.onNodeWithText("100 channels per page", substring = true).assertExists()
         composeRule.activityRule.scenario.onActivity { activity ->
             val viewModel = ViewModelProvider(activity)[MainViewModel::class.java]
             assertEquals(100, viewModel.state.value.channels.size)
+            assertEquals(0, viewModel.state.value.page)
+            assertEquals(447, viewModel.state.value.pageCount)
+            assertTrue(viewModel.state.value.hasNext)
         }
 
         saveScreenshot("01-guide")
+
+        // True pagination: Next replaces the page with the next 100 channels.
+        var firstPageFirstId = ""
+        composeRule.activityRule.scenario.onActivity { activity ->
+            firstPageFirstId =
+                ViewModelProvider(activity)[MainViewModel::class.java].state.value.channels.first().id
+        }
+        composeRule.onNodeWithContentDescription("Next page").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            var page = -1
+            composeRule.activityRule.scenario.onActivity { activity ->
+                page = ViewModelProvider(activity)[MainViewModel::class.java].state.value.page
+            }
+            page == 1
+        }
+        composeRule.waitForIdle()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val state = ViewModelProvider(activity)[MainViewModel::class.java].state.value
+            assertEquals(100, state.channels.size)
+            assertTrue(state.channels.first().id != firstPageFirstId)
+            assertTrue(state.hasPrevious)
+        }
+        composeRule.onNodeWithContentDescription("Previous page").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            var page = -1
+            composeRule.activityRule.scenario.onActivity { activity ->
+                page = ViewModelProvider(activity)[MainViewModel::class.java].state.value.page
+            }
+            page == 0
+        }
+        composeRule.waitForIdle()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val state = ViewModelProvider(activity)[MainViewModel::class.java].state.value
+            assertEquals(100, state.channels.size)
+            assertEquals(firstPageFirstId, state.channels.first().id)
+        }
 
         composeRule.onNodeWithText("Add channel").performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {

@@ -63,12 +63,15 @@ data class MainUiState(
     val initialized: Boolean = false,
     val initError: String? = null,
     val loading: Boolean = false,
-    val loadingMore: Boolean = false,
+    val pageLoading: Boolean = false,
+    val page: Int = 0,
+    val pageCount: Int = 0,
+    val hasPrevious: Boolean = false,
+    val hasNext: Boolean = false,
     val filter: ChannelFilter = ChannelFilter(),
     val sort: SortOrder = SortOrder.AZ,
     val channels: List<Channel> = emptyList(),
     val total: Int = 0,
-    val hasMore: Boolean = false,
     val categoryFacets: List<CategoryFacet> = emptyList(),
     val countryFacets: List<CountryFacet> = emptyList(),
     val favoriteCount: Int = 0,
@@ -314,10 +317,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update {
             it.copy(
                 loading = true,
-                loadingMore = false,
+                pageLoading = false,
+                page = 0,
+                pageCount = 0,
+                hasPrevious = false,
+                hasNext = false,
                 channels = emptyList(),
                 total = 0,
-                hasMore = false,
                 filterRevision = it.filterRevision + 1,
             )
         }
@@ -327,6 +333,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     repository.loadPage(filter, sort, PAGE_SIZE, 0) to repository.loadFacets(filter)
                 }
                 if (nextGeneration != generation) return@launch
+                val pageCount = pageCountFor(page.total)
                 _state.update { current ->
                     if (nextGeneration != generation) {
                         current
@@ -335,7 +342,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             loading = false,
                             channels = page.channels,
                             total = page.total,
-                            hasMore = page.total > page.channels.size,
+                            page = 0,
+                            pageCount = pageCount,
+                            hasPrevious = false,
+                            hasNext = pageCount > 1,
+                            pageLoading = false,
                             categoryFacets = facets.categories,
                             countryFacets = facets.countries,
                             favoriteCount = facets.favoriteCount,
@@ -353,9 +364,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update {
                     it.copy(
                         loading = false,
+                        pageLoading = false,
+                        page = 0,
+                        pageCount = 0,
+                        hasPrevious = false,
+                        hasNext = false,
                         channels = emptyList(),
                         total = 0,
-                        hasMore = false,
                         message = message,
                     )
                 }
@@ -363,32 +378,56 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun loadMore() {
+    private fun pageCountFor(total: Int): Int =
+        if (total <= 0) 0 else (total + PAGE_SIZE - 1) / PAGE_SIZE
+
+    fun nextPage() {
         val snapshot = _state.value
-        if (!snapshot.initialized || snapshot.loading || snapshot.loadingMore || !snapshot.hasMore) return
+        if (!snapshot.loading && !snapshot.pageLoading && snapshot.hasNext) {
+            loadGuidePage(snapshot.page + 1)
+        }
+    }
+
+    fun previousPage() {
+        val snapshot = _state.value
+        if (!snapshot.loading && !snapshot.pageLoading && snapshot.hasPrevious) {
+            loadGuidePage(snapshot.page - 1)
+        }
+    }
+
+    private fun loadGuidePage(targetPage: Int) {
+        val snapshot = _state.value
+        if (!snapshot.initialized || snapshot.loading || snapshot.pageLoading) return
+        if (targetPage < 0 || targetPage >= snapshot.pageCount || targetPage == snapshot.page) return
         val nextGeneration = generation
         val filter = snapshot.filter
         val sort = snapshot.sort
-        val offset = snapshot.channels.size
-        _state.update { it.copy(loadingMore = true) }
+        _state.update { it.copy(pageLoading = true) }
         loadMoreJob?.cancel()
         loadMoreJob = viewModelScope.launch {
             try {
-                val page = withContext(Dispatchers.IO) {
-                    repository.loadPage(filter, sort, PAGE_SIZE, offset)
+                val loaded = withContext(Dispatchers.IO) {
+                    repository.loadPage(filter, sort, PAGE_SIZE, targetPage * PAGE_SIZE)
                 }
                 if (nextGeneration != generation) return@launch
+                val pageCount = pageCountFor(loaded.total)
+                if (targetPage >= pageCount) {
+                    _state.update { it.copy(pageLoading = false) }
+                    return@launch
+                }
                 _state.update { current ->
                     if (nextGeneration != generation) {
                         current
                     } else {
-                        val seen = current.channels.mapTo(HashSet()) { it.id }
-                        val merged = current.channels + page.channels.filter { it.id !in seen }
                         current.copy(
-                            channels = merged,
-                            total = page.total,
-                            hasMore = merged.size < page.total,
-                            loadingMore = false,
+                            channels = loaded.channels,
+                            total = loaded.total,
+                            page = targetPage,
+                            pageCount = pageCount,
+                            hasPrevious = targetPage > 0,
+                            hasNext = targetPage < pageCount - 1,
+                            pageLoading = false,
+                            filterRevision = current.filterRevision + 1,
                         )
                     }
                 }
@@ -396,8 +435,70 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 throw cancelled
             } catch (_: Exception) {
                 if (nextGeneration != generation) return@launch
-                val message = message("Could not load more channels.")
-                _state.update { it.copy(loadingMore = false, message = message) }
+                val message = message("Could not load page ${targetPage + 1}.")
+                _state.update { it.copy(pageLoading = false, message = message) }
+            }
+        }
+    }
+
+    /**
+     * Loads the page that contains the channel the player just returned from.
+     * Used by guide focus restoration when zapping or another play moved the
+     * remembered channel off the currently visible 100-row page.
+     */
+    fun revealGuideChannel(channelId: String) {
+        val snapshot = _state.value
+        if (!snapshot.initialized || snapshot.loading || snapshot.pageLoading) return
+        val nextGeneration = generation
+        val filter = snapshot.filter
+        val sort = snapshot.sort
+        _state.update { it.copy(pageLoading = true) }
+        loadMoreJob?.cancel()
+        loadMoreJob = viewModelScope.launch {
+            try {
+                val located = withContext(Dispatchers.IO) {
+                    val index = repository.indexOfChannelInFilter(filter, sort, channelId)
+                    if (index == null) null to 0 else index to repository.countChannels(filter)
+                }
+                if (nextGeneration != generation) return@launch
+                val index = located.first
+                if (index == null) {
+                    _state.update { it.copy(pageLoading = false) }
+                    return@launch
+                }
+                val pageCount = pageCountFor(located.second)
+                val targetPage = (index / PAGE_SIZE).coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+                val loaded = withContext(Dispatchers.IO) {
+                    repository.loadPage(filter, sort, PAGE_SIZE, targetPage * PAGE_SIZE)
+                }
+                if (nextGeneration != generation) return@launch
+                val loadedCount = pageCountFor(loaded.total)
+                _state.update { current ->
+                    if (nextGeneration != generation) {
+                        current
+                    } else {
+                        current.copy(
+                            channels = loaded.channels,
+                            total = loaded.total,
+                            page = targetPage,
+                            pageCount = loadedCount,
+                            hasPrevious = targetPage > 0,
+                            hasNext = targetPage < loadedCount - 1,
+                            pageLoading = false,
+                            filterRevision = current.filterRevision + 1,
+                        )
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (nextGeneration != generation) return@launch
+                _state.update {
+                    it.copy(
+                        pageLoading = false,
+                        message = message("Could not load the channel's guide page."),
+                    )
+                }
             }
         }
     }
