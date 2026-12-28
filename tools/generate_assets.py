@@ -1,4 +1,4 @@
-"""Generate the PowerTV launcher icon and Android TV banner.
+"""Generate the PowerTV launcher icon, Android TV banner and splash icon.
 
 The channel database is copied from ../php verbatim; this script deliberately
 does not copy any channel logo files.  Runtime channel logos are fetched from
@@ -113,7 +113,41 @@ def make_banner() -> None:
     image.save(out, optimize=True)
 
 
+def make_splash_icon() -> None:
+    """Make an Android 12+ splash icon that survives the circular mask.
+
+    The system displays windowSplashScreenAnimatedIcon on a 288dp canvas but
+    exposes only the central 192dp circle. The full launcher icon (including
+    its PowerTV wordmark) therefore has to sit smaller than that circle; using
+    app_icon directly cuts the bottom of the wordmark off. Keep the same art
+    at 600/864 of the canvas, centred, transparent outside the 192dp safe
+    circle so an OEM square mask also shows a clean circular badge.
+    """
+    size = 864
+    icon_size = 600
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    icon = Image.open(RES / "drawable-xxxhdpi" / "app_icon.png").convert("RGBA")
+    icon = icon.resize((icon_size, icon_size), Image.Resampling.LANCZOS)
+    offset = (size - icon_size) // 2
+    canvas.alpha_composite(icon, (offset, offset))
+    mask = Image.new("L", (size, size), 0)
+    safe_radius = size // 3
+    ImageDraw.Draw(mask).ellipse(
+        (
+            size // 2 - safe_radius,
+            size // 2 - safe_radius,
+            size // 2 + safe_radius,
+            size // 2 + safe_radius,
+        ),
+        fill=255,
+    )
+    canvas.putalpha(mask)
+    out = RES / "drawable-nodpi" / "splash_icon.png"
+    canvas.save(out, optimize=True)
+
+
 if __name__ == "__main__":
     make_icon()
     make_banner()
-    print("Generated app icon and TV banner.")
+    make_splash_icon()
+    print("Generated app icon, TV banner and splash icon.")
