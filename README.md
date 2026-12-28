@@ -20,6 +20,9 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 [USA pagination — page 1](docs/testing/mi5/usa-pagination-2.71.png) ·
 [USA pagination — page 2](docs/testing/mi5/usa-pagination-page2-2.71.png) ·
 [phone landscape pager](docs/testing/mi5/pagination-phone-2.71.png) ·
+[CH7on reconnecting silently](docs/testing/mi5/ch7on-reconnecting-2.72.png) ·
+[CH7on after silent reconnect](docs/testing/mi5/ch7on-reconnected-2.72.png) ·
+[CH7on real error after retries](docs/testing/mi5/ch7on-error-after-retries-2.72.png) ·
 [category dropdown](docs/testing/mi5/category-dropdown-2.66.png) ·
 [phone landscape guide](docs/testing/mi5/phone-landscape-guide-2.66.png) ·
 [icon-only TV / Radio / Favorite filters](docs/testing/mi5/guide-icon-filters-2.66.png) ·
@@ -607,12 +610,9 @@ Shipped artifact hashes:
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The last on-device release was
-**2.71**, installed on the same tablet and verified to launch; its on-device
-`base.apk` SHA-256 matched the shipped artifact. **2.72** was built and tested
-on the host (40 tests, lint 0 errors); its on-device install and CH7on retry
-check are pending because the tablet's wireless-debugging ADB endpoint was
-unreachable on 2026-12-28. Verified on the device:
+Android 13, 2560×1600) during development. The final **2.72** release was
+installed on the same tablet and verified to launch; its on-device `base.apk`
+SHA-256 matched the shipped artifact. Verified on the device:
 
 - first-launch database copy and the 44,614-channel guide, with real server
   logos and placeholders for channels without logos;
@@ -699,12 +699,23 @@ unreachable on 2026-12-28. Verified on the device:
   its original channels. The 892×412 dp phone check still shows five fully
   visible first-row cards with the pager reading Page 1 of 447 • 100 channels
   per page (2.71);
-- host checks for **2.72** (on-device check pending): CH7on's master URL
-  (`https://live-us1.thaimomo.com/live-as/ch7hd-3/playlist.m3u8`) returned a
-  different rotating `chunklist_w….m3u8` name on repeated requests, which is
-  what a fresh `prepare()` after an error re-reads. The retry-policy unit test
-  passes as part of all **40 tests**; the tablet ADB endpoint was unavailable
-  so the silent-reconnect behavior was not yet observed on the tablet;
+- **CH7on silent reconnection (2.72):** opened CH7on from the Thailand guide and
+  confirmed live video (channel-7 HD frame with `LIVE` bug). A temporary bad
+  Private DNS entry forced ExoPlayer error **2001** while ADB stayed alive.
+  The app logged `silent reconnect round=1 waitMs=1000`; the on-device screen
+  during the retry was a black player with **only the buffering spinner** and
+  no error panel (`error_like_nodes=0`). After DNS was restored, CH7on
+  returned to live video without pressing anything. During a sustained
+  outage the app logged retries **1–6** with waits **1000, 2000, 4000, 8000,
+  15000, 30000 ms** and only then showed **Playback unavailable** (“This stream
+  could not be reached…” with **Try again** and **Back to guide**). After DNS
+  was restored, tapping **Try again** resumed the live video. Temporary DNS,
+  proxy and package-verifier settings were restored to `null`; the staged APK
+  was removed and CH7on is left playing. Evidence: [reconnecting](docs/testing/mi5/ch7on-reconnecting-2.72.png),
+  [reconnected](docs/testing/mi5/ch7on-reconnected-2.72.png),
+  [error after retries](docs/testing/mi5/ch7on-error-after-retries-2.72.png),
+  [after Try again](docs/testing/mi5/ch7on-after-retry-2.72.png) and
+  [the retry log](docs/testing/mi5/ch7on-reconnect-log-2.72.txt);
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was

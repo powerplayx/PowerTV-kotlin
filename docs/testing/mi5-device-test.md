@@ -9,8 +9,7 @@ Date: 2026-12-26
 | Display | 2560×1600, density 360, landscape during the session |
 | Connection | Wireless debugging (`adb-c5e9a38d-8tHF21`, 192.168.1.114:37579) |
 | Final release APK | `dist/PowerTV-kotlin-2.72.apk` (versionName 2.72, versionCode 272) |
-| On-device APK SHA-256 | `a549269258ad3824d510c6efef1e6ce807dfda6574862977daf5402fd0ab0340` (last installed build: 2.71) |
-| 2.72 APK SHA-256 | `b6da0a8b24ad8296a228d333f674ea0d81d0b81305f1c212909a37b2790e4619` (built on host; tablet install pending) |
+| On-device APK SHA-256 | `b6da0a8b24ad8296a228d333f674ea0d81d0b81305f1c212909a37b2790e4619` |
 
 The same SHA-256 was read back from the installed
 `/data/app/.../com.powerplayx.powertv-.../base.apk` after installation.
@@ -40,16 +39,14 @@ and stops on BACK; **2.69** asks **Exit PowerTV?** before closing the app,
 and **2.70** adds the **All letters** first-character filter; **2.71** replaces
 infinite auto-loading with real 100-row pages and Previous/Next page controls;
 **2.72** adds silent auto-reconnect for transient direct-stream failures.
-The final 2.71 release is installed on the tablet (hash above). The 2.72 APK
-was built and unit/lint tested on the host, but the tablet's wireless debugging
-endpoint stopped accepting connections before the 2.72 install, so an on-device
-CH7on retest is pending.
+The final 2.72 release is installed on the tablet (hash above) after updating
+from 2.71; CH7on silent reconnection was tested on the tablet on 2026-12-28.
 
 ## Results
 
 | Area | Result | Evidence |
 |---|---|---|
-| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.71 release installed over 2.70 with saved data preserved; the guide opened on the saved **United States** view (8,325 channels). | — |
+| Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.72 release installed over 2.71 through File Manager (both Play Protect unverified-developer and app-scan prompts handled). After clearing test data and granting location/audio permissions, it opened the clean Thailand guide (191 channels). The installed `base.apk` SHA-256 matched the shipped 2.72 artifact. | — |
 | 100 results per page (2.62) | Passed in Robolectric/JVM tests: the real `MainActivity` smoke test reads `MainViewModel.state.channels.size` after the first load and asserts **100**; `ChannelRepositoryTest` loads 100 rows at offset 0 and 100 more at offset 100 with no overlap. The final APK was installed and launched on the tablet. | — |
 | Different Wave / EQ colours (2.63) | Passed. From the Thailand guide, filtered Radio and played `Cool Farenheit`. Wave showed a cyan/mint oscilloscope trace, cyan label/status and cool blue/teal glow. Tapping the stage switched to EQ with cream → gold → amber bars, amber reflection, warm orange/gold glow, gold label/status and a gold logo ring. | [Cyan Wave](mi5/audio-wave-2.63.png), [Amber/gold EQ](mi5/audio-eq-2.63.png) |
 | Last play config saved locally (2.64) | Passed. With `Cool Farenheit` playing, switched Wave → **EQ** and tapped **Mute**; the EQ palette and accent muted icon were captured. Force-stopped and cold-started: the saved channel auto-played still in amber **EQ**, visualizer muted (no waveform amplitude, accent VolumeOff icon). The mute and visualizer-mode settings persisted. Cleanup switched back to Wave and unmuted; Favorites (0) and the All types Thailand guide were left displayed. | [Muted EQ](mi5/player-muted-eq-2.64.png), [Restored config](mi5/restored-last-play-config-2.64.png) |
@@ -82,8 +79,8 @@ CH7on retest is pending.
 | Startup location: permission prompt | Passed. After `pm clear` + revoking approximate location, the first launch showed “Allow PowerTV to access this device’s approximate location?”. Tapping **While using the app** granted the permission and the app proceeded to detect Thailand. | [Permission prompt](mi5/location-permission-prompt.png) |
 | Startup location: no favourites | Passed. With approximate location granted, no favourites and the tablet located in Thailand, the app opened with the 🇹🇭 **Thailand** country filter and **191 channels**. | [Thailand filter](mi5/location-country-th.png) |
 | Startup location: favourites exist | Passed. Added one favourite, force-stopped and relaunched: location was **not** used, the guide opened with **All countries**, **All (44614)** and **Favorites (1)**. Removing the favourite and restarting applied **Thailand (191)** again. | — |
-| Safety cleanup | The final 2.71 APK was removed from Download and temporary package-verifier settings were restored to unset. App data was preserved (not cleared); PowerTV was left on the **United States / Page 1 of 84** guide after the pagination test. Location and audio permissions remain granted on the test tablet. | [USA page 1](mi5/usa-pagination-2.71.png) |
-| Silent reconnection — 2.72 | Host checks passed, device retest pending. The retry-policy case in `PlaybackResolverTest` asserts transient Media3 network/timeout/HTTP/IO/live-window/parse errors use six increasing silent delays totaling **60 s**, while unsupported-format errors do not. The CH7on master playlist (`live-us1.thaimomo.com/live-as/ch7hd-3/playlist.m3u8`) was inspected from the host on 2026-12-28: repeated requests returned different rotating `chunklist_w….m3u8` names while the stream stayed HTTP 200, matching the need to recreate/re-prepare the playlist on error. The Xiaomi tablet was pingable at 192.168.1.114 but mDNS/ADB and all TCP ports were unavailable, so the APK could not be installed or the CH7on retry observed on-device in this session. | — |
+| Safety cleanup | The final 2.72 APK was removed from Download and temporary package-verifier settings were restored to unset. Temporary HTTP proxy was cleared and Private DNS mode/specifier were restored to `null`. App data was cleared for the CH7on test; the guide has the search `CH7on` and PowerTV is left **playing CH7on** with location/audio permissions granted. | [CH7on after Try again](mi5/ch7on-after-retry-2.72.png) |
+| Silent reconnection - CH7on (2.72) | **Passed.** Opened CH7on from the Thailand guide and confirmed live channel-7 HD video with the `LIVE` bug. A temporary invalid Private DNS entry forced ExoPlayer **error code 2001** while keeping ADB connected. Log: `silent reconnect round=1 waitMs=1000`; the tablet screen during retry was a black player with only the buffering spinner and **no error panel / no error_like_nodes**. After DNS was restored, CH7on returned to live video without pressing anything. A sustained DNS outage produced rounds **1-6** with waitMs **1000, 2000, 4000, 8000, 15000, 30000**; only after round 6 did the app show **Playback unavailable** ("This stream could not be reached. Check the connection or try another channel.") with **Try again** / **Back to guide**. After restoring DNS, tapping **Try again** resumed live video. DNS (`private_dns_mode`/`private_dns_specifier`), HTTP proxy and package-verifier settings were returned to `null`. | [CH7on playing](mi5/ch7on-playback-2.72.png), [only spinner while reconnecting](mi5/ch7on-reconnecting-2.72.png), [live again after silent reconnect](mi5/ch7on-reconnected-2.72.png), [real error after retries](mi5/ch7on-error-after-retries-2.72.png), [after Try again](mi5/ch7on-after-retry-2.72.png), [retry log](mi5/ch7on-reconnect-log-2.72.txt) |
 
 ## Touch-mode note
 
@@ -270,4 +267,9 @@ check for couch-remote focus inside the full-screen player overlay.
     Permanent decoder/format and non-live ended errors still surface at once.
     the retry-policy case in `PlaybackResolverTest` adds the 40th test (pure
     JVM); diagnostics use
-    the `PowerTVPlayback` logcat tag.
+    the `PowerTVPlayback` logcat tag. Mi Pad 5 verification on 2026-12-28:
+    2.72 installed (hash matched); CH7on played; a temporary invalid Private
+    DNS fault produced error 2001, round 1 reconnected silently after DNS was
+    restored (spinner-only screen), and a sustained fault logged rounds 1-6
+    at 1000/2000/4000/8000/15000/30000 ms before showing Playback unavailable;
+    tapping Try again after DNS restore resumed live video.

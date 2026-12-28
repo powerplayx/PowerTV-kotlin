@@ -1,0 +1,15 @@
+﻿--------- beginning of main
+12-28 11:22:46.234 W/PowerTVPlayback(31906): player error code=2001
+12-28 11:22:46.242 I/PowerTVPlayback(31906): silent reconnect round=1 waitMs=1000 attempt=https://live-us1.thaimomo.com/live-as/ch7hd-3/playlist.m3u8
+12-28 11:22:58.771 W/PowerTVPlayback(31906): player error code=2001
+12-28 11:22:58.789 I/PowerTVPlayback(31906): silent reconnect round=2 waitMs=2000 attempt=https://live-us1.thaimomo.com/live-as/ch7hd-3/playlist.m3u8
+12-28 11:23:12.320 W/PowerTVPlayback(31906): player error code=2001
+12-28 11:23:12.335 I/PowerTVPlayback(31906): silent reconnect round=3 waitMs=4000 attempt=https://live-us1.thaimomo.com/live-as/ch7hd-3/playlist.m3u8
+12-28 11:23:27.852 W/PowerTVPlayback(31906): player error code=2001
+12-28 11:23:27.866 I/PowerTVPlayback(31906): silent reconnect round=4 waitMs=8000 attempt=https://live-us1.thaimomo.com/live-as/ch7hd-3/playlist.m3u8
+12-28 11:23:47.386 W/PowerTVPlayback(31906): player error code=2001
+12-28 11:23:47.400 I/PowerTVPlayback(31906): silent reconnect round=5 waitMs=15000 attempt=https://live-us1.thaimomo.com/live-as/ch7hd-3/playlist.m3u8
+12-28 11:24:13.943 W/PowerTVPlayback(31906): player error code=2001
+12-28 11:24:13.958 I/PowerTVPlayback(31906): silent reconnect round=6 waitMs=30000 attempt=https://live-us1.thaimomo.com/live-as/ch7hd-3/playlist.m3u8
+12-28 11:24:55.462 W/PowerTVPlayback(31906): player error code=2001
+12-28 11:24:55.477 W/PowerTVPlayback(31906): showing error panel code=2001
