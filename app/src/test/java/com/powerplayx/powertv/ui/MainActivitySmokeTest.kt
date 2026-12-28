@@ -43,6 +43,7 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("All channels").assertIsDisplayed()
         composeRule.onNodeWithText("All categories").assertExists()
         composeRule.onNodeWithText("All letters").assertExists()
+        composeRule.onNodeWithText("Try PowerPOS — sign up by email").assertExists()
         composeRule.onNodeWithContentDescription("TV channels").assertExists()
         composeRule.onNodeWithContentDescription("Radio channels").assertExists()
         composeRule.onNodeWithContentDescription("Favorite channels").assertExists()

@@ -43,6 +43,7 @@ class MainActivityPhoneLandscapeTest {
         composeRule.onNodeWithText("Search").assertIsDisplayed()
         composeRule.onNodeWithText("All categories").assertIsDisplayed()
         composeRule.onNodeWithText("All letters").assertIsDisplayed()
+        composeRule.onNodeWithText("Try PowerPOS — sign up by email").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("TV channels").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Radio channels").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Favorite channels").assertIsDisplayed()

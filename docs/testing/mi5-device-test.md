@@ -8,8 +8,9 @@ Date: 2026-12-26
 | Android | 13 / API 33 |
 | Display | 2560×1600, density 360, landscape during the session |
 | Connection | Wireless debugging (`adb-c5e9a38d-8tHF21`, 192.168.1.114:37579) |
-| Final release APK | `dist/PowerTV-kotlin-2.73.apk` (versionName 2.73, versionCode 273) |
-| On-device APK SHA-256 | `091e3d1e19aecab437e6b8efb597d944e7b49cfc4ec2b9db7f9f3be407c25480` |
+| Final release APK | `dist/PowerTV-kotlin-2.74.apk` (versionName 2.74, versionCode 274) |
+| On-device APK SHA-256 | `091e3d1e19aecab437e6b8efb597d944e7b49cfc4ec2b9db7f9f3be407c25480` (last installed build: 2.73) |
+| 2.74 APK SHA-256 | `b23d8271e563cc7648936d201c5a48d77d129592cb46445062813e8db054e773` (built and UI-tested; tablet install pending) |
 
 The same SHA-256 was read back from the installed
 `/data/app/.../com.powerplayx.powertv-.../base.apk` after installation.
@@ -39,15 +40,19 @@ and stops on BACK; **2.69** asks **Exit PowerTV?** before closing the app,
 and **2.70** adds the **All letters** first-character filter; **2.71** replaces
 infinite auto-loading with real 100-row pages and Previous/Next page controls;
 **2.72** adds silent auto-reconnect for transient direct-stream failures;
-**2.73** fixes the cropped Android 12+ splash screen. The final 2.73 release is
-installed on the tablet (hash above) after updating from 2.72; CH7on silent
-reconnection was tested on 2.72 and the splash screen was verified on 2.73.
+**2.73** fixes the cropped Android 12+ splash screen; **2.74** adds a
+**Try PowerPOS - sign up by email** link in the guide and on the website
+PowerPOS card. The last on-device release is 2.73 (hash above); CH7on silent
+reconnection was tested on 2.72 and the splash screen on 2.73. The tablet
+dropped off ADB before 2.74 could be installed, so its on-device check is
+pending.
 
 ## Results
 
 | Area | Result | Evidence |
 |---|---|---|
 | Install and launch | Passed. Initial launch copied the bundled 44,614-row database; subsequent launches opened the existing copy. The final 2.73 release installed over 2.72 through File Manager (UPDATE then system UPDATE; data preserved). The installed `base.apk` SHA-256 matched the shipped 2.73 artifact. | — |
+| Install 2.74 | Pending. The 2.74 APK was built, packaged and UI-tested, but the tablet dropped its USB ADB transport (offline) and stopped advertising wireless debugging before the File Manager update; the installed build remains 2.73 with the matching hash above. | - |
 | 100 results per page (2.62) | Passed in Robolectric/JVM tests: the real `MainActivity` smoke test reads `MainViewModel.state.channels.size` after the first load and asserts **100**; `ChannelRepositoryTest` loads 100 rows at offset 0 and 100 more at offset 100 with no overlap. The final APK was installed and launched on the tablet. | — |
 | Different Wave / EQ colours (2.63) | Passed. From the Thailand guide, filtered Radio and played `Cool Farenheit`. Wave showed a cyan/mint oscilloscope trace, cyan label/status and cool blue/teal glow. Tapping the stage switched to EQ with cream → gold → amber bars, amber reflection, warm orange/gold glow, gold label/status and a gold logo ring. | [Cyan Wave](mi5/audio-wave-2.63.png), [Amber/gold EQ](mi5/audio-eq-2.63.png) |
 | Last play config saved locally (2.64) | Passed. With `Cool Farenheit` playing, switched Wave → **EQ** and tapped **Mute**; the EQ palette and accent muted icon were captured. Force-stopped and cold-started: the saved channel auto-played still in amber **EQ**, visualizer muted (no waveform amplitude, accent VolumeOff icon). The mute and visualizer-mode settings persisted. Cleanup switched back to Wave and unmuted; Favorites (0) and the All types Thailand guide were left displayed. | [Muted EQ](mi5/player-muted-eq-2.64.png), [Restored config](mi5/restored-last-play-config-2.64.png) |
@@ -81,6 +86,7 @@ reconnection was tested on 2.72 and the splash screen was verified on 2.73.
 | Startup location: no favourites | Passed. With approximate location granted, no favourites and the tablet located in Thailand, the app opened with the 🇹🇭 **Thailand** country filter and **191 channels**. | [Thailand filter](mi5/location-country-th.png) |
 | Startup location: favourites exist | Passed. Added one favourite, force-stopped and relaunched: location was **not** used, the guide opened with **All countries**, **All (44614)** and **Favorites (1)**. Removing the favourite and restarting applied **Thailand (191)** again. | — |
 | Splash screen (2.73) | **Passed.** Before the fix, a cold launch of 2.72 on the 1600x2560 portrait tablet showed app_icon (a full-bleed 256/512 px square bitmap) stretched to the 288dp splash canvas; Android 13's 192dp central mask clipped the bottom of the image so only the top of the **PowerTV** wordmark was visible. After installing 2.73, a cold launch from Home showed the complete circular badge: outer teal rings, TV outline with play triangle/antenna/stand and the full **PowerTV** wordmark, all centred with clear margin inside the visible circle. The new drawable is `drawable-nodpi/splash_icon.png` (864x864, transparent outside the 192dp safe circle), generated from the 512px app_icon at 600/864 scale; the launcher icon is unchanged. | [Before - wordmark cropped](mi5/splash-cropped-before-2.73.png), [After - complete splash](mi5/splash-fixed-2.73.png) |
+| PowerPOS signup link (2.74) | **UI tests passed; device install pending.** The smoke and 892x412dp phone-landscape Robolectric tests assert **Try PowerPOS - sign up by email**; the test screenshot shows it centred directly below the pager with five first-row channel cards still fully visible. Tapping calls the Compose UriHandler with `https://powerplayx.com/PowerPOS/`. Host check: that URL returns HTTP 200 at /PowerPOS/login.php and includes **Create your demo shop**, which offers signup.php (HTTP 200) asking for email + password. The local powerplayx.com homepage PowerPOS card now links to the same URL with bilingual **Try PowerPOS - sign up by email** text. | [Phone landscape with PowerPOS link](mi5/powerpos-link-phone-2.74.png) |
 | Safety cleanup | The final 2.73 APK was removed from Download and temporary package-verifier settings were restored to unset. App data was preserved from the CH7on test; PowerTV is left on the saved CH7on player with location/audio permissions granted. Temporary accelerometer_rotation/user_rotation lock (1/0) was restored to automatic/0. | [CH7on after Try again](mi5/ch7on-after-retry-2.72.png) |
 | Silent reconnection - CH7on (2.72) | **Passed.** Opened CH7on from the Thailand guide and confirmed live channel-7 HD video with the `LIVE` bug. A temporary invalid Private DNS entry forced ExoPlayer **error code 2001** while keeping ADB connected. Log: `silent reconnect round=1 waitMs=1000`; the tablet screen during retry was a black player with only the buffering spinner and **no error panel / no error_like_nodes**. After DNS was restored, CH7on returned to live video without pressing anything. A sustained DNS outage produced rounds **1-6** with waitMs **1000, 2000, 4000, 8000, 15000, 30000**; only after round 6 did the app show **Playback unavailable** ("This stream could not be reached. Check the connection or try another channel.") with **Try again** / **Back to guide**. After restoring DNS, tapping **Try again** resumed live video. DNS (`private_dns_mode`/`private_dns_specifier`), HTTP proxy and package-verifier settings were returned to `null`. | [CH7on playing](mi5/ch7on-playback-2.72.png), [only spinner while reconnecting](mi5/ch7on-reconnecting-2.72.png), [live again after silent reconnect](mi5/ch7on-reconnected-2.72.png), [real error after retries](mi5/ch7on-error-after-retries-2.72.png), [after Try again](mi5/ch7on-after-retry-2.72.png), [retry log](mi5/ch7on-reconnect-log-2.72.txt) |
 
@@ -286,3 +292,14 @@ check for couch-remote focus inside the full-screen player overlay.
     All rings, TV mark and the complete wordmark fit inside the mask. The
     launcher icon and manifest were not changed. Mi Pad 5 Android 13 portrait
     capture (1600x2560) before/after confirms the wordmark is no longer cut.
+28. In 2.74 `HomeScreen` adds a D-pad-focusable compact `ActionButton`
+    labelled **Try PowerPOS - sign up by email** directly below the pager in
+    every layout. It uses Compose `LocalUriHandler.openUri` with
+    `https://powerplayx.com/PowerPOS/`; the live URL leads to the PowerPOS
+    sign-in page and its **Create your demo shop** / `signup.php` email form.
+    Both the smoke and 892x412dp phone-landscape tests assert the button is
+    displayed; the phone screenshot shows five first-row cards still visible.
+    The powerplayx.com homepage PowerPOS card now links to that URL with
+    `pos.try` in Thai/English. `build-number.txt` = 24, version 2.74
+    (versionCode 274). 40 tests pass, lint 0 errors. 2.74 was not installed on
+    the tablet because ADB dropped during the task; last installed = 2.73.
