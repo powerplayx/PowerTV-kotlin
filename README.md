@@ -46,15 +46,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.71` (versionCode `271`); versionName = `2.5 + build / 100` |
+| Version | `2.72` (versionCode `272`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.71> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.72> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.71.apk](dist/PowerTV-kotlin-2.71.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.72.apk](dist/PowerTV-kotlin-2.72.apk) (18.6 MB) |
 
 ### Features
 
@@ -74,6 +74,16 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 - Channel playback for HTTP(S) HLS and other ExoPlayer-supported streams, with
   automatic fallback through alternate `stream_urls`, generic URLs forced to
   HLS as a second attempt, and clear offline/geo-restriction errors.
+- **Silent reconnection:** transient direct-stream failures (network drop,
+  timeout, HTTP error, live-window/playlist errors, or a live stream ending)
+  are retried invisibly before an error panel is shown. ExoPlayer alternates
+  through the channel's stream URLs first, then recreates and re-prepares the
+  stream with delays **1 s → 2 s → 4 s → 8 s → 15 s → 30 s** (~60 s total).
+  The player stays on screen with only its normal buffering indicator; the
+  error panel appears only after every attempt fails. A stream that plays
+  normally for 3 seconds gets a fresh retry budget, so later drops reconnect
+  again. Permanent format/decoder errors and non-live ended streams still
+  show their real error immediately.
 - Embedded YouTube fallback for the 4,329 YouTube-only rows (and for YouTube
   watch/embed URLs entered in the editor).
 - On-device channel management: **Add channel** from the header, and **⋮ →
@@ -152,14 +162,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.71.apk](dist/PowerTV-kotlin-2.71.apk) to an
+Copy [dist/PowerTV-kotlin-2.72.apk](dist/PowerTV-kotlin-2.72.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.71.apk
+adb install -r dist/PowerTV-kotlin-2.72.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.71](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.71)
+GitHub release: [PowerTV Kotlin 2.72](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.72)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -204,16 +214,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `21`). Override it
+`build-number.txt` holds the current build number (currently `22`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=21 assembleRelease
+.\gradlew.bat -PbuildNumber=22 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.71` (build 21); subsequent releases use tags such as `v2.72`, `v2.73`, etc.
+is `v2.72` (build 22); subsequent releases use tags such as `v2.73`, `v2.74`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -542,11 +552,12 @@ Run all JVM tests:
 .\gradlew.bat testDebugUnitTest
 ```
 
-The suite has 39 tests:
+The suite has 40 tests:
 
-- 35 pure JVM tests for logo URL resolution (including local-capture paths),
+- 36 pure JVM tests for logo URL resolution (including local-capture paths),
   field validation, country
-  code mapping, playback fallback planning, filter/sort SQL generation,
+  code mapping, playback fallback planning and silent-retry classification/
+  backoff, filter/sort SQL generation,
   the TV/Radio split predicates, and the real waveform/FFT-to-bar conversions.
 - `ChannelRepositoryTest` (Robolectric, Android 15 SQLite): validates the real
   44,614-row seed, paging in 100-row pages and locating a channel's index/page
@@ -590,15 +601,18 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.71.apk` | `a549269258ad3824d510c6efef1e6ce807dfda6574862977daf5402fd0ab0340` |
+| `dist/PowerTV-kotlin-2.72.apk` | `b6da0a8b24ad8296a228d333f674ea0d81d0b81305f1c212909a37b2790e4619` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The final **2.71** release was then
-installed on the same tablet and verified to launch; its on-device `base.apk`
-SHA-256 matched the shipped artifact. Verified on the device:
+Android 13, 2560×1600) during development. The last on-device release was
+**2.71**, installed on the same tablet and verified to launch; its on-device
+`base.apk` SHA-256 matched the shipped artifact. **2.72** was built and tested
+on the host (40 tests, lint 0 errors); its on-device install and CH7on retry
+check are pending because the tablet's wireless-debugging ADB endpoint was
+unreachable on 2026-12-28. Verified on the device:
 
 - first-launch database copy and the 44,614-channel guide, with real server
   logos and placeholders for channels without logos;
@@ -685,6 +699,12 @@ SHA-256 matched the shipped artifact. Verified on the device:
   its original channels. The 892×412 dp phone check still shows five fully
   visible first-row cards with the pager reading Page 1 of 447 • 100 channels
   per page (2.71);
+- host checks for **2.72** (on-device check pending): CH7on's master URL
+  (`https://live-us1.thaimomo.com/live-as/ch7hd-3/playlist.m3u8`) returned a
+  different rotating `chunklist_w….m3u8` name on repeated requests, which is
+  what a fresh `prepare()` after an error re-reads. The retry-policy unit test
+  passes as part of all **40 tests**; the tablet ADB endpoint was unavailable
+  so the silent-reconnect behavior was not yet observed on the tablet;
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was
@@ -764,7 +784,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.71.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.72.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native

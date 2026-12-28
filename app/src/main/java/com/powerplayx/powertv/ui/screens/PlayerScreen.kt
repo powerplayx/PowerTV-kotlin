@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import android.view.KeyEvent as AndroidKeyEvent
 import android.view.PixelCopy
 import android.view.SurfaceView
@@ -134,6 +135,7 @@ import com.powerplayx.powertv.data.Channel
 import com.powerplayx.powertv.playback.PlaybackAttempt
 import com.powerplayx.powertv.playback.PlaybackPlan
 import com.powerplayx.powertv.playback.PlaybackResolver
+import com.powerplayx.powertv.playback.PlaybackRetryPolicy
 import com.powerplayx.powertv.recording.ScreenRecordingController
 import com.powerplayx.powertv.ui.MainViewModel
 import com.powerplayx.powertv.ui.PlayerUi
@@ -165,10 +167,11 @@ private enum class PlayerMode {
     NONE,
 }
 
-private const val STREAM_ENDED_CODE = -1000
+private const val STREAM_ENDED_CODE = PlaybackRetryPolicy.STREAM_ENDED_CODE
 private const val PLAYER_PREFS = "power_tv_player"
 private const val KEY_PLAYER_MUTED = "muted"
 private const val KEY_VISUALIZER_MODE = "visualizer_mode"
+private const val PLAYBACK_LOG_TAG = "PowerTVPlayback"
 
 @Composable
 fun PlayerScreen(
@@ -212,6 +215,7 @@ private fun PlayerContent(
     }
     var attemptIndex by remember { mutableIntStateOf(0) }
     var retryTick by remember { mutableIntStateOf(0) }
+    var silentRetryRound by remember { mutableIntStateOf(0) }
     var ytReload by remember { mutableIntStateOf(0) }
     var isPlaying by remember { mutableStateOf(false) }
     var isMuted by remember {
@@ -309,6 +313,7 @@ private fun PlayerContent(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                Log.w(PLAYBACK_LOG_TAG, "player error code=${error.errorCode}")
                 isBuffering = false
                 isPlaying = false
                 lastErrorCode = error.errorCode
@@ -346,8 +351,39 @@ private fun PlayerContent(
                 isBuffering = false
                 isPlaying = false
             } else {
-                errorMessage = playbackErrorMessage(lastErrorCode)
+                val liveEnded = lastErrorCode == STREAM_ENDED_CODE &&
+                    exoPlayer?.isCurrentMediaItemLive == true
+                val transient = liveEnded ||
+                    (lastErrorCode != STREAM_ENDED_CODE &&
+                        PlaybackRetryPolicy.isTransientError(lastErrorCode))
+                if (transient && silentRetryRound < PlaybackRetryPolicy.reconnectDelaysMs.size) {
+                    // Stay on the player screen: reconnect silently with
+                    // increasing delays before treating the failure as real.
+                    val waitMs = PlaybackRetryPolicy.reconnectDelaysMs[silentRetryRound]
+                    silentRetryRound += 1
+                    Log.i(
+                        PLAYBACK_LOG_TAG,
+                        "silent reconnect round=$silentRetryRound waitMs=$waitMs attempt=${plan.attempts.getOrNull(attemptIndex)?.url}",
+                    )
+                    isBuffering = true
+                    isPlaying = false
+                    delay(waitMs)
+                    attemptIndex = 0
+                    retryTick += 1
+                } else {
+                    Log.w(PLAYBACK_LOG_TAG, "showing error panel code=$lastErrorCode")
+                    errorMessage = playbackErrorMessage(lastErrorCode)
+                }
             }
+        }
+    }
+
+    // A stream that has been playing normally for a few seconds gets a fresh
+    // silent-reconnect budget for a later outage.
+    LaunchedEffect(isPlaying, exoPlayer) {
+        if (isPlaying) {
+            delay(3_000)
+            if (isPlaying) silentRetryRound = 0
         }
     }
 
@@ -464,6 +500,7 @@ private fun PlayerContent(
         if (mode == PlayerMode.YOUTUBE) {
             ytReload += 1
         } else {
+            silentRetryRound = 0
             attemptIndex = 0
             isBuffering = true
             retryTick += 1

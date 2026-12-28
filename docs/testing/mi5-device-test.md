@@ -8,8 +8,9 @@ Date: 2026-12-26
 | Android | 13 / API 33 |
 | Display | 2560×1600, density 360, landscape during the session |
 | Connection | Wireless debugging (`adb-c5e9a38d-8tHF21`, 192.168.1.114:37579) |
-| Final release APK | `dist/PowerTV-kotlin-2.71.apk` (versionName 2.71, versionCode 271) |
-| On-device APK SHA-256 | `a549269258ad3824d510c6efef1e6ce807dfda6574862977daf5402fd0ab0340` |
+| Final release APK | `dist/PowerTV-kotlin-2.72.apk` (versionName 2.72, versionCode 272) |
+| On-device APK SHA-256 | `a549269258ad3824d510c6efef1e6ce807dfda6574862977daf5402fd0ab0340` (last installed build: 2.71) |
+| 2.72 APK SHA-256 | `b6da0a8b24ad8296a228d333f674ea0d81d0b81305f1c212909a37b2790e4619` (built on host; tablet install pending) |
 
 The same SHA-256 was read back from the installed
 `/data/app/.../com.powerplayx.powertv-.../base.apk` after installation.
@@ -37,9 +38,12 @@ using a captured TV screen as the channel image, and **2.68** adds a Record
 button that writes channels to MP4 in `DCIM/PowerTV` with a blinking red dot
 and stops on BACK; **2.69** asks **Exit PowerTV?** before closing the app,
 and **2.70** adds the **All letters** first-character filter; **2.71** replaces
-infinite auto-loading with real 100-row pages and Previous/Next page controls.
-The final 2.71 release is installed on the tablet (hash above) and was launched
-after updating from 2.70.
+infinite auto-loading with real 100-row pages and Previous/Next page controls;
+**2.72** adds silent auto-reconnect for transient direct-stream failures.
+The final 2.71 release is installed on the tablet (hash above). The 2.72 APK
+was built and unit/lint tested on the host, but the tablet's wireless debugging
+endpoint stopped accepting connections before the 2.72 install, so an on-device
+CH7on retest is pending.
 
 ## Results
 
@@ -79,6 +83,7 @@ after updating from 2.70.
 | Startup location: no favourites | Passed. With approximate location granted, no favourites and the tablet located in Thailand, the app opened with the 🇹🇭 **Thailand** country filter and **191 channels**. | [Thailand filter](mi5/location-country-th.png) |
 | Startup location: favourites exist | Passed. Added one favourite, force-stopped and relaunched: location was **not** used, the guide opened with **All countries**, **All (44614)** and **Favorites (1)**. Removing the favourite and restarting applied **Thailand (191)** again. | — |
 | Safety cleanup | The final 2.71 APK was removed from Download and temporary package-verifier settings were restored to unset. App data was preserved (not cleared); PowerTV was left on the **United States / Page 1 of 84** guide after the pagination test. Location and audio permissions remain granted on the test tablet. | [USA page 1](mi5/usa-pagination-2.71.png) |
+| Silent reconnection — 2.72 | Host checks passed, device retest pending. The retry-policy case in `PlaybackResolverTest` asserts transient Media3 network/timeout/HTTP/IO/live-window/parse errors use six increasing silent delays totaling **60 s**, while unsupported-format errors do not. The CH7on master playlist (`live-us1.thaimomo.com/live-as/ch7hd-3/playlist.m3u8`) was inspected from the host on 2026-12-28: repeated requests returned different rotating `chunklist_w….m3u8` names while the stream stayed HTTP 200, matching the need to recreate/re-prepare the playlist on error. The Xiaomi tablet was pingable at 192.168.1.114 but mDNS/ADB and all TCP ports were unavailable, so the APK could not be installed or the CH7on retry observed on-device in this session. | — |
 
 ## Touch-mode note
 
@@ -253,3 +258,16 @@ check for couch-remote focus inside the full-screen player overlay.
     the channel) to load the page containing the played channel, then
     HomeScreen scrolls/focuses it. Smoke and phone-landscape tests assert the
     pager and 100-channel pages; three device screenshots captured.
+26. In 2.72 `PlayerScreen` now handles ExoPlayer errors with a bounded silent
+    reconnection loop. Existing direct-stream URL fallback runs first (still
+    silent); once all URLs and the optional YouTube fallback are exhausted,
+    transient errors (`PlaybackRetryPolicy`, Media3 network/HTTP/IO/live-window/
+    manifest-parse/unknown/remote/timeout codes, plus live-ended streams) wait
+    **1, 2, 4, 8, 15, 30 s** and recreate/re-prepare the player on the same
+    stream without setting `errorMessage`. Only after all six retries are
+    exhausted is the error panel populated. A successfully playing stream
+    resets the retry budget after 3 s; Retry and channel changes reset it too.
+    Permanent decoder/format and non-live ended errors still surface at once.
+    the retry-policy case in `PlaybackResolverTest` adds the 40th test (pure
+    JVM); diagnostics use
+    the `PowerTVPlayback` logcat tag.

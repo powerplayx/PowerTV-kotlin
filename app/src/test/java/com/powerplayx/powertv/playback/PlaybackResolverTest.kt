@@ -1,5 +1,6 @@
 package com.powerplayx.powertv.playback
 
+import androidx.media3.common.PlaybackException
 import com.powerplayx.powertv.data.Channel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -134,5 +135,23 @@ class PlaybackResolverTest {
         assertNull(PlaybackResolver.youtubeEmbed("https://youtu.be/too-short"))
         assertNull(PlaybackResolver.youtubeEmbed("javascript:alert(1)"))
         assertNull(PlaybackResolver.youtubeEmbed(""))
+    }
+
+    @Test
+    fun retryPolicyRetriesTransientNetworkErrorsWithBoundedBackoff() {
+        assertEquals(6, PlaybackRetryPolicy.reconnectDelaysMs.size)
+        assertEquals(60_000L, PlaybackRetryPolicy.reconnectDelaysMs.sum())
+        assertTrue(
+            PlaybackRetryPolicy.reconnectDelaysMs.toList()
+                .zipWithNext()
+                .all { (a, b) -> b > a },
+        )
+        assertTrue(PlaybackRetryPolicy.isTransientError(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT))
+        assertTrue(PlaybackRetryPolicy.isTransientError(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS))
+        assertTrue(PlaybackRetryPolicy.isTransientError(PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE))
+        assertTrue(PlaybackRetryPolicy.isTransientError(PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED))
+        assertTrue(PlaybackRetryPolicy.isTransientError(PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW))
+        assertFalse(PlaybackRetryPolicy.isTransientError(PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED))
+        assertFalse(PlaybackRetryPolicy.isTransientError(null))
     }
 }
