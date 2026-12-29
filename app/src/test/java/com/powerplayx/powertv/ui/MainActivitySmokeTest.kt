@@ -2,6 +2,11 @@ package com.powerplayx.powertv.ui
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -13,6 +18,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.powerplayx.powertv.MainActivity
 import com.powerplayx.powertv.data.Channel
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -216,6 +222,51 @@ class MainActivitySmokeTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Back to channel selection").assertIsDisplayed()
+
+        // The side arrow and toolbar share the auto-hide timer. Advancing past
+        // the YouTube delay must hide both; key/screen activity must restore them.
+        composeRule.mainClock.advanceTimeBy(7_000)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Back to channel selection").assertDoesNotExist()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val webView = findWebView(activity.window.decorView)
+            assertNotNull("YouTube WebView should be attached", webView)
+            val now = android.os.SystemClock.uptimeMillis()
+            val hover = MotionEvent.obtain(now, now, MotionEvent.ACTION_HOVER_MOVE, 640f, 360f, 0)
+            hover.source = InputDevice.SOURCE_MOUSE
+            webView!!.dispatchGenericMotionEvent(hover)
+            hover.recycle()
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithContentDescription("Back to channel selection")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription("Back to channel selection").assertIsDisplayed()
+
+        // Hide again and dispatch the actual hover-move path a physical mouse
+        // uses. Merely moving the pointer, without a click, must restore both.
+        composeRule.mainClock.advanceTimeBy(7_000)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Back to channel selection").assertDoesNotExist()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val webView = findWebView(activity.window.decorView)
+            assertNotNull("YouTube WebView should be attached", webView)
+            val now = android.os.SystemClock.uptimeMillis()
+            val hover = MotionEvent.obtain(now, now, MotionEvent.ACTION_HOVER_MOVE, 640f, 360f, 0)
+            hover.source = InputDevice.SOURCE_MOUSE
+            val dispatchHover = ViewGroup::class.java.getDeclaredMethod(
+                "dispatchHoverEvent",
+                MotionEvent::class.java,
+            )
+            dispatchHover.isAccessible = true
+            dispatchHover.invoke(webView, hover)
+            hover.recycle()
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithContentDescription("Back to channel selection")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription("Back to channel selection").assertIsDisplayed()
         saveScreenshot("04-player-side-back")
         composeRule.onNodeWithContentDescription("Back to channel selection").performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {
@@ -254,5 +305,15 @@ class MainActivitySmokeTest {
                 }
             }
         }
+    }
+
+    private fun findWebView(view: View): WebView? {
+        if (view is WebView) return view
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                findWebView(view.getChildAt(index))?.let { return it }
+            }
+        }
+        return null
     }
 }

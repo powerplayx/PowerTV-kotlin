@@ -53,15 +53,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.84` (versionCode `284`); versionName = `2.5 + build / 100` |
+| Version | `2.85` (versionCode `285`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.84> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.85> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.84.apk](dist/PowerTV-kotlin-2.84.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.85.apk](dist/PowerTV-kotlin-2.85.apk) (18.6 MB) |
 
 ### Features
 
@@ -154,13 +154,22 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   fixes a seed channel edited to YouTube that could spin indefinitely on its
   old HLS fallback. Changing the editable URL also clears the old hidden
   `stream_urls` / `youtube_urls` fallbacks; name- or logo-only edits keep them.
-- **Left-middle back icon in the player (2.84):** a round back-arrow button now
-  sits at the middle of the left edge of the player, inset from the start-side
-  safe area. It runs the same channel-selection action as **Back to guide** and
-  **Select channel**, remains visible after the header/footer controls
-  auto-hide, and overlays the YouTube WebView. Its accessibility label is
-  **Back to channel selection**. It is hidden while the player error panel is
-  shown; the existing top-left arrow and bottom controls are unchanged.
+- **Left-middle back icon in the player (2.84; auto-hide refined in 2.85):** a
+  round back-arrow button sits at the middle of the left edge of the player,
+  inset from the start-side safe area. It runs the same channel-selection
+  action as **Back to guide** and **Select channel**, overlays the YouTube
+  WebView and has the accessibility label **Back to channel selection**. It is
+  hidden while the player error panel is shown; the existing top-left arrow and
+  bottom controls are unchanged. Since 2.85 it shares the toolbar's
+  auto-hide visibility instead of staying visible on its own.
+- **Auto-hide with mouse, touch and key wake-up (2.85):** the toolbar, footer
+  and left-middle arrow share one auto-hide timer (5.5 s direct, 6.5 s
+  YouTube). Moving or hovering a mouse, touching or dragging the video or the
+  YouTube WebView, mouse-wheel / generic motion, or a non-BACK hardware key
+  brings the full control set back and restarts the timer. Activity resets are
+  throttled to 250 ms. Direct-player taps still toggle the toolbar when no
+  other control was used; WebView input observers never consume events, so
+  YouTube's own on-screen controls keep working.
 - On-device channel management: **Add channel** from the header, and **⋮ →
   Edit channel / Delete channel / Add or remove favourite** on each card.
   Includes validation, category/country pickers, a discard-changes guard and a
@@ -237,14 +246,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.84.apk](dist/PowerTV-kotlin-2.84.apk) to an
+Copy [dist/PowerTV-kotlin-2.85.apk](dist/PowerTV-kotlin-2.85.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.84.apk
+adb install -r dist/PowerTV-kotlin-2.85.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.84](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.84)
+GitHub release: [PowerTV Kotlin 2.85](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.85)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -289,16 +298,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `34`). Override it
+`build-number.txt` holds the current build number (currently `35`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=34 assembleRelease
+.\gradlew.bat -PbuildNumber=35 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.84` (build 34); subsequent releases use tags such as `v2.85`, `v2.86`, etc.
+is `v2.85` (build 35); subsequent releases use tags such as `v2.86`, `v2.87`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -648,8 +657,10 @@ The suite has 47 tests:
   controls and counts, taps **Next page** and verifies exactly 100 different
   channels load for page 2 (then Previous restores page 1), opens the editor, returns, opens the
   player error state for a stream-less test channel, returns to the guide,
-  opens a YouTube player and verifies the left-middle **Back to channel
-  selection** button returns to the guide,
+  opens a YouTube player, advances the clock past the auto-hide delay and
+  verifies the left-middle **Back to channel selection** arrow disappears; a
+  mouse-source motion event and an `ACTION_HOVER_MOVE` dispatched through the
+  WebView each restore it; clicking the arrow returns to the guide,
   presses BACK and verifies the **Exit PowerTV?** dialog (Cancel keeps the
   guide open), and writes the screenshots under `build/outputs/screenshots/`.
 - `MainActivityPhoneLandscapeTest` (Robolectric + Compose + native graphics):
@@ -682,7 +693,7 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.84.apk` | `d998a235119c581415659bd151dac3bd40057480246c7d7fb4ecf43f2f46b370` |
+| `dist/PowerTV-kotlin-2.85.apk` | `cc8ff3807409bcca691b1cb92803ef0eeae066002f14e30ad847a4697076ec34` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — HONOR Magic 7 Pro (2.80–2.82)
@@ -743,13 +754,33 @@ and existing app data was preserved.
   [playlist frame](docs/testing/honor-magic7-pro/youtube-playlist-visible-2.80.png)
   and [DevTools measurements](docs/testing/honor-magic7-pro/youtube-video-dom-2.80.txt).
 
-### Real-device check — HONOR X7 (2.83–2.84)
+### Real-device check — HONOR X7 (2.83–2.85)
 
-PowerTV **2.83** and then **2.84** were installed on an HONOR X7 (`JMS-L09`,
-Android 15, 800×1340, 240 dpi) over USB ADB, with app data preserved from the
-prior 2.74 baseline. The final 2.84 installed `base.apk` SHA-256 matched
-`d998a235119c581415659bd151dac3bd40057480246c7d7fb4ecf43f2f46b370`.
+PowerTV **2.83**, **2.84** and then **2.85** were installed on an HONOR X7
+(`JMS-L09`, Android 15, 800×1340, 240 dpi) over USB ADB, with app data
+preserved from the prior 2.74 baseline. The final 2.85 installed `base.apk`
+SHA-256 matched
+`cc8ff3807409bcca691b1cb92803ef0eeae066002f14e30ad847a4697076ec34`.
 
+- **Shared auto-hide and wake-up — passed (2.85):** in landscape with the
+  YouTube filter selected (**27 channels**), a YouTube `Banyan Food Market`
+  player and a direct `3HD` player were each left idle for 8 seconds. The
+  **Back to guide** and **Back to channel selection** nodes both disappeared
+  along with the toolbar (0 back nodes). A mouse-wheel event (`adb shell input
+  mouse scroll 1000 400 --axis SCROLL,-1`) brought the toolbar, footer,
+  top-left back arrow and left-middle arrow back. A touch at (1000, 400) also
+  restored the complete set after re-hiding. In the direct player a tap while
+  visible hid the controls and a tap while hidden restored them. The left-middle
+  arrow still returned to the guide. The X7 test temporarily switched the
+  YouTube filter off for the direct-player check and restored it to **selected
+  · 27 channels** afterwards; no channel or search data was changed. Android's
+  `input` shell rejects `HOVER_MOVE` as unknown, so the pure mouse-hover path
+  was verified in Robolectric with an `ACTION_HOVER_MOVE` sent through the
+  WebView. See [2.85 hidden controls](docs/testing/honor-x7/player-controls-hidden-youtube-2.85.png),
+  [mouse wake](docs/testing/honor-x7/player-mouse-wake-youtube-2.85.png),
+  [touch wake](docs/testing/honor-x7/player-touch-wake-youtube-2.85.png),
+  [direct hidden](docs/testing/honor-x7/player-controls-hidden-direct-2.85.png)
+  and [direct toolbar](docs/testing/honor-x7/player-controls-visible-direct-2.85.png).
 - **Left-middle back icon — passed (2.84):** with the X7 in landscape and its
   YouTube filter showing **27 channels**, playback controls were allowed to
   auto-hide in both a direct Amarin channel and full-screen YouTube `Banyan
@@ -761,6 +792,8 @@ prior 2.74 baseline. The final 2.84 installed `base.apk` SHA-256 matched
   [YouTube player, controls hidden](docs/testing/honor-x7/player-side-back-youtube-2.84.png),
   [direct player, controls hidden](docs/testing/honor-x7/player-side-back-direct-2.84.png)
   and the [Robolectric player](docs/testing/mi5/player-side-back-phone-2.84.png).
+  The always-visible arrow behavior from 2.84 was changed in 2.85 to share the
+  toolbar's auto-hide and activity wake-up.
 - **YouTube icon filter — passed:** the saved location view showed **190
   channels** before filtering. The YouTube badge appeared after Favorite;
   selecting it turned it red and showed **YouTube channels · 28 channels**
@@ -796,10 +829,10 @@ The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
 Android 13, 2560×1600) during development. The last on-device release on the
 Mi Pad was **2.73**, installed after updating from 2.72 and verified to
 launch; its on-device `base.apk` SHA-256 matched the shipped artifact.
-**2.74**, **2.75**, **2.80**, **2.81**, **2.82**, **2.83** and **2.84** were
+**2.74**, **2.75**, **2.80**, **2.81**, **2.82**, **2.83**, **2.84** and **2.85** were
 built and tested on the host; the Mi Pad dropped its ADB connection before they
 could be installed, so on-device verification of those builds on the Mi Pad is
-pending. 2.80–2.82 were verified on a HONOR Magic 7 Pro, and 2.82–2.84 on a
+pending. 2.80–2.82 were verified on a HONOR Magic 7 Pro, and 2.82–2.85 on a
 HONOR X7. Verified on the device:
 
 - first-launch database copy and the 44,614-channel guide, with real server
@@ -1016,7 +1049,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.84.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.85.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native

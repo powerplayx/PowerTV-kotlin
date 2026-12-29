@@ -110,6 +110,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -245,8 +247,19 @@ private fun PlayerContent(
     var errorEvent by remember { mutableIntStateOf(0) }
     var lastErrorCode by remember { mutableStateOf<Int?>(null) }
     var controlsVisible by remember { mutableStateOf(true) }
+    var controlsActivityTick by remember { mutableIntStateOf(0) }
+    var lastControlsWakeAt by remember { mutableLongStateOf(0L) }
+    val directTapStartedWithControls = remember { booleanArrayOf(false) }
     var focusedControl by remember { mutableStateOf<String?>(null) }
     var rootFocused by remember { mutableStateOf(false) }
+    fun wakeControls() {
+        val now = SystemClock.elapsedRealtime()
+        if (!controlsVisible || now - lastControlsWakeAt >= 250L) {
+            lastControlsWakeAt = now
+            controlsVisible = true
+            controlsActivityTick += 1
+        }
+    }
     var visualizerMode by remember {
         mutableStateOf(
             playerPrefs.getString(KEY_VISUALIZER_MODE, null)
@@ -687,7 +700,24 @@ private fun PlayerContent(
         }
     }
 
-    LaunchedEffect(controlsVisible, focusedControl, isPlaying, isBuffering, mode, errorMessage) {
+    val inputAwareKeyHandler: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { event ->
+        if (event.type == KeyEventType.KeyDown &&
+            event.nativeKeyEvent.keyCode != AndroidKeyEvent.KEYCODE_BACK
+        ) {
+            wakeControls()
+        }
+        rootKeyHandler(event)
+    }
+
+    LaunchedEffect(
+        controlsVisible,
+        focusedControl,
+        isPlaying,
+        isBuffering,
+        mode,
+        errorMessage,
+        controlsActivityTick,
+    ) {
         if (!controlsVisible || errorMessage != null) return@LaunchedEffect
         if (mode == PlayerMode.DIRECT && (focusedControl != null || !isPlaying)) return@LaunchedEffect
         if (mode == PlayerMode.YOUTUBE && focusedControl != null) return@LaunchedEffect
@@ -699,7 +729,7 @@ private fun PlayerContent(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .onPreviewKeyEvent(rootKeyHandler),
+            .onPreviewKeyEvent(inputAwareKeyHandler),
     ) {
         when (mode) {
             PlayerMode.DIRECT -> {
@@ -757,6 +787,7 @@ private fun PlayerContent(
                                         errorMessage = message
                                         focusedControl = null
                                     },
+                                    onUserActivity = { wakeControls() },
                                 )
                             },
                             update = { web ->
@@ -820,10 +851,26 @@ private fun PlayerContent(
                                         .apply()
                                 }
                                 controlsVisible = true
-                            } else if (controlsVisible) {
+                            } else if (directTapStartedWithControls[0]) {
                                 hideControls()
                             } else {
-                                controlsVisible = true
+                                wakeControls()
+                            }
+                        }
+                    }
+                    .pointerInput(mode) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                if (event.type == PointerEventType.Press) {
+                                    directTapStartedWithControls[0] = controlsVisible
+                                    wakeControls()
+                                } else if (event.type == PointerEventType.Move ||
+                                    event.type == PointerEventType.Enter ||
+                                    event.type == PointerEventType.Scroll
+                                ) {
+                                    wakeControls()
+                                }
                             }
                         }
                     },
@@ -875,10 +922,9 @@ private fun PlayerContent(
             )
         }
 
-        // The video controls auto-hide, and a YouTube embed owns most of the
-        // screen. Keep one obvious exit at the middle of the left edge so a
-        // single tap always returns to channel selection while playing.
-        if (errorMessage == null) {
+        // Keep an obvious exit at the middle of the left edge. It shares the
+        // toolbar's visibility: both auto-hide and both return on activity.
+        if (controlsVisible && errorMessage == null) {
             TvIconButton(
                 icon = Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = "Back to channel selection",
@@ -1513,11 +1559,12 @@ private fun PlaybackAttempt.toMediaItem(): MediaItem {
     return builder.build()
 }
 
-@SuppressLint("SetJavaScriptEnabled")
+@SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 private fun createYouTubeWebView(
     context: Context,
     embedUrl: String,
     onError: (String) -> Unit,
+    onUserActivity: () -> Unit,
 ): WebView {
     return WebView(context).apply {
         setBackgroundColor(AndroidColor.BLACK)
@@ -1532,6 +1579,21 @@ private fun createYouTubeWebView(
         settings.allowFileAccess = false
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         settings.userAgentString = settings.userAgentString + " PowerTV/3.0"
+        // Observe mouse, touch and other pointer activity without consuming it,
+        // so the WebView keeps its normal YouTube controls while the PowerTV
+        // overlay can come back after auto-hiding.
+        setOnTouchListener { _, _ ->
+            onUserActivity()
+            false
+        }
+        setOnHoverListener { _, _ ->
+            onUserActivity()
+            false
+        }
+        setOnGenericMotionListener { _, _ ->
+            onUserActivity()
+            false
+        }
         webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 val protectedMedia = request.resources.filter {

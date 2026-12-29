@@ -1,4 +1,4 @@
-# HONOR X7 device test — PowerTV 2.83 / 2.84
+# HONOR X7 device test — PowerTV 2.83 / 2.84 / 2.85
 
 Date: **2026-12-29** (Asia/Bangkok)
 
@@ -6,16 +6,37 @@ Date: **2026-12-29** (Asia/Bangkok)
 |---|---|
 | Device | HONOR X7 (`JMS-L09`, manufacturer `HONOR`) |
 | Android | 15 / API 35 |
-| Display | 800×1340, 240 dpi; portrait for the 2.83 tests, landscape for the 2.84 test |
+| Display | 800×1340, 240 dpi; portrait for the 2.83 tests, landscape for 2.84–2.85 |
 | Connection | USB ADB (`AXVQJK6616C01594`) |
-| Final tested APK | `dist/PowerTV-kotlin-2.84.apk` (versionName 2.84, versionCode 284) |
-| On-device APK SHA-256 | `d998a235119c581415659bd151dac3bd40057480246c7d7fb4ecf43f2f46b370` |
+| Final tested APK | `dist/PowerTV-kotlin-2.85.apk` (versionName 2.85, versionCode 285) |
+| On-device APK SHA-256 | `cc8ff3807409bcca691b1cb92803ef0eeae066002f14e30ad847a4697076ec34` |
 | Baseline before testing | PowerTV 2.74 (versionCode 274), installed `base.apk` SHA-256 `b23d8271e563cc7648936d201c5a48d77d129592cb46445062813e8db054e773` |
 
-`adb install -r` installed **2.82** over 2.74, **2.83** over 2.82, and **2.84**
-over 2.83. All returned **Success**, and the installed `base.apk` SHA-256
-matched the packaged release each time (2.82 `0839abe4…`, 2.83 `e72617fe…`,
-2.84 `d998a235…`). App data was preserved; no package data was cleared.
+`adb install -r` installed **2.82** over 2.74, **2.83** over 2.82, **2.84**
+over 2.83, and **2.85** over 2.84. All returned **Success**, and the installed
+`base.apk` SHA-256 matched the packaged release each time (2.82 `0839abe4…`,
+2.83 `e72617fe…`, 2.84 `d998a235…`, 2.85 `cc8ff380…`). App data was preserved;
+no package data was cleared.
+
+## 2.85 shared auto-hide and activity wake-up result
+
+| Area | Result | Evidence |
+|---|---|---|
+| Toolbar and arrow auto-hide together | **Passed.** In landscape with the YouTube filter selected (**27 channels**), `Banyan Food Market` played in the WebView. After 8 seconds with no input, the toolbar, footer and both the top-left and left-middle arrows were gone: the UI hierarchy contained **0** `Back to guide` / `Back to channel selection` nodes. The same idle test on direct `3HD` playback also produced **0** back nodes, and its screenshot shows the video with no toolbar or arrow. | [YouTube controls hidden](honor-x7/player-controls-hidden-youtube-2.85.png), [direct controls hidden](honor-x7/player-controls-hidden-direct-2.85.png) |
+| Mouse and touch wake-up | **Passed.** A mouse-wheel event (`adb shell input mouse scroll 1000 400 --axis SCROLL,-1`) brought the full toolbar, footer, top-left arrow and left-middle arrow back in both YouTube and direct players. Re-hiding and touching the YouTube video at (1000, 400) also restored the complete set. In the direct player, a tap while controls were visible hid them and a later tap on the hidden video showed them again; the side arrow still returned to the guide. | [YouTube after mouse activity](honor-x7/player-mouse-wake-youtube-2.85.png), [YouTube after touch](honor-x7/player-touch-wake-youtube-2.85.png), [direct toolbar](honor-x7/player-controls-visible-direct-2.85.png) |
+| Pure hover-move path | **Passed in Robolectric; the device shell cannot inject it.** The X7's Android 15 `input` command rejects `HOVER_MOVE` with `Unknown action: HOVER_MOVE`, and the device exposes only a touchscreen (no physical mouse event node). On the host the smoke test dispatches both a mouse-source generic motion and an actual `ACTION_HOVER_MOVE` through the attached WebView; each restores the overlay without a click. | `MainActivitySmokeTest`; [Robolectric player](mi5/player-controls-wake-phone-2.85.png) |
+| Cleanup and state | **Passed.** The test temporarily switched the YouTube filter off to play direct `3HD`, then restored it to **selected · 27 channels**, with the guide left open there. No channel, search or favourite data was changed. PowerTV 2.85 remains installed. | On-device UI hierarchy dumps |
+
+Implementation: the toolbar/footer overlay and the left-middle arrow now use the
+same `controlsVisible` state. `wakeControls()` shows both, increments a
+throttled (250 ms) activity tick and resets the existing auto-hide delay
+(5.5 seconds direct, 6.5 seconds YouTube). In direct mode a pointer observer
+handles press/move/enter/scroll and preserves tap-to-hide via the controls
+state at press time. The YouTube WebView observes touch, hover and generic
+motion with listeners that return `false`, so YouTube's own controls still
+receive the events. Non-BACK hardware keys also wake the controls. The existing
+top-left Back button, bottom toolbar and left-middle arrow still call the same
+`closePlayer()` action.
 
 ## 2.84 left-middle back icon result
 
@@ -29,10 +50,11 @@ The 2.84 button is a 44 dp compact / 50 dp roomy circular `TvIconButton`
 aligned to `CenterStart`, inset from the start-side safe drawing area. It is
 placed above the player's auto-hiding controls and calls the same
 `viewModel.closePlayer()` action as **Back to guide** and **Select channel**.
-It is shown whenever the player has no error panel, including during YouTube
-playback where the WebView owns most of the screen. PowerTV 2.84 remains
-installed; the X7 is left on the guide with the user's existing YouTube filter
-still selected.
+It was shown whenever the player had no error panel, including during YouTube
+playback where the WebView owns most of the screen. At the end of the 2.84 test
+PowerTV 2.84 remained installed and the X7 was left on the guide with the
+user's existing YouTube filter still selected. That always-visible behavior was
+superseded in 2.85 by the shared auto-hide described above.
 
 ## 2.83 YouTube filter and primary-URL result
 
