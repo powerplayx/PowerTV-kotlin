@@ -722,10 +722,10 @@ Shipped artifact hashes:
 |---|---|
 | `dist/PowerTV-kotlin-2.89.apk` | `2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1` |
 
-The final 2.89 APK above was installed and verified on a TCL Android TV. The
-HONOR Magic 7 Pro and X7 entries below record the earlier 2.89 build
-(`a187dd6b…`) with the same unified toolbar, favorite and mute behavior, before
-the Android TV remote-toolbar addendum. Both HONOR devices were offline before
+The final 2.89 APK above was installed and verified on a TCL Android TV and
+later on the HONOR X7. The HONOR Magic 7 Pro entry below records the earlier
+2.89 build (`a187dd6b…`) with the same unified toolbar, favorite and mute
+behavior, before the Android TV remote-toolbar addendum; it was offline before
 the final APK could be reinstalled.
 
 ### Real-device check — HONOR Magic 7 Pro (2.80–2.82, 2.85–2.89)
@@ -859,10 +859,28 @@ and existing app data was preserved.
 PowerTV **2.83**, **2.84**, **2.85**, **2.86**, **2.87**, **2.88** and then
 **2.89** were installed on an HONOR X7 (`JMS-L09`, Android 15, 800×1340, 240
 dpi) over USB ADB, with app data preserved from the prior 2.74 baseline. The
-2.89 installed `base.apk` SHA-256 matched
-`a187dd6b868c456c6b27a17c200e67e471b95890cea453ef195c854f9854ebea`.
+earlier 2.89 installed `base.apk` SHA-256 matched
+`a187dd6b868c456c6b27a17c200e67e471b95890cea453ef195c854f9854ebea`. The
+final 2.89 APK was later installed over it via wireless ADB with app data
+preserved; its installed `base.apk` SHA-256 matched
+`2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1`.
 
-- **Unified YouTube toolbar and Select channel — passed (2.89):** 2.89 installed
+- **Final 2.89 remote toolbar and YouTube check — passed:** the final APK was
+  installed over the earlier 2.89 build with data preserved. Direct **PPTV 36**
+  and YouTube **ABC 13 Houston** both showed the same five bottom icons with
+  **0** old back-arrow nodes. MENU/INFO opened the app's selection ring on
+  Select channel; D-pad Right and OK removed and then restored ABC 13's
+  favorite, Right and OK showed **Unmute audio** and restored **Mute audio**,
+  and Select channel returned to the guide with search `abc`, the YouTube
+  filter and all **8 channels** preserved. The guide was restored to
+  **Favorites + TV**, **25 channels**, blank search, with favorite and mute
+  restored. The phone test used ADB-dispatched remote keys to exercise the
+  final TV path; mute audio level was not remeasured on the X7. No recordings
+  or channel edits were made. See the
+  [remote ring on Select channel](docs/testing/honor-x7/unified-toolbar-remote-select-2.89.png)
+  and [remote ring on Mute](docs/testing/honor-x7/unified-toolbar-remote-mute-2.89.png).
+- **Unified YouTube toolbar and Select channel — passed (earlier 2.89 build):**
+  the earlier 2.89 build was installed
   over 2.88 with data preserved. While a YouTube piano channel played, the
   player showed Select channel, Mute, Capture and Record in the same toolbar as
   direct playback, plus both favorite stars; there were **0** old back-arrow
@@ -989,9 +1007,9 @@ launch; its on-device `base.apk` SHA-256 matched the shipped artifact.
 built and tested on the host; the Mi Pad dropped its ADB connection before they
 could be installed, so on-device verification of those builds on the Mi Pad is
 pending. 2.80–2.82 and 2.85–2.89 were verified on a HONOR Magic 7 Pro,
-2.82–2.89 on a HONOR X7, and the final 2.89 APK on a TCL Android TV. The HONOR
-2.89 checks used the earlier `a187dd6b…` build, before the final APK's Android
-TV remote-mode addition. Verified on the device:
+2.82–2.89 on a HONOR X7, and the final 2.89 APK on a TCL Android TV and the
+HONOR X7. The HONOR Magic 7 Pro 2.89 check used the earlier `a187dd6b…` build,
+before the final APK's Android TV remote-mode addition. Verified on the device:
 
 - first-launch database copy and the 44,614-channel guide, with real server
   logos and placeholders for channels without logos;

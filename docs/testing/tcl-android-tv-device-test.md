@@ -77,9 +77,9 @@ mic permission remained denied as found.
 - [Mute selected / Unmute audio shown](tcl-android-tv/unified-toolbar-remote-mute-2.89.png)
 - [Restored “7on” guide](tcl-android-tv/guide-restored-2.89.png)
 
-The final 2.89 package was verified on this TCL Android TV. The HONOR Magic 7
-Pro and HONOR X7 were tested on the earlier 2.89 build
+The final 2.89 package was verified on this TCL Android TV and later on the
+HONOR X7. The HONOR Magic 7 Pro was tested on the earlier 2.89 build
 (`a187dd6b868c456c6b27a17c200e67e471b95890cea453ef195c854f9854ebea`) with the
 same unified toolbar, favorite and mute behavior, before this Android TV
-remote-toolbar addition; both were offline before the final APK could be
+remote-toolbar addition; it was offline before the final APK could be
 reinstalled.
