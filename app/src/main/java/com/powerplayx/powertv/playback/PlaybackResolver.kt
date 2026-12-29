@@ -61,8 +61,19 @@ object PlaybackResolver {
             if (addYouTube(url)) return
             if (url !in urls) urls += url
         }
+        // The editable URL is the source the user chose. If it is a YouTube
+        // link, imported direct fallbacks must not turn playback back into
+        // ExoPlayer mode: an edited seed row can still carry its old HLS list.
+        val primaryIsYouTube = youtubeEmbed(channel.url) != null ||
+            YouTubeClipResolver.link(channel.url) != null
         addHttpCandidate(channel.url)
-        channel.streamUrls.forEach(::addHttpCandidate)
+        channel.streamUrls.forEach { candidate ->
+            if (primaryIsYouTube) {
+                addYouTube(candidate)
+            } else {
+                addHttpCandidate(candidate)
+            }
+        }
         channel.youtubeUrls.forEach { addYouTube(it) }
 
         val attempts = ArrayList<PlaybackAttempt>()

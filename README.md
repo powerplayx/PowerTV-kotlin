@@ -53,15 +53,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.82` (versionCode `282`); versionName = `2.5 + build / 100` |
+| Version | `2.83` (versionCode `283`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.82> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.83> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.82.apk](dist/PowerTV-kotlin-2.82.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.83.apk](dist/PowerTV-kotlin-2.83.apk) (18.6 MB) |
 
 ### Features
 
@@ -142,11 +142,18 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   (`youtube.com`, `youtube-nocookie.com` and `youtu.be` links). It combines
   with search, TV/Radio, favorites, category, letter and country filters; the
   heading reads **YouTube channels** or e.g. `News · YouTube`, and the choice
-  is saved in `filter_youtube_only`. Channels with a direct URL take priority
-  over the YouTube fallback, matching playback. YouTube Mix (`RD…`) playlists
+  is saved in `filter_youtube_only`. A direct editable URL still takes
+  priority over its YouTube fallback; a YouTube editable URL wins over stale
+  hidden direct fallbacks (2.83). YouTube Mix (`RD…`) playlists
   now also get a thumbnail: when oEmbed returns 404, the resolver fetches the
   playlist page with `&playnext=1`, uses the first `videoId` and loads its
   `hqdefault.jpg`.
+- **Primary URL wins during playback (2.83):** when the editable URL is a
+  YouTube video, Shorts, live, embed, playlist or Clip link, stale imported
+  `stream_urls` no longer switch the player into direct ExoPlayer mode. This
+  fixes a seed channel edited to YouTube that could spin indefinitely on its
+  old HLS fallback. Changing the editable URL also clears the old hidden
+  `stream_urls` / `youtube_urls` fallbacks; name- or logo-only edits keep them.
 - On-device channel management: **Add channel** from the header, and **⋮ →
   Edit channel / Delete channel / Add or remove favourite** on each card.
   Includes validation, category/country pickers, a discard-changes guard and a
@@ -223,14 +230,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.82.apk](dist/PowerTV-kotlin-2.82.apk) to an
+Copy [dist/PowerTV-kotlin-2.83.apk](dist/PowerTV-kotlin-2.83.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.82.apk
+adb install -r dist/PowerTV-kotlin-2.83.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.82](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.82)
+GitHub release: [PowerTV Kotlin 2.83](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.83)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -275,16 +282,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `32`). Override it
+`build-number.txt` holds the current build number (currently `33`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=32 assembleRelease
+.\gradlew.bat -PbuildNumber=33 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.82` (build 32); subsequent releases use tags such as `v2.83`, `v2.84`, etc.
+is `v2.83` (build 33); subsequent releases use tags such as `v2.84`, `v2.85`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -613,19 +620,21 @@ Run all JVM tests:
 .\gradlew.bat testDebugUnitTest
 ```
 
-The suite has 46 tests:
+The suite has 47 tests:
 
-- 42 pure JVM tests for logo URL resolution (including local-capture paths),
+- 43 pure JVM tests for logo URL resolution (including local-capture paths),
   field validation, country
-  code mapping, playback fallback planning and silent-retry classification/
-  backoff, filter/sort SQL generation,
+  code mapping, playback fallback planning and primary-source precedence,
+  silent-retry classification/backoff, filter/sort SQL generation,
   the TV/Radio split predicates, YouTube URL predicates and Mix playlist page
   thumbnail parsing, and the real waveform/FFT-to-bar conversions.
 - `ChannelRepositoryTest` (Robolectric, Android 15 SQLite): validates the real
   44,614-row seed, paging in 100-row pages and locating a channel's index/page
   (USA page 2 starts at index 100), filters, facets, favourites, CH+/CH− navigation and
   add → favorite → update → delete against Android's SQLite implementation,
-  plus local JPEG capture storage and replacing/retaining the channel logo.
+  plus local JPEG capture storage and replacing/retaining the channel logo,
+  and verifies that URL edits clear stale imported fallback lists while
+  name-only edits preserve them.
 - `MainActivitySmokeTest` (Robolectric + Compose + native graphics): launches
   the real `MainActivity` on a 1920×1080 landscape profile, waits for the
   seeded guide, asserts the initial loaded page has **100 channels**, verifies
@@ -664,7 +673,7 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.82.apk` | `0839abe4781e378e890fc162b1681f6cffe3f661821aa6407d5b5110a1ce150f` |
+| `dist/PowerTV-kotlin-2.83.apk` | `e72617fe0810decc0e3d63f925f5be4674bd10821cddef2fb98519c514bdd1ea` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 ### Real-device check — HONOR Magic 7 Pro (2.80–2.82)
@@ -725,15 +734,53 @@ and existing app data was preserved.
   [playlist frame](docs/testing/honor-magic7-pro/youtube-playlist-visible-2.80.png)
   and [DevTools measurements](docs/testing/honor-magic7-pro/youtube-video-dom-2.80.txt).
 
+### Real-device check — HONOR X7 (2.83)
+
+PowerTV **2.83** was installed over 2.82 on an HONOR X7 (`JMS-L09`, Android
+15, 800×1340, 240 dpi) over USB ADB. The installed `base.apk` SHA-256 matched
+`e72617fe0810decc0e3d63f925f5be4674bd10821cddef2fb98519c514bdd1ea`, and app
+data from the prior 2.74 installation was preserved.
+
+- **YouTube icon filter — passed:** the saved location view showed **190
+  channels** before filtering. The YouTube badge appeared after Favorite;
+  selecting it turned it red and showed **YouTube channels · 28 channels**
+  with real thumbnails. The selection survived the 2.82 → 2.83 update. Tapping
+  it off restored **All channels · 190 channels** and the blank search; no
+  channels were changed. See
+  [X7 YouTube filter guide](docs/testing/honor-x7/youtube-filter-guide-2.83.png).
+- **Existing edited channel — 2.82 bug, fixed and passed on 2.83:** the X7's
+  `13 Siam Thai` had its editable URL set to `https://youtu.be/0o0HeD840_U…`,
+  but the seed row's old HLS URL was still in the hidden `stream_urls` list.
+  On 2.82 the YouTube filter matched this channel, yet playback picked direct
+  ExoPlayer mode and stayed on the app spinner after 7 seconds. On 2.83,
+  without editing the channel again, it opened the embedded YouTube player
+  with real controls (`0:00 / 26:55`) and visible video. The app footer read
+  **YouTube embed**, and logs reported `YouTube page finished layer=2
+  hardware=true`. Untouched YouTube-only `Banyan Food Market` had already
+  played its live video on 2.82, confirming WebView playback itself worked.
+  See [2.82 spinner](docs/testing/honor-x7/13-siam-thai-direct-spinner-2.82.png),
+  [2.83 YouTube video](docs/testing/honor-x7/13-siam-thai-youtube-2.83.png),
+  [live Banyan video](docs/testing/honor-x7/banyan-food-market-youtube-2.82.png),
+  the [X7 test report](docs/testing/honor-x7-device-test.md) and
+  [playback log](docs/testing/honor-x7/playback-log-2.83.txt).
+- **Fix and cleanup:** when the editable URL is YouTube, hidden direct streams
+  no longer create a direct playback plan. Saving a changed URL also clears
+  the hidden imported direct/YouTube fallback lists; name-only and other
+  metadata edits keep them. After verification, the YouTube filter was toggled
+  off, leaving **All channels (190)**, blank search and the original channel
+  data intact.
+
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
 Android 13, 2560×1600) during development. The last on-device release on the
 Mi Pad was **2.73**, installed after updating from 2.72 and verified to
 launch; its on-device `base.apk` SHA-256 matched the shipped artifact.
-**2.74**, **2.75** and **2.80** were built and tested on the host; the Mi Pad
-dropped its ADB connection before they could be installed, so on-device
-verification of those builds on the Mi Pad is pending. Verified on the device:
+**2.74**, **2.75**, **2.80**, **2.81**, **2.82** and **2.83** were built and
+tested on the host; the Mi Pad dropped its ADB connection before they could be
+installed, so on-device verification of those builds on the Mi Pad is pending.
+2.80–2.82 were verified on a HONOR Magic 7 Pro, and 2.82–2.83 on a HONOR X7.
+Verified on the device:
 
 - first-launch database copy and the 44,614-channel guide, with real server
   logos and placeholders for channels without logos;
@@ -869,7 +916,7 @@ verification of those builds on the Mi Pad is pending. Verified on the device:
   initially showed audio only; the **2.80 video-rendering fix passed on the
   same device (see above)**. A temporary live JVM test was removed after the
   host check. At that point the suite was 42 tests; the current suite is
-  **46 tests**, lint **0 errors**.
+  **47 tests**, lint **0 errors**.
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was
@@ -949,7 +996,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.82.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.83.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native

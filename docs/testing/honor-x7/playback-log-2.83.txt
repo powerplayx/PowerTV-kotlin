@@ -1,0 +1,5 @@
+﻿--------- beginning of main
+12-29 11:56:16.461 I/PowerTVPlayback(32545): YouTube page finished layer=2 hardware=true
+12-29 11:56:17.661 I/PowerTVPlayback(32545): YouTube layer re-applied=2
+12-29 11:56:43.098 I/PowerTVPlayback(32545): YouTube page finished layer=2 hardware=true
+12-29 11:56:44.299 I/PowerTVPlayback(32545): YouTube layer re-applied=2

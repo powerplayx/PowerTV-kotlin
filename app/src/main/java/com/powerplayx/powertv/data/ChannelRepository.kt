@@ -360,6 +360,14 @@ class ChannelRepository(context: Context) {
             put("lang", draft.lang.trim())
             put("group_name", draft.group.trim())
             put("hd", if (draft.hd) 1 else 0)
+            if (existing != null && draft.url.trim() != existing.url.trim()) {
+                // The editable URL is the only source the user can see. Once
+                // it changes, imported direct and YouTube fallbacks belong to
+                // the old stream and must not take priority during playback.
+                put("stream_urls", "")
+                put("youtube_url", "")
+                put("youtube_urls", "")
+            }
         }
     }
 

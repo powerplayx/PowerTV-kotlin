@@ -111,6 +111,34 @@ class PlaybackResolverTest {
     }
 
     @Test
+    fun primaryYouTubeUrlOverridesStaleHiddenDirectStreams() {
+        // A seed row edited to a YouTube URL can still carry its imported
+        // direct stream list. The editable URL must win for playback just as
+        // it does for the guide's YouTube filter.
+        val video = PlaybackResolver.plan(
+            channel(
+                url = "https://youtu.be/0o0HeD840_U?si=test",
+                streamUrls = listOf("https://live.example/old-channel.m3u8"),
+                youtubeUrls = listOf("https://www.youtube-nocookie.com/embed/2OYg4CHOKJQ"),
+            ),
+        )
+        assertFalse(video.hasDirect)
+        assertTrue(video.attempts.isEmpty())
+        assertEquals(2, video.youtubeEmbeds.size)
+        assertTrue(video.youtubeEmbeds.first().startsWith("https://www.youtube-nocookie.com/embed/0o0HeD840_U?"))
+
+        val clip = PlaybackResolver.plan(
+            channel(
+                url = "https://www.youtube.com/clip/UgkxU2HSeGL_NvmDJ-nQJrlLwllwMDBdGZFs",
+                streamUrls = listOf("https://live.example/old-channel.m3u8"),
+            ),
+        )
+        assertFalse(clip.hasDirect)
+        assertTrue(clip.hasYouTube)
+        assertEquals(1, clip.youtubeClips.size)
+    }
+
+    @Test
     fun youTubeEmbedSupportsAllCommonUrlForms() {
         val expected = "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?"
         val forms = listOf(

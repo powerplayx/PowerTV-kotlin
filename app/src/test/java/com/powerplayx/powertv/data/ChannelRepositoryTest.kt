@@ -175,6 +175,23 @@ class ChannelRepositoryTest {
             repository.adjacentChannel(zaFirst[1], ChannelFilter(), SortOrder.ZA, -1)?.id,
         )
 
+        // The editable URL supersedes imported fallbacks. A name-only edit
+        // keeps them; a URL change clears the old source's hidden lists.
+        val seeded = repository.getChannel("famelack-fgt71QAXBWF0xr")
+        assertNotNull(seeded)
+        assertTrue(seeded!!.streamUrls.isNotEmpty())
+        repository.updateChannel(seeded.toDraft().copy(name = "13 Siam Thai Renamed"))
+        val renamed = repository.getChannel(seeded.id)!!
+        assertEquals("13 Siam Thai Renamed", renamed.name)
+        assertEquals(seeded.streamUrls, renamed.streamUrls)
+        repository.updateChannel(
+            renamed.toDraft().copy(url = "https://youtu.be/0o0HeD840_U?si=test"),
+        )
+        val editedUrl = repository.getChannel(seeded.id)!!
+        assertEquals("https://youtu.be/0o0HeD840_U?si=test", editedUrl.url)
+        assertTrue(editedUrl.streamUrls.isEmpty())
+        assertTrue(editedUrl.youtubeUrls.isEmpty())
+
         // Add -> edit -> favorite -> delete through the same repository the UI uses.
         val draft = ChannelDraft(
             name = "RoboTest TV",
