@@ -140,6 +140,7 @@ import com.powerplayx.powertv.playback.PlaybackPlan
 import com.powerplayx.powertv.playback.PlaybackResolver
 import com.powerplayx.powertv.playback.PlaybackRetryPolicy
 import com.powerplayx.powertv.playback.YouTubeClipResolver
+import com.powerplayx.powertv.playback.YouTubeThumbnailResolver
 import com.powerplayx.powertv.recording.ScreenRecordingController
 import com.powerplayx.powertv.ui.MainViewModel
 import com.powerplayx.powertv.ui.PlayerUi
@@ -150,6 +151,7 @@ import com.powerplayx.powertv.ui.components.AudioVisualizerMode
 import com.powerplayx.powertv.ui.components.LabelBadge
 import com.powerplayx.powertv.ui.components.TvIconButton
 import com.powerplayx.powertv.ui.components.rememberAudioVisualizerSignal
+import com.powerplayx.powertv.ui.components.rememberChannelImageUrl
 import com.powerplayx.powertv.ui.theme.PowerAccent
 import com.powerplayx.powertv.ui.theme.PowerBorder
 import com.powerplayx.powertv.ui.theme.PowerDanger
@@ -159,7 +161,6 @@ import com.powerplayx.powertv.ui.theme.PowerMuted
 import com.powerplayx.powertv.ui.theme.PowerOnAccent
 import com.powerplayx.powertv.ui.theme.PowerSurface
 import com.powerplayx.powertv.ui.theme.PowerText
-import com.powerplayx.powertv.util.LogoUrl
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -922,12 +923,8 @@ private fun PlayerControlsOverlay(
 ) {
     val horizontal = if (compact) 16.dp else 30.dp
     val context = LocalContext.current
-    val logoUrl = remember(channel.logo, channel.logoRemote, context.filesDir) {
-        LogoUrl.resolve(
-            channel.logo.ifBlank { channel.logoRemote },
-            localFilesDir = context.filesDir,
-        )
-    }
+    val logoUrl = rememberChannelImageUrl(channel, context.filesDir)
+    val isYouTubeThumbnail = YouTubeThumbnailResolver.isThumbnailUrl(logoUrl)
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -972,10 +969,10 @@ private fun PlayerControlsOverlay(
                     placeholder = painterResource(id = R.drawable.ic_channel_placeholder),
                     error = painterResource(id = R.drawable.ic_channel_placeholder),
                     fallback = painterResource(id = R.drawable.ic_channel_placeholder),
-                    contentScale = ContentScale.Fit,
+                    contentScale = if (isYouTubeThumbnail) ContentScale.Crop else ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(4.dp),
+                        .padding(if (isYouTubeThumbnail) 0.dp else 4.dp),
                 )
             }
             Spacer(Modifier.width(12.dp))

@@ -261,7 +261,7 @@ fun ChannelEditorScreen(
                         label = "Logo URL or server path",
                         placeholder = "channels/123.png",
                         error = errors[ChannelField.LOGO],
-                        supportingText = "Server-relative paths load from powerplayx.com/PowerTV/. Channel logos are never bundled in the APK.",
+                        supportingText = "Server-relative paths load from powerplayx.com/PowerTV/. Leave empty to use the YouTube thumbnail for a YouTube video, Clip or playlist. Logos are never bundled in the APK.",
                         enabled = !busy,
                         onImeAction = { focusManager.moveFocus(FocusDirection.Down) },
                     )

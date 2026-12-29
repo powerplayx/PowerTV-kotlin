@@ -206,6 +206,57 @@ class PlaybackResolverTest {
     }
 
     @Test
+    fun youTubeThumbnailsWorkForVideoFormsButNotPlaylistsOrClips() {
+        val expected = "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+        val videoForms = listOf(
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://youtu.be/dQw4w9WgXcQ",
+            "https://www.youtube.com/embed/dQw4w9WgXcQ",
+            "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+            "https://www.youtube.com/live/dQw4w9WgXcQ",
+            "https://music.youtube.com/watch?v=dQw4w9WgXcQ",
+        )
+        for (form in videoForms) {
+            assertEquals(form, expected, YouTubeThumbnailResolver.immediate(channel(url = form)))
+        }
+        assertEquals(
+            expected,
+            YouTubeThumbnailResolver.immediate(
+                channel(url = "", youtubeUrls = listOf("https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ")),
+            ),
+        )
+        assertNull(
+            YouTubeThumbnailResolver.immediate(
+                channel(url = "https://www.youtube.com/playlist?list=PL1234567890AbCdEf"),
+            ),
+        )
+        assertNull(
+            YouTubeThumbnailResolver.immediate(
+                channel(url = "https://www.youtube.com/clip/UgkxU2HSeGL_NvmDJ-nQJrlLwllwMDBdGZFs"),
+            ),
+        )
+        assertNull(YouTubeThumbnailResolver.immediate(channel(url = "https://cdn.example/live.m3u8")))
+        assertNull(YouTubeThumbnailResolver.videoIdFromEmbed("https://www.youtube-nocookie.com/embed/videoseries?list=PL1"))
+        assertTrue(YouTubeThumbnailResolver.isThumbnailUrl(expected))
+        assertFalse(YouTubeThumbnailResolver.isThumbnailUrl("https://powerplayx.com/PowerTV/channels/1.png"))
+    }
+
+    @Test
+    fun youTubePlaylistThumbnailIsExtractedFromEscapedOEmbedJson() {
+        val json = "{\"title\":\"Day Loading\",\"thumbnail_url\":" +
+            "\"https:\\/\\/i.ytimg.com\\/vi\\/NiXD4xVJM5Y\\/hqdefault.jpg\",\"width\":480}"
+        assertEquals(
+            "https://i.ytimg.com/vi/NiXD4xVJM5Y/hqdefault.jpg",
+            YouTubeThumbnailResolver.parseOEmbedThumbnail(json),
+        )
+        assertNull(
+            YouTubeThumbnailResolver.parseOEmbedThumbnail(
+                "{\"thumbnail_url\":\"https://evil.example/thumb.jpg\"}",
+            ),
+        )
+    }
+
+    @Test
     fun nonYouTubeAndMalformedLinksAreRejected() {
         assertNull(PlaybackResolver.youtubeEmbed("https://example.com/embed/dQw4w9WgXcQ"))
         assertNull(PlaybackResolver.youtubeEmbed("https://youtu.be/too-short"))

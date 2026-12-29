@@ -53,15 +53,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.80` (versionCode `280`); versionName = `2.5 + build / 100` |
+| Version | `2.81` (versionCode `281`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.80> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.81> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.80.apk](dist/PowerTV-kotlin-2.80.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.81.apk](dist/PowerTV-kotlin-2.81.apk) (18.6 MB) |
 
 ### Features
 
@@ -125,6 +125,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   hardware acceleration. On the Honor Magic 7 Pro the Clip now shows the
   actual video frame with controls (`0:03 / 4:18`); the playlist shows its
   video artwork.
+- **Automatic YouTube channel thumbnail (2.81):** when a channel has no
+  explicit logo, a YouTube video, Shorts, live, Clip or playlist stream URL
+  supplies the channel image. Plain video links resolve immediately to
+  `https://i.ytimg.com/vi/<videoId>/hqdefault.jpg`; Clip links reuse the
+  resolved original video ID; playlist links use YouTube oEmbed's thumbnail
+  (cached). This works for URLs already saved before 2.81 too. Explicit
+  logos/captured screenshots still take priority. Guide cards, player header
+  and audio-only stage all use the thumbnail; guide cards crop it to fill the
+  card image area. Editor help text mentions the fallback.
 - On-device channel management: **Add channel** from the header, and **⋮ →
   Edit channel / Delete channel / Add or remove favourite** on each card.
   Includes validation, category/country pickers, a discard-changes guard and a
@@ -201,14 +210,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.80.apk](dist/PowerTV-kotlin-2.80.apk) to an
+Copy [dist/PowerTV-kotlin-2.81.apk](dist/PowerTV-kotlin-2.81.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.80.apk
+adb install -r dist/PowerTV-kotlin-2.81.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.80](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.80)
+GitHub release: [PowerTV Kotlin 2.81](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.81)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -253,16 +262,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `30`). Override it
+`build-number.txt` holds the current build number (currently `31`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=30 assembleRelease
+.\gradlew.bat -PbuildNumber=31 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.80` (build 30); subsequent releases use tags such as `v2.81`, `v2.82`, etc.
+is `v2.81` (build 31); subsequent releases use tags such as `v2.82`, `v2.83`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -591,9 +600,9 @@ Run all JVM tests:
 .\gradlew.bat testDebugUnitTest
 ```
 
-The suite has 42 tests:
+The suite has 44 tests:
 
-- 38 pure JVM tests for logo URL resolution (including local-capture paths),
+- 40 pure JVM tests for logo URL resolution (including local-capture paths),
   field validation, country
   code mapping, playback fallback planning and silent-retry classification/
   backoff, filter/sort SQL generation,
@@ -641,16 +650,26 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.80.apk` | `b517768ded6a5fbb2ccc4c66fd9e3403eb99c8567a3499405a371c687a83dc27` |
+| `dist/PowerTV-kotlin-2.81.apk` | `a174d754b834665d842d9ed7c928fb0f5cc609ba2911af3880279709d97bef02` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
-### Real-device check — HONOR Magic 7 Pro (2.80)
+### Real-device check — HONOR Magic 7 Pro (2.80–2.81)
 
 PowerTV **2.80** was installed over 2.75 on an HONOR Magic 7 Pro (`PTP-N49`,
 Android 17, 1280×2800, 560 dpi) via ADB. The installed `base.apk` SHA-256
 matched `b517768ded6a5fbb2ccc4c66fd9e3403eb99c8567a3499405a371c687a83dc27`,
 and existing app data was preserved.
 
+- **YouTube thumbnail as channel image — passed (2.81):** 2.81 was installed
+  over 2.80 (installed hash
+  `a174d754b834665d842d9ed7c928fb0f5cc609ba2911af3880279709d97bef02`). Two
+  temporary channels with blank logos were added: `YT Thumb Clip`
+  (`youtube.com/clip/UgkxU2…`) and `YT Thumb Playlist`
+  (`youtube.com/playlist?list=PL1tv…`). The guide automatically displayed the
+  guitar video's thumbnail on the Clip card and the playlist's first-video
+  artwork on the playlist card, filling the card image area. Both temporary
+  channels were then deleted and the guide returned to its original 44,615
+  channels. See [YouTube thumbnail guide](docs/testing/honor-magic7-pro/youtube-thumbnails-guide-2.81.png).
 - **YouTube Clip video — passed:** added `YT Clip Test` with
   `https://www.youtube.com/clip/UgkxU2HSeGL_NvmDJ-nQJrlLwllwMDBdGZFs`. The
   final 2.80 build shows the actual guitar video frame in a 16:9 player centred
@@ -823,7 +842,8 @@ verification of those builds on the Mi Pad is pending. Verified on the device:
   identified it as “Day Loading 🍸”. The 2.75 on-device check on the HONOR
   initially showed audio only; the **2.80 video-rendering fix passed on the
   same device (see above)**. A temporary live JVM test was removed after the
-  host check. The full suite is **42 tests**, lint **0 errors**.
+  host check. At that point the suite was 42 tests; the current suite is
+  **44 tests**, lint **0 errors**.
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was
@@ -903,7 +923,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.80.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.81.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native

@@ -50,12 +50,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.powerplayx.powertv.data.Channel
+import com.powerplayx.powertv.playback.YouTubeThumbnailResolver
 import com.powerplayx.powertv.ui.theme.PowerAccent
 import com.powerplayx.powertv.ui.theme.PowerAccentBlue
 import com.powerplayx.powertv.ui.theme.PowerGold
 import com.powerplayx.powertv.ui.theme.PowerMuted
 import com.powerplayx.powertv.ui.theme.PowerText
-import com.powerplayx.powertv.util.LogoUrl
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.sqrt
@@ -210,12 +210,8 @@ fun AudioOnlyVisualizer(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val logoUrl = remember(channel.logo, channel.logoRemote, context.filesDir) {
-        LogoUrl.resolve(
-            channel.logo.ifBlank { channel.logoRemote },
-            localFilesDir = context.filesDir,
-        )
-    }
+    val logoUrl = rememberChannelImageUrl(channel, context.filesDir)
+    val isYouTubeThumbnail = YouTubeThumbnailResolver.isThumbnailUrl(logoUrl)
 
     BoxWithConstraints(
         modifier = modifier
@@ -306,10 +302,10 @@ fun AudioOnlyVisualizer(
                     AsyncImage(
                         model = logoUrl,
                         contentDescription = "Channel logo",
-                        contentScale = ContentScale.Fit,
+                        contentScale = if (isYouTubeThumbnail) ContentScale.Crop else ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(if (short) 10.dp else 16.dp)
+                            .padding(if (isYouTubeThumbnail) 0.dp else if (short) 10.dp else 16.dp)
                             .clip(CircleShape),
                     )
                 }

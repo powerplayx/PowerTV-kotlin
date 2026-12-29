@@ -45,13 +45,13 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.powerplayx.powertv.R
 import com.powerplayx.powertv.data.Channel
+import com.powerplayx.powertv.playback.YouTubeThumbnailResolver
 import com.powerplayx.powertv.ui.theme.PowerAccent
 import com.powerplayx.powertv.ui.theme.PowerBorder
 import com.powerplayx.powertv.ui.theme.PowerGold
 import com.powerplayx.powertv.ui.theme.PowerMuted
 import com.powerplayx.powertv.ui.theme.PowerSurface
 import com.powerplayx.powertv.ui.theme.PowerText
-import com.powerplayx.powertv.util.LogoUrl
 import kotlinx.coroutines.delay
 
 @Composable
@@ -70,12 +70,8 @@ fun ChannelCard(
     val shape = RoundedCornerShape(17.dp)
     val menuShape = RoundedCornerShape(9.dp)
     val context = LocalContext.current
-    val logoUrl = remember(channel.logo, channel.logoRemote, context.filesDir) {
-        LogoUrl.resolve(
-            channel.logo.ifBlank { channel.logoRemote },
-            localFilesDir = context.filesDir,
-        )
-    }
+    val logoUrl = rememberChannelImageUrl(channel, context.filesDir)
+    val isYouTubeThumbnail = YouTubeThumbnailResolver.isThumbnailUrl(logoUrl)
     val meta = buildList {
         val flag = channel.flag.trim()
         if (flag.isNotEmpty()) add(flag)
@@ -133,11 +129,11 @@ fun ChannelCard(
                 placeholder = painterResource(id = R.drawable.ic_channel_placeholder),
                 error = painterResource(id = R.drawable.ic_channel_placeholder),
                 fallback = painterResource(id = R.drawable.ic_channel_placeholder),
-                contentScale = ContentScale.Fit,
+                contentScale = if (isYouTubeThumbnail) ContentScale.Crop else ContentScale.Fit,
                 filterQuality = FilterQuality.Medium,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(7.dp),
+                    .padding(if (isYouTubeThumbnail) 0.dp else 7.dp),
             )
             if (channel.isFavorite) {
                 Box(

@@ -1,4 +1,4 @@
-# HONOR Magic 7 Pro device test — PowerTV 2.80
+# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81
 
 Date: **2026-12-29** (Asia/Bangkok)
 
@@ -8,13 +8,27 @@ Date: **2026-12-29** (Asia/Bangkok)
 | Android | 17 |
 | Display | 1280×2800, 560 dpi, portrait |
 | Connection | Wireless ADB (`adb-AXUG025107000377-hiHbi5`) |
-| Final tested APK | `dist/PowerTV-kotlin-2.80.apk` (versionName 2.80, versionCode 280) |
-| On-device APK SHA-256 | `b517768ded6a5fbb2ccc4c66fd9e3403eb99c8567a3499405a371c687a83dc27` |
-| Prior build tested | 2.75 (had audio-only YouTube playback on this device) |
+| Final tested APK | `dist/PowerTV-kotlin-2.81.apk` (versionName 2.81, versionCode 281) |
+| On-device APK SHA-256 | `a174d754b834665d842d9ed7c928fb0f5cc609ba2911af3880279709d97bef02` |
+| Prior builds tested | 2.80 (visible YouTube video), 2.75 (audio-only YouTube playback on this device) |
 
-`adb install -r PowerTV-kotlin-2.80.apk` returned **Success** over 2.75.
+`adb install -r PowerTV-kotlin-2.81.apk` returned **Success** over 2.80.
 The installed `base.apk` SHA-256 matched the final release artifact and existing
 app data was preserved.
+
+## 2.81 automatic YouTube thumbnail result
+
+| Area | Result | Evidence |
+|---|---|---|
+| Clip channel image | **Passed.** Added `YT Thumb Clip` with `https://www.youtube.com/clip/UgkxU2HSeGL_NvmDJ-nQJrlLwllwMDBdGZFs` and left the Logo field blank. The guide card automatically displayed the guitar video's YouTube thumbnail (cropped to fill the card image area) instead of the placeholder. | [YouTube thumbnail guide](honor-magic7-pro/youtube-thumbnails-guide-2.81.png) |
+| Playlist channel image | **Passed.** Added `YT Thumb Playlist` with `https://www.youtube.com/playlist?list=PL1tvQAnmA42ZqMId2hLmLXczhtz0vXn5G` and left the Logo field blank. The card automatically showed the playlist's first-video artwork thumbnail from YouTube oEmbed. | [YouTube thumbnail guide](honor-magic7-pro/youtube-thumbnails-guide-2.81.png) |
+| Cleanup | **Passed.** Deleted both temporary channels through Options -> Delete channel; the cleared guide returned to its original **44,615 channels**, and temporary on-device dump/screenshot files were removed. 2.81 remains installed. | [Guide after cleanup](honor-magic7-pro/guide-after-cleanup-2.81.png) |
+
+The 2.81 resolver is covered by two extra JVM tests (44 total, 40 pure JVM):
+plain video forms resolve immediately to
+`https://i.ytimg.com/vi/<videoId>/hqdefault.jpg`, playlists and clips defer to
+the asynchronous resolver, and oEmbed thumbnails are extracted only from
+YouTube-hosted thumbnail URLs. Explicit logos/captures still take priority.
 
 ## 2.80 video-rendering result
 
