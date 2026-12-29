@@ -113,11 +113,13 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   video embed carrying `list=…` so playback can continue through the list.
   Shorts, live, youtu.be and `music.youtube.com` links work in the Stream URL
   field too; the editor help text was updated to mention Clips and playlists.
-- **YouTube video visible (2.80):** Android WebView reported zero CSS height
-  for the old HTML/body/vh wrapper, leaving the YouTube iframe 0 px tall and
-  audio-only. The iframe is now sized explicitly from `window.innerWidth` /
-  `innerHeight` in device pixels: 16:9 centred in portrait and full height in
-  landscape. The WebView is kept on `View.LAYER_TYPE_HARDWARE` (factory,
+- **YouTube video visible (2.80):** 2.75 played YouTube audio but did not
+  paint the video surface on the HONOR WebView; the 2.76–2.79 fix attempts
+  then measured the iframe at 0 px tall because this WebView resolved the
+  wrapper's `html`/`body`/`vh` height rules to zero. The iframe is now sized
+  explicitly from `window.innerWidth` / `innerHeight` in device pixels: 16:9
+  centred in portrait and full height in landscape. The WebView is kept on
+  `View.LAYER_TYPE_HARDWARE` (factory,
   `AndroidView.update` and after `onPageFinished`), grants protected-media
   permission through `WebChromeClient`, and the app explicitly enables
   hardware acceleration. On the Honor Magic 7 Pro the Clip now shows the

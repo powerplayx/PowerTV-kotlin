@@ -326,9 +326,10 @@ check for couch-remote focus inside the full-screen player overlay.
     [that report](honor-magic7-pro-device-test.md) for the 2.80 visible-video
     fix and pass. Mi Pad install remains pending because the tablet was offline.
 30. In 2.80 `PlayerScreen` fixes YouTube video that was black/audio-only on the
-    HONOR Magic 7 Pro (Android 17, WebView 159). DevTools showed the old
-    `html`/`body`/`vh` CSS gave `iframe.getBoundingClientRect().height = 0`
-    even while the `<video>` decoded frames. The WebView HTML now sizes the
+    HONOR Magic 7 Pro (Android 17, WebView 159). During the 2.76-2.79 attempts,
+    DevTools showed the wrapper's `html`/`body`/`vh` CSS gave
+    `iframe.getBoundingClientRect().height = 0` even while the `<video>`
+    decoded frames. The WebView HTML now sizes the
     iframe from `window.innerWidth` / `innerHeight` in explicit device pixels:
     16:9 centred in portrait, full height in landscape, with a resize handler.
     Measured 365x205 CSS px at 3.5 DPR (1280x720 physical, y 1043-1760);

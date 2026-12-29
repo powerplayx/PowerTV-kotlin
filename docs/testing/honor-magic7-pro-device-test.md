@@ -28,11 +28,15 @@ app data was preserved.
 ## Root cause and fix
 
 - **Why 2.75 was audio-only:** the embedded YouTube page loaded and played
-  audio, but its video was black. On this Honor's WebView (159.0.8154.107,
-  Android 17), the old `html`/`body`/`vh` height CSS resolved to **0 px** for
-  the iframe. DevTools measured `iframe.getBoundingClientRect()` as
-  width `365.0`, height `0.0` while the underlying `<video>` was decoding
-  correctly. A 0 px-tall iframe still plays sound but can never show a frame.
+  audio, but its video was black on the Honor. Chromium can put a playing
+  video on a system overlay under the app window; if that overlay is not
+  shown the player box stays black while audio works. The 2.76-2.79 fix
+  attempts also exposed a separate WebView CSS quirk: on this Honor
+  (WebView 159.0.8154.107, Android 17) the wrapper's `html`/`body`/`vh`
+  height rules computed to **0 px** for the iframe. DevTools measured
+  `iframe.getBoundingClientRect()` as width `365.0`, height `0.0` while the
+  underlying `<video>` decoded correctly. A 0 px-tall iframe still plays
+  sound but can never show a frame.
 - **2.80 fix:** the wrapper now sets the iframe dimensions from
   `window.innerWidth` / `window.innerHeight` in explicit device pixels:
   16:9 (`height = round(width * 9 / 16)`) centred vertically in portrait,
