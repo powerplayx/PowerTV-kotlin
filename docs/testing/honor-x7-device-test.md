@@ -1,4 +1,4 @@
-# HONOR X7 device test — PowerTV 2.83 / 2.84 / 2.85 / 2.86
+# HONOR X7 device test — PowerTV 2.83 / 2.84 / 2.85 / 2.86 / 2.87
 
 Date: **2026-12-29** (Asia/Bangkok)
 
@@ -6,17 +6,29 @@ Date: **2026-12-29** (Asia/Bangkok)
 |---|---|
 | Device | HONOR X7 (`JMS-L09`, manufacturer `HONOR`) |
 | Android | 15 / API 35 |
-| Display | 800×1340, 240 dpi; portrait for the 2.83 tests, landscape for 2.84–2.86 |
+| Display | 800×1340, 240 dpi; portrait for the 2.83 tests, landscape for 2.84–2.87 |
 | Connection | USB ADB (`AXVQJK6616C01594`) |
-| Final tested APK | `dist/PowerTV-kotlin-2.86.apk` (versionName 2.86, versionCode 286) |
-| On-device APK SHA-256 | `9101e71015af903b61d0728c0b868db8d35b31355b95bcad6c331bba05a734b4` |
+| Final tested APK | `dist/PowerTV-kotlin-2.87.apk` (versionName 2.87, versionCode 287) |
+| On-device APK SHA-256 | `8440db1c9aa54143c2287f8850c8a661a036859308e749856b69de687f072835` |
 | Baseline before testing | PowerTV 2.74 (versionCode 274), installed `base.apk` SHA-256 `b23d8271e563cc7648936d201c5a48d77d129592cb46445062813e8db054e773` |
 
 `adb install -r` installed **2.82** over 2.74, **2.83** over 2.82, **2.84**
-over 2.83, **2.85** over 2.84, and **2.86** over 2.85. All returned **Success**,
-and the installed `base.apk` SHA-256 matched the packaged release each time
-(2.82 `0839abe4…`, 2.83 `e72617fe…`, 2.84 `d998a235…`, 2.85 `cc8ff380…`, 2.86
-`9101e710…`). App data was preserved; no package data was cleared.
+over 2.83, **2.85** over 2.84, **2.86** over 2.85, and **2.87** over 2.86. All
+returned **Success**, and the installed `base.apk` SHA-256 matched the packaged
+release each time (2.82 `0839abe4…`, 2.83 `e72617fe…`, 2.84 `d998a235…`, 2.85
+`cc8ff380…`, 2.86 `9101e710…`, 2.87 `8440db1c…`). App data was preserved; no
+package data was cleared.
+
+## 2.87 recording prompt result
+
+| Area | Result | Evidence |
+|---|---|---|
+| Install and preserved state | **Passed.** 2.87 installed over 2.86 with app data preserved; installed hash matched `8440db1c…`. At the end of the test the guide showed the user's current search `yt pa` and the YouTube filter selected (**0 channels**); these were left unchanged. | On-device UI hierarchy dump |
+| Screen-capture prompt | **Passed.** `RECORD_AUDIO` was already granted on the X7, so tapping **Record TV screen** opened Android 15's **Start recording or casting with PowerTV?** dialog directly (no microphone prompt). **Entire screen** was preselected in the capture selector and there was no single-app picker. The prompt was cancelled; no recording service started and no new MP4 was created. | [X7 full-display prompt](honor-x7/recording-full-display-prompt-2.87.png) |
+
+The X7 was not used to record an audio test clip; the full audio-track
+validation was done on the HONOR Magic 7 Pro. PowerTV 2.87 remains installed
+and the X7 is left on the guide.
 
 ## 2.86 single player back arrow result
 

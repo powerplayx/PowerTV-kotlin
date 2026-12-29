@@ -1,4 +1,4 @@
-# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81 / 2.82 / 2.85 / 2.86
+# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81 / 2.82 / 2.85 / 2.86 / 2.87
 
 Date: **2026-12-29** (Asia/Bangkok)
 
@@ -6,15 +6,30 @@ Date: **2026-12-29** (Asia/Bangkok)
 |---|---|
 | Device | HONOR Magic 7 Pro (`PTP-N49`, manufacturer `HONOR`) |
 | Android | 17 |
-| Display | 1280×2800, 560 dpi; landscape during the 2.85–2.86 tests |
+| Display | 1280×2800, 560 dpi; landscape during the 2.85–2.87 tests |
 | Connection | Wireless ADB (`adb-AXUG025107000377-hiHbi5`) |
-| Final tested APK | `dist/PowerTV-kotlin-2.86.apk` (versionName 2.86, versionCode 286) |
-| On-device APK SHA-256 | `9101e71015af903b61d0728c0b868db8d35b31355b95bcad6c331bba05a734b4` |
-| Prior builds tested | 2.85 (auto-hide/wake), 2.82 (YouTube filter), 2.81 (automatic YouTube thumbnails), 2.80 (visible YouTube video), 2.75 (audio-only YouTube playback on this device) |
+| Final tested APK | `dist/PowerTV-kotlin-2.87.apk` (versionName 2.87, versionCode 287) |
+| On-device APK SHA-256 | `8440db1c9aa54143c2287f8850c8a661a036859308e749856b69de687f072835` |
+| Prior builds tested | 2.86 (single back arrow), 2.85 (auto-hide/wake), 2.82 (YouTube filter), 2.81 (automatic YouTube thumbnails), 2.80 (visible YouTube video), 2.75 (audio-only YouTube playback on this device) |
 
-`adb install -r PowerTV-kotlin-2.86.apk` returned **Success** over 2.85.
+`adb install -r PowerTV-kotlin-2.87.apk` returned **Success** over 2.86.
 The installed `base.apk` SHA-256 matched the final release artifact and existing
 app data was preserved.
+
+## 2.87 screen recording with sound result
+
+| Area | Result | Evidence |
+|---|---|---|
+| Original silent recording / cause | **Found.** The user's pre-fix `PowerTV_yt_palmmy_20261229_130106.mp4` (1,835,446 bytes) had exactly one MP4 handler, `vide`; there was no `soun` track, and ffmpeg reported no audio stream. `android.permission.RECORD_AUDIO` was `granted=false`. The record button opened screen capture without asking for audio permission, and `ScreenRecorder.createAudioCapture()` returned null, so the AAC track was skipped silently. | [Audio analysis](honor-magic7-pro/recording-audio-analysis-2.87.txt) |
+| Permission prompt | **Passed.** After revoking `RECORD_AUDIO` again on the final 2.87 build, tapping **Record TV screen** showed Android's **Allow PowerTV to record audio?** prompt with **While using the app**, **Only this time**, and **Don't allow**. Choosing **While using the app** immediately led to the screen-capture prompt. The permission is used for `AudioPlaybackCapture`, not microphone input. | [Microphone prompt](honor-magic7-pro/recording-mic-permission-2.87.png) |
+| Full-display screen prompt | **Passed.** The intermediate Android 17 prompt defaulted to **A single app** and its picker listed only File Manager+ and YouTube, not PowerTV itself. The final 2.87 requests full-display capture on Android 14+; its prompt preselected **Entire screen** and displayed **A single app — Option disabled for "PowerTV"**. The X7 on Android 15 also pre-selected Entire screen in its capture dialog. | [Final full-display prompt](honor-magic7-pro/recording-full-display-prompt-2.87.png), [intermediate single-app prompt](honor-magic7-pro/recording-single-app-prompt-intermediate-2.87.png), [X7 prompt](honor-x7/recording-full-display-prompt-2.87.png) |
+| Recorded audio | **Passed.** A final 2.87 clip of the playing `yt palmmy` PALMY video (`PowerTV_yt_palmmy_20261229_131436.mp4`, 3,033,332 bytes) contained both `vide` and `soun`. ffmpeg decoded **14.443 s** of stereo AAC at 44.1 kHz with peak **−4.89 dBFS** and RMS **−18.5 dBFS**. An earlier diagnostic with permission granted produced 20.132 s of stereo audio at peak −4.94 / RMS −18.5 dBFS. | [Audio analysis](honor-magic7-pro/recording-audio-analysis-2.87.txt) |
+| Repeat recording / cancellation | **Passed.** With `RECORD_AUDIO` already granted, a later Record tap opened the screen-capture prompt directly (no microphone prompt). Tapping Deny returned to PowerTV, no `ScreenRecordingService` was active, and no new file appeared. | On-device service list and DCIM/PowerTV listing |
+| Guard and cleanup | **Passed.** The host smoke test denies `RECORD_AUDIO`, clicks Record TV screen, asserts the microphone permission request and the warning that no silent recording was started. If audio capture still cannot initialize after permission, the recorder now throws a clear error and removes the partial file instead of silently producing video-only output. PowerTV 2.87 remains installed; `RECORD_AUDIO` is granted and the app is left on the guide with `yt pa` / **All channels · 1 channels** and `yt palmmy`. Test clips `…130450`, `…131035` and `…131436` were removed; the user's original `…130106` clip was left untouched. | On-device checks |
+
+The full suite is **47 tests** (43 pure JVM) with **0 lint errors and 19
+warnings**. The Magic 7 Pro now has microphone permission granted for
+PowerTV, so subsequent recordings go straight to the screen-capture prompt.
 
 ## 2.86 single player back arrow result
 

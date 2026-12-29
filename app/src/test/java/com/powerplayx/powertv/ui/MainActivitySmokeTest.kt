@@ -1,5 +1,7 @@
 package com.powerplayx.powertv.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.InputDevice
@@ -24,8 +26,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowApplication
+import org.robolectric.shadows.ShadowToast
 import java.io.File
 
 /**
@@ -225,6 +230,33 @@ class MainActivitySmokeTest {
         // The left-middle arrow is the only player back arrow; the old
         // duplicate top-left Back to guide icon has been removed.
         composeRule.onNodeWithContentDescription("Back to guide").assertDoesNotExist()
+
+        // Recording must ask for microphone permission before opening the
+        // screen-capture prompt; denying it must not start a silent recording.
+        ShadowToast.reset()
+        ShadowApplication.getInstance().denyPermissions(Manifest.permission.RECORD_AUDIO)
+        composeRule.onNodeWithContentDescription("Record TV screen").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            var requested = false
+            composeRule.activityRule.scenario.onActivity { activity ->
+                requested = shadowOf(activity).lastRequestedPermission
+                    ?.requestedPermissions
+                    ?.contains(Manifest.permission.RECORD_AUDIO) == true
+            }
+            requested
+        }
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val request = shadowOf(activity).lastRequestedPermission
+            assertNotNull("Microphone permission request should exist", request)
+            activity.onRequestPermissionsResult(
+                request.requestCode,
+                request.requestedPermissions,
+                IntArray(request.requestedPermissions.size) { PackageManager.PERMISSION_DENIED },
+            )
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            ShadowToast.getTextOfLatestToast()?.contains("Microphone permission is required") == true
+        }
 
         // The side arrow and toolbar share the auto-hide timer. Advancing past
         // the YouTube delay must hide both; key/screen activity must restore them.

@@ -138,6 +138,12 @@ internal class ScreenRecorder(
                 audio?.release()
                 audio = null
             }
+            if (audio == null) {
+                throw IllegalStateException(
+                    "Screen recording could not capture audio. " +
+                        "Check microphone permission and try again.",
+                )
+            }
 
             virtualDisplay = projection.createVirtualDisplay(
                 "PowerTVRecording",

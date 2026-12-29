@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.media.AudioManager
 import android.media.projection.MediaProjectionManager
+import android.media.projection.MediaProjectionConfig
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -303,6 +304,44 @@ private fun PlayerContent(
             ).show()
         }
     }
+    fun launchScreenRecordingPrompt() {
+        val manager = projectionManager
+        if (manager == null) {
+            Toast.makeText(context, "Screen recording is unavailable on this device.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val captureIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            // Android 14+ defaults the picker to a single app, which cannot
+            // select PowerTV itself. The recorder needs the full display.
+            manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+        } else {
+            manager.createScreenCaptureIntent()
+        }
+        runCatching {
+            screenRecordLauncher.launch(captureIntent)
+        }.onFailure {
+            Toast.makeText(context, "Could not open the screen-recording prompt.", Toast.LENGTH_SHORT).show()
+        }
+    }
+    val recordAudioPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasAudioCapturePermission = granted
+        if (granted) {
+            suppressVisualizerTapUntil = SystemClock.elapsedRealtime() + 700L
+            wakeControls()
+            // Audio playback capture needs RECORD_AUDIO. Only open the
+            // screen-sharing prompt once PowerTV can also record the sound.
+            launchScreenRecordingPrompt()
+        } else {
+            wakeControls()
+            Toast.makeText(
+                context,
+                "Microphone permission is required to record sound. PowerTV did not start a silent recording.",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
     DisposableEffect(Unit) {
         onDispose {
             if (ScreenRecordingController.state.value.isRecording) {
@@ -585,16 +624,13 @@ private fun PlayerContent(
             ).show()
             return
         }
-        val manager = projectionManager
-        if (manager == null) {
-            Toast.makeText(context, "Screen recording is unavailable on this device.", Toast.LENGTH_SHORT).show()
+        if (!hasRecordAudioPermission(context)) {
+            wakeControls()
+            recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
-        runCatching {
-            screenRecordLauncher.launch(manager.createScreenCaptureIntent())
-        }.onFailure {
-            Toast.makeText(context, "Could not open the screen-recording prompt.", Toast.LENGTH_SHORT).show()
-        }
+        wakeControls()
+        launchScreenRecordingPrompt()
     }
 
     BackHandler {

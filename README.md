@@ -53,15 +53,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.86` (versionCode `286`); versionName = `2.5 + build / 100` |
+| Version | `2.87` (versionCode `287`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.86> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.87> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.86.apk](dist/PowerTV-kotlin-2.86.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.87.apk](dist/PowerTV-kotlin-2.87.apk) (18.6 MB) |
 
 ### Features
 
@@ -215,14 +215,28 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   uploaded.
 - **Record channels to MP4:** the player bottom toolbar has an icon-only
   **Record TV screen** button (filled red dot). After Android's screen-capture
-  consent prompt it records the video and app audio:
+  consent prompt it records the video and app audio. **2.87 adds the audio
+  permission gate and full-display capture:**
+  - **Permission first:** if `RECORD_AUDIO` is not granted, tapping Record asks
+    for it before opening the screen-capture prompt. Denying it shows
+    **Microphone permission is required to record sound. PowerTV did not start
+    a silent recording.** and does not start a recording. The permission is
+    used for `AudioPlaybackCapture`, not to record the microphone.
+  - **Full display on Android 14+:** the capture request uses
+    `MediaProjectionConfig.createConfigForDefaultDisplay()`. On the Honor
+    Magic 7 Pro (Android 17) the system prompt preselected **Entire screen** and
+    disabled **A single app** for PowerTV; on the HONOR X7 (Android 15) it
+    preselected **Entire screen** in the capture dialog.
+  - **No silent clips:** the recorder fails with a clear message and removes
+    the partial file if audio capture cannot initialize after permission,
+    instead of silently saving a video-only MP4.
   - **Indicating state:** a red dot blinks in the top-right corner for the
     whole recording. Tapping the record button (now a stop icon) or pressing
     **BACK** stops recording and keeps the player open; another BACK leaves
     the player normally.
   - **Output:** H.264 MP4 (up to 1280 px wide, 30 fps, about 5 Mbps) with an
-    AAC stereo audio track when `RECORD_AUDIO` is granted (the same permission
-    the radio visualizer uses). Without that permission the clip is video-only.
+    AAC stereo 44.1 kHz audio track (the same permission the radio visualizer
+    uses).
   - **Location:** saved through MediaStore as
     `DCIM/PowerTV/PowerTV_<channel>_<date>_<time>.mp4` (for example
     `PowerTV_BBC_20261227_130932.mp4`). Clips are real MP4 files with correct
@@ -254,14 +268,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.86.apk](dist/PowerTV-kotlin-2.86.apk) to an
+Copy [dist/PowerTV-kotlin-2.87.apk](dist/PowerTV-kotlin-2.87.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.86.apk
+adb install -r dist/PowerTV-kotlin-2.87.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.86](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.86)
+GitHub release: [PowerTV Kotlin 2.87](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.87)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -306,16 +320,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `36`). Override it
+`build-number.txt` holds the current build number (currently `37`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=36 assembleRelease
+.\gradlew.bat -PbuildNumber=37 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.86` (build 36); subsequent releases use tags such as `v2.87`, `v2.88`, etc.
+is `v2.87` (build 37); subsequent releases use tags such as `v2.88`, `v2.89`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -459,7 +473,9 @@ also reveals the controls. The chosen mode is kept while zapping until the
 player is reopened. The same bottom toolbar (Select channel, Favourite, Mute)
 works as usual.
 
-**Permission:** Android's `Visualizer` API requires `RECORD_AUDIO`. On first
+**Permission:** Android's `Visualizer` API requires `RECORD_AUDIO`. Screen
+recording requests the same permission before starting `AudioPlaybackCapture`;
+that is separate from the exo-player session. On first
 entering a radio station the stage shows **AUDIO ACCESS NEEDED · Tap to allow
 live Wave / EQ**. Tapping it opens the system prompt; after allowing, the real
 Wave/EQ begins. Denying simply leaves the station stage without real
@@ -471,7 +487,8 @@ Settings also picks up a newly granted permission. The manifest declares
 a microphone remain supported.
 
 Video channels keep the normal `PlayerView`; YouTube-embedded stations keep
-their embedded controls. No permission is requested for video channels.
+their embedded controls. No visualizer permission is requested for video
+channels; only starting a screen recording asks for audio-capture permission.
 
 ## Remote and touch controls
 
@@ -490,7 +507,7 @@ their embedded controls. No permission is requested for video channels.
 | Player | Star icon in the bottom toolbar | Toggle the current channel's favourite immediately; the star fills gold while it is a favourite |
 | Player | Volume icon in the bottom toolbar | Mute or unmute direct ExoPlayer playback; the icon switches between VolumeUp and VolumeOff and is accent-tinted while muted |
 | Player | Camera icon in the bottom toolbar | Capture the current TV picture without the controls, preview it and ask **Use captured screen as channel image?** before changing the channel image. **Use as image** saves locally; **Keep current** cancels |
-| Player | Record icon in the bottom toolbar | Start recording after Android's screen-capture consent prompt; while recording the icon becomes Stop and a red dot blinks at the top-right. The MP4 is saved to `DCIM/PowerTV` when recording stops |
+| Player | Record icon in the bottom toolbar | Request microphone permission if needed, then start recording after Android's screen-capture consent prompt; while recording the icon becomes Stop and a red dot blinks at the top-right. The MP4 is saved to `DCIM/PowerTV` when recording stops |
 | Player (touch) | Audio-only / Radio stage | Tap the stage to cycle **Wave → EQ → None → Wave**; shows the current mode label. The first tap without audio permission opens the Android audio-access prompt |
 | Player | Select channel icon / BACK from the video | Return to the guide on the channel that was playing — the guide scrolls its row into view and (in D-pad/TV mode) focuses that card |
 | Player | Media Play/Pause key | Play or pause |
@@ -667,7 +684,9 @@ The suite has 47 tests:
   player error state for a stream-less test channel, returns to the guide,
   opens a YouTube player, asserts the left-middle **Back to channel
   selection** arrow is displayed and the removed top-left **Back to guide**
-  button does not exist, advances the clock past the auto-hide delay and
+  button does not exist; denies `RECORD_AUDIO`, taps Record TV screen and
+  verifies the microphone permission request and the warning that no silent
+  recording was started; advances the clock past the auto-hide delay and
   verifies the arrow disappears; a
   mouse-source motion event and an `ACTION_HOVER_MOVE` dispatched through the
   WebView each restore it; clicking the arrow returns to the guide,
@@ -703,16 +722,32 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.86.apk` | `9101e71015af903b61d0728c0b868db8d35b31355b95bcad6c331bba05a734b4` |
+| `dist/PowerTV-kotlin-2.87.apk` | `8440db1c9aa54143c2287f8850c8a661a036859308e749856b69de687f072835` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
-### Real-device check — HONOR Magic 7 Pro (2.80–2.82, 2.85–2.86)
+### Real-device check — HONOR Magic 7 Pro (2.80–2.82, 2.85–2.87)
 
 PowerTV **2.80** was installed over 2.75 on an HONOR Magic 7 Pro (`PTP-N49`,
 Android 17, 1280×2800, 560 dpi) via ADB. The installed `base.apk` SHA-256
 matched `b517768ded6a5fbb2ccc4c66fd9e3403eb99c8567a3499405a371c687a83dc27`,
 and existing app data was preserved.
 
+- **Screen recording with sound — passed (2.87):** 2.87 was installed over 2.86
+  (installed hash
+  `8440db1c9aa54143c2287f8850c8a661a036859308e749856b69de687f072835`), with
+  app data preserved. The pre-fix `yt palmmy` recording had only a `vide` track
+  and `RECORD_AUDIO` was denied; the app had not asked for it. After revoking
+  the permission again, tapping Record in 2.87 showed **Allow PowerTV to record
+  audio?**; granting it led to the screen-capture prompt. On the final build
+  that prompt pre-selected **Entire screen** and showed **A single app —
+  Option disabled for “PowerTV”**. A recorded clip of the playing PALMY video
+  contained both `vide` and `soun` tracks; ffmpeg decoded **14.443 s** of stereo
+  AAC at 44.1 kHz with peak **−4.89 dBFS** and RMS **−18.5 dBFS**. A second
+  attempt with permission already granted opened the screen prompt directly;
+  denying it created no recording. See the
+  [audio analysis](docs/testing/honor-magic7-pro/recording-audio-analysis-2.87.txt),
+  [microphone prompt](docs/testing/honor-magic7-pro/recording-mic-permission-2.87.png)
+  and [full-display prompt](docs/testing/honor-magic7-pro/recording-full-display-prompt-2.87.png).
 - **Single player back arrow — passed (2.86):** 2.86 was installed over 2.85
   (installed hash
   `9101e71015af903b61d0728c0b868db8d35b31355b95bcad6c331bba05a734b4`), with
@@ -794,14 +829,21 @@ and existing app data was preserved.
   [playlist frame](docs/testing/honor-magic7-pro/youtube-playlist-visible-2.80.png)
   and [DevTools measurements](docs/testing/honor-magic7-pro/youtube-video-dom-2.80.txt).
 
-### Real-device check — HONOR X7 (2.83–2.86)
+### Real-device check — HONOR X7 (2.83–2.87)
 
-PowerTV **2.83**, **2.84**, **2.85** and then **2.86** were installed on an
-HONOR X7 (`JMS-L09`, Android 15, 800×1340, 240 dpi) over USB ADB, with app
-data preserved from the prior 2.74 baseline. The final 2.86 installed
+PowerTV **2.83**, **2.84**, **2.85**, **2.86** and then **2.87** were installed
+on an HONOR X7 (`JMS-L09`, Android 15, 800×1340, 240 dpi) over USB ADB, with
+app data preserved from the prior 2.74 baseline. The final 2.87 installed
 `base.apk` SHA-256 matched
-`9101e71015af903b61d0728c0b868db8d35b31355b95bcad6c331bba05a734b4`.
+`8440db1c9aa54143c2287f8850c8a661a036859308e749856b69de687f072835`.
 
+- **Recording prompt — passed (2.87):** 2.87 installed over 2.86 with data
+  preserved. `RECORD_AUDIO` was already granted, so tapping Record TV screen
+  opened Android 15's **Start recording or casting with PowerTV?** dialog with
+  **Entire screen** preselected and no single-app picker. The prompt was
+  cancelled; no recording started and no new file was created. The audio-track
+  verification was performed on the Magic 7 Pro. See the
+  [X7 recording prompt](docs/testing/honor-x7/recording-full-display-prompt-2.87.png).
 - **Single player back arrow — passed (2.86):** 2.86 installed over 2.85 and
   opened the YouTube `Soi Green Mango` channel. With the toolbar visible, the
   only back node was **Back to channel selection** at `[43,382][81,420]`; no
@@ -877,10 +919,10 @@ The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
 Android 13, 2560×1600) during development. The last on-device release on the
 Mi Pad was **2.73**, installed after updating from 2.72 and verified to
 launch; its on-device `base.apk` SHA-256 matched the shipped artifact.
-**2.74**, **2.75**, **2.80**, **2.81**, **2.82**, **2.83**, **2.84**, **2.85** and **2.86** were
+**2.74**, **2.75**, **2.80**, **2.81**, **2.82**, **2.83**, **2.84**, **2.85**, **2.86** and **2.87** were
 built and tested on the host; the Mi Pad dropped its ADB connection before they
 could be installed, so on-device verification of those builds on the Mi Pad is
-pending. 2.80–2.82 and 2.85–2.86 were verified on a HONOR Magic 7 Pro, and 2.82–2.86
+pending. 2.80–2.82 and 2.85–2.87 were verified on a HONOR Magic 7 Pro, and 2.82–2.87
 on a HONOR X7. Verified on the device:
 
 - first-launch database copy and the 44,614-channel guide, with real server
@@ -1097,7 +1139,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.86.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.87.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native

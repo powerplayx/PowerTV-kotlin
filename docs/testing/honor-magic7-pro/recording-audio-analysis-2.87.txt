@@ -1,0 +1,42 @@
+HONOR Magic 7 Pro — PowerTV screen recording audio analysis (2.87)
+Date: 2026-12-29 (Asia/Bangkok)
+
+Device: HONOR Magic 7 Pro, PTP-N49, Android 17.
+Recorded channel: yt palmmy (the existing YouTube Mix playlist).
+Analysis: MP4 box/handler inspection (vide/soun) plus decode with ffmpeg 9.0.2
+(imageio-ffmpeg 0.8.2) to 44.1 kHz, stereo PCM; peak/RMS measured with numpy.
+
+1. Pre-fix recording, user's existing clip
+   File: PowerTV_yt_palmmy_20261229_130106.mp4 (1,835,446 bytes, 13:01)
+   Tracks: vide only (no soun handler)
+   ffmpeg -vn: "Output file does not contain any stream"
+   App permission at diagnosis: android.permission.RECORD_AUDIO = denied
+   The app had gone straight to the screen-capture prompt without requesting
+   microphone permission, so ScreenRecorder created a video-only MP4.
+
+2. Diagnostic recording with RECORD_AUDIO granted via ADB (2.86)
+   File: PowerTV_yt_palmmy_20261229_130450.mp4 (4,251,813 bytes, 13:04:50)
+   Tracks: vide, soun
+   Decoded audio: 20.132 s, 2 channels, 44,100 Hz, peak -4.94 dBFS,
+   RMS -18.5 dBFS (per-second RMS varied around -18 dBFS).
+
+3. First 2.87 test: microphone prompt, then system Entire screen choice
+   File: PowerTV_yt_palmmy_20261229_131035.mp4 (3,120,459 bytes, 13:10:35)
+   Tracks: vide, soun
+   Decoded audio: 14.977 s, 2 channels, 44,100 Hz, peak -4.89 dBFS,
+   RMS -18.56 dBFS.
+
+4. Final 2.87 test: microphone prompt, then full-display prompt with
+   Entire screen preselected and "A single app" disabled for PowerTV
+   File: PowerTV_yt_palmmy_20261229_131436.mp4 (3,033,332 bytes, 13:14:36)
+   Tracks: vide, soun
+   Decoded audio: 14.443 s, 2 channels, 44,100 Hz, peak -4.89 dBFS,
+   RMS -18.5 dBFS.
+
+Cleanup: test clips 130450, 131035 and 131436 were removed from the device.
+The user's original 130106 clip was left untouched.
+The test recording flow was:
+  Record TV screen -> Allow PowerTV to record audio -> While using the app ->
+  Allow PowerTV to record/project the screen -> Entire screen -> Allow.
+With RECORD_AUDIO already granted, the next Record tap opened the screen
+capture prompt directly; denying it did not start a recording.
