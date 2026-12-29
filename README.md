@@ -53,15 +53,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.75` (versionCode `275`); versionName = `2.5 + build / 100` |
+| Version | `2.80` (versionCode `280`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.75> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.80> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.75.apk](dist/PowerTV-kotlin-2.75.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.80.apk](dist/PowerTV-kotlin-2.80.apk) (18.6 MB) |
 
 ### Features
 
@@ -113,6 +113,16 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   video embed carrying `list=…` so playback can continue through the list.
   Shorts, live, youtu.be and `music.youtube.com` links work in the Stream URL
   field too; the editor help text was updated to mention Clips and playlists.
+- **YouTube video visible (2.80):** Android WebView reported zero CSS height
+  for the old HTML/body/vh wrapper, leaving the YouTube iframe 0 px tall and
+  audio-only. The iframe is now sized explicitly from `window.innerWidth` /
+  `innerHeight` in device pixels: 16:9 centred in portrait and full height in
+  landscape. The WebView is kept on `View.LAYER_TYPE_HARDWARE` (factory,
+  `AndroidView.update` and after `onPageFinished`), grants protected-media
+  permission through `WebChromeClient`, and the app explicitly enables
+  hardware acceleration. On the Honor Magic 7 Pro the Clip now shows the
+  actual video frame with controls (`0:03 / 4:18`); the playlist shows its
+  video artwork.
 - On-device channel management: **Add channel** from the header, and **⋮ →
   Edit channel / Delete channel / Add or remove favourite** on each card.
   Includes validation, category/country pickers, a discard-changes guard and a
@@ -189,14 +199,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.75.apk](dist/PowerTV-kotlin-2.75.apk) to an
+Copy [dist/PowerTV-kotlin-2.80.apk](dist/PowerTV-kotlin-2.80.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.75.apk
+adb install -r dist/PowerTV-kotlin-2.80.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.75](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.75)
+GitHub release: [PowerTV Kotlin 2.80](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.80)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -241,16 +251,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `25`). Override it
+`build-number.txt` holds the current build number (currently `30`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=25 assembleRelease
+.\gradlew.bat -PbuildNumber=30 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.75` (build 25); subsequent releases use tags such as `v2.76`, `v2.77`, etc.
+is `v2.80` (build 30); subsequent releases use tags such as `v2.81`, `v2.82`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -629,31 +639,44 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.75.apk` | `886d0e52cf2ac6021cf692d0574b2b7e73161d677a13ebcdcff2cf7dfcdadc72` |
+| `dist/PowerTV-kotlin-2.80.apk` | `b517768ded6a5fbb2ccc4c66fd9e3403eb99c8567a3499405a371c687a83dc27` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
-### Real-device check — HONOR Magic 7 Pro (2.75)
+### Real-device check — HONOR Magic 7 Pro (2.80)
 
-PowerTV **2.75** was installed over 2.71 on an HONOR Magic 7 Pro (`PTP-N49`,
+PowerTV **2.80** was installed over 2.75 on an HONOR Magic 7 Pro (`PTP-N49`,
 Android 17, 1280×2800, 560 dpi) via ADB. The installed `base.apk` SHA-256
-matched the shipped artifact and existing app data was preserved.
+matched `b517768ded6a5fbb2ccc4c66fd9e3403eb99c8567a3499405a371c687a83dc27`,
+and existing app data was preserved.
 
-- **YouTube Clip channel:** added `YT Clip Test` with
-  `https://www.youtube.com/clip/UgkxU2HSeGL_NvmDJ-nQJrlLwllwMDBdGZFs` through
-  the editor. The embedded player's accessibility tree showed YouTube title
-  **The Ecstasy of Gold - (The Good, the Bad & the Ugly) - Harp Guitar Cover**
-  by Jamie Dupuis and **Replay Video** after the 15-second Clip range ended
-  (the original video is 4:17). Android audio showed the WebView player
-  starting and then releasing after the Clip.
-- **YouTube playlist channel:** added `YT Playlist Test` with
+- **YouTube Clip video — passed:** added `YT Clip Test` with
+  `https://www.youtube.com/clip/UgkxU2HSeGL_NvmDJ-nQJrlLwllwMDBdGZFs`. The
+  final 2.80 build shows the actual guitar video frame in a 16:9 player centred
+  in the portrait screen with YouTube controls (`0:03 / 4:18`); this is a real
+  device screenshot, not audio-only evidence. DevTools on the matching
+  diagnostic build measured the iframe at **365×205 CSS px** at 3.5× DPR
+  (1280×720 physical, centred y=1043–1760), with
+  `paused=false, currentTime=11.61 s, duration=257.24 s, videoWidth=1280,
+  videoHeight=720, readyState=4`.
+- **Clip range — passed:** at clip end the real screen shows the Replay
+  overlay. The video element measured `currentTime=15.000612 s` (the requested
+  `start=0&end=15` range) against the 257.241-second source, then paused.
+- **YouTube playlist — passed:** added `YT Clip Playlist Test` with
   `https://www.youtube.com/playlist?list=PL1tvQAnmA42ZqMId2hLmLXczhtz0vXn5G`.
-  The app's embedded WebView player showed `state:started` with
-  `usage=USAGE_MEDIA` via `AudioPlaybackConfiguration piid:16951` and was
-  still playing more than a minute later.
-- Both temporary channels were deleted through the app, the guide returned to
-  its original 44,615 channels, and all temporary on-device files were removed.
-  See the [HONOR Magic 7 Pro test report](docs/testing/honor-magic7-pro-device-test.md)
-  and [playback evidence](docs/testing/honor-magic7-pro/youtube-clip-player-ui-2.75.txt).
+  The 2.80 screenshot shows the playlist's video artwork visibly centred; the
+  WebView audio player remained `state:started` with `usage=USAGE_MEDIA`.
+- **Correction to 2.75:** 2.75 did play audio and expose the player UI, but the
+  video was actually black. Its iframe had become 0 px tall because the new
+  CSS depended on 100%/vh height that this Honor WebView resolved to zero.
+  2.80 sizes the iframe from `innerWidth`/`innerHeight` in device pixels and
+  keeps the WebView on a hardware layer.
+- All three temporary channels were deleted through the app; the guide
+  returned to its original 44,615 channels and temporary on-device files were
+  removed. The app was left on the guide.
+  See the [HONOR test report](docs/testing/honor-magic7-pro-device-test.md),
+  [Clip frame](docs/testing/honor-magic7-pro/youtube-clip-visible-2.80.png),
+  [playlist frame](docs/testing/honor-magic7-pro/youtube-playlist-visible-2.80.png)
+  and [DevTools measurements](docs/testing/honor-magic7-pro/youtube-video-dom-2.80.txt).
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
@@ -661,9 +684,9 @@ The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
 Android 13, 2560×1600) during development. The last on-device release on the
 Mi Pad was **2.73**, installed after updating from 2.72 and verified to
 launch; its on-device `base.apk` SHA-256 matched the shipped artifact.
-**2.74** and **2.75** were built and tested on the host; the Mi Pad dropped
-its ADB connection before either could be installed, so on-device verification
-of those two builds on the Mi Pad is pending. Verified on the device:
+**2.74**, **2.75** and **2.80** were built and tested on the host; the Mi Pad
+dropped its ADB connection before they could be installed, so on-device
+verification of those builds on the Mi Pad is pending. Verified on the device:
 
 - first-launch database copy and the 44,614-channel guide, with real server
   logos and placeholders for channels without logos;
@@ -795,9 +818,10 @@ of those two builds on the Mi Pad is pending. Verified on the device:
   `https://www.youtube-nocookie.com/embed/oxk3gWznyI8?autoplay=1&playsinline=1&rel=0&modestbranding=1&start=0&end=15`
   (1.16 s); that embed returned HTTP 200. The playlist embed for
   `PL1tvQAnmA42ZqMId2hLmLXczhtz0vXn5G` returned HTTP 200 and YouTube oEmbed
-  identified it as “Day Loading 🍸”. The playlist/Clip playback then passed
-  on the HONOR Magic 7 Pro (see above). A temporary live JVM test was removed
-  after the host check. The full suite is **42 tests**, lint **0 errors**.
+  identified it as “Day Loading 🍸”. The 2.75 on-device check on the HONOR
+  initially showed audio only; the **2.80 video-rendering fix passed on the
+  same device (see above)**. A temporary live JVM test was removed after the
+  host check. The full suite is **42 tests**, lint **0 errors**.
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was
@@ -877,7 +901,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.75.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.80.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native

@@ -8,9 +8,9 @@ Date: 2026-12-26
 | Android | 13 / API 33 |
 | Display | 2560×1600, density 360, landscape during the session |
 | Connection | Wireless debugging (`adb-c5e9a38d-8tHF21`, 192.168.1.114:37579) |
-| Final release APK | `dist/PowerTV-kotlin-2.75.apk` (versionName 2.75, versionCode 275) |
+| Final release APK | `dist/PowerTV-kotlin-2.80.apk` (versionName 2.80, versionCode 280) |
 | On-device APK SHA-256 | `091e3d1e19aecab437e6b8efb597d944e7b49cfc4ec2b9db7f9f3be407c25480` (last installed build: 2.73) |
-| 2.75 APK SHA-256 | `886d0e52cf2ac6021cf692d0574b2b7e73161d677a13ebcdcff2cf7dfcdadc72` (built and tested; tablet install pending) |
+| 2.80 APK SHA-256 | `b517768ded6a5fbb2ccc4c66fd9e3403eb99c8567a3499405a371c687a83dc27` (tested on HONOR Magic 7 Pro; Mi Pad install pending) |
 
 The same SHA-256 was read back from the installed
 `/data/app/.../com.powerplayx.powertv-.../base.apk` after installation.
@@ -43,10 +43,11 @@ infinite auto-loading with real 100-row pages and Previous/Next page controls;
 **2.73** fixes the cropped Android 12+ splash screen; **2.74** adds a
 **Try PowerPOS - sign up by email** link in the guide and on the website
 PowerPOS card; **2.75** accepts YouTube Clip and playlist URLs in the Stream
-URL field. The last on-device release is 2.73 (hash above); CH7on silent
+URL field; **2.80** fixes YouTube video rendering on the HONOR WebView. The last on-device release is 2.73 (hash above); CH7on silent
 reconnection was tested on 2.72 and the splash screen on 2.73. The Mi Pad
 dropped off ADB before 2.74/2.75 could be installed; 2.75 was separately
-verified on a HONOR Magic 7 Pro.
+tested on a HONOR Magic 7 Pro (audio only, video fixed in 2.80, which passed
+on that device).
 
 ## Results
 
@@ -89,7 +90,7 @@ verified on a HONOR Magic 7 Pro.
 | Splash screen (2.73) | **Passed.** Before the fix, a cold launch of 2.72 on the 1600x2560 portrait tablet showed app_icon (a full-bleed 256/512 px square bitmap) stretched to the 288dp splash canvas; Android 13's 192dp central mask clipped the bottom of the image so only the top of the **PowerTV** wordmark was visible. After installing 2.73, a cold launch from Home showed the complete circular badge: outer teal rings, TV outline with play triangle/antenna/stand and the full **PowerTV** wordmark, all centred with clear margin inside the visible circle. The new drawable is `drawable-nodpi/splash_icon.png` (864x864, transparent outside the 192dp safe circle), generated from the 512px app_icon at 600/864 scale; the launcher icon is unchanged. | [Before - wordmark cropped](mi5/splash-cropped-before-2.73.png), [After - complete splash](mi5/splash-fixed-2.73.png) |
 | PowerPOS signup link (2.74) | **UI tests passed; device install pending.** The smoke and 892x412dp phone-landscape Robolectric tests assert **Try PowerPOS - sign up by email**; the test screenshot shows it centred directly below the pager with five first-row channel cards still fully visible. Tapping calls the Compose UriHandler with `https://powerplayx.com/PowerPOS/`. Host check: that URL returns HTTP 200 at /PowerPOS/login.php and includes **Create your demo shop**, which offers signup.php (HTTP 200) asking for email + password. The local powerplayx.com homepage PowerPOS card now links to the same URL with bilingual **Try PowerPOS - sign up by email** text. | [Phone landscape with PowerPOS link](mi5/powerpos-link-phone-2.74.png) |
 | Install 2.75 (Mi Pad) | Pending on the Mi Pad. 2.75 was built, packaged, linted and tested; 2.75 was installed and fully tested on a HONOR Magic 7 Pro instead ([report](honor-magic7-pro-device-test.md)). The installed Mi Pad build remains 2.73. | - |
-| YouTube Clip and playlist stream URLs (2.75) | **Passed on HONOR Magic 7 Pro; Mi Pad pending.** PlaybackResolverTest (11 cases) verifies playlist, video+list and Clip planning; live host parsing of a real Clip URL and playlist embed checks passed (42 tests total, lint 0 errors). On the HONOR Magic 7 Pro, a real `/clip/...` channel loaded the correct YouTube title and ended at the 15-second clip range; a playlist channel kept WebView audio `state:started` for over a minute. Full evidence: [HONOR report](honor-magic7-pro-device-test.md). | [Clip UI nodes](honor-magic7-pro/youtube-clip-player-ui-2.75.txt), [playlist audio](honor-magic7-pro/youtube-playlist-audio-2.75.txt) |
+| YouTube Clip and playlist stream URLs (2.75; video fixed in 2.80) | PlaybackResolverTest (11 cases) verifies playlist, video+list and Clip planning; host and live resolver checks passed (42 tests, lint 0 errors). **Correction:** the first 2.75 test on the HONOR was audio-only (the iframe became 0 px tall); 2.75 initially passed only the resolver/UI/audio checks. **2.80 re-test on the same HONOR passed with visible video:** the Clip frame showed at 0:03/4:18 and paused at 15.0 s; the playlist artwork/video was visible. Full evidence: [2.80 HONOR report](honor-magic7-pro-device-test.md). | [Visible Clip frame](honor-magic7-pro/youtube-clip-visible-2.80.png), [visible playlist](honor-magic7-pro/youtube-playlist-visible-2.80.png), [DOM measurements](honor-magic7-pro/youtube-video-dom-2.80.txt) |
 | Safety cleanup | The final 2.73 APK was removed from Download and temporary package-verifier settings were restored to unset. App data was preserved from the CH7on test; PowerTV is left on the saved CH7on player with location/audio permissions granted. Temporary accelerometer_rotation/user_rotation lock (1/0) was restored to automatic/0. | [CH7on after Try again](mi5/ch7on-after-retry-2.72.png) |
 | Silent reconnection - CH7on (2.72) | **Passed.** Opened CH7on from the Thailand guide and confirmed live channel-7 HD video with the `LIVE` bug. A temporary invalid Private DNS entry forced ExoPlayer **error code 2001** while keeping ADB connected. Log: `silent reconnect round=1 waitMs=1000`; the tablet screen during retry was a black player with only the buffering spinner and **no error panel / no error_like_nodes**. After DNS was restored, CH7on returned to live video without pressing anything. A sustained DNS outage produced rounds **1-6** with waitMs **1000, 2000, 4000, 8000, 15000, 30000**; only after round 6 did the app show **Playback unavailable** ("This stream could not be reached. Check the connection or try another channel.") with **Try again** / **Back to guide**. After restoring DNS, tapping **Try again** resumed live video. DNS (`private_dns_mode`/`private_dns_specifier`), HTTP proxy and package-verifier settings were returned to `null`. | [CH7on playing](mi5/ch7on-playback-2.72.png), [only spinner while reconnecting](mi5/ch7on-reconnecting-2.72.png), [live again after silent reconnect](mi5/ch7on-reconnected-2.72.png), [real error after retries](mi5/ch7on-error-after-retries-2.72.png), [after Try again](mi5/ch7on-after-retry-2.72.png), [retry log](mi5/ch7on-reconnect-log-2.72.txt) |
 
@@ -320,7 +321,22 @@ check for couch-remote focus inside the full-screen player overlay.
     existing WebView, and retries via Try again (`ytReload`). The editor help
     text now mentions Clips and playlists. PlaybackResolverTest adds two cases
     (42 tests total; 38 pure JVM); live host parsing of a real Clip URL passed;
-    the embed and playlist embed URLs returned HTTP 200. On-device Clip and
-    playlist playback passed on a HONOR Magic 7 Pro (see
-    [that report](honor-magic7-pro-device-test.md)); Mi Pad install remains
-    pending because the tablet was offline.
+    the embed and playlist embed URLs returned HTTP 200. The first on-device
+    2.75 check on a HONOR Magic 7 Pro showed audio only; see item 30 and
+    [that report](honor-magic7-pro-device-test.md) for the 2.80 visible-video
+    fix and pass. Mi Pad install remains pending because the tablet was offline.
+30. In 2.80 `PlayerScreen` fixes YouTube video that was black/audio-only on the
+    HONOR Magic 7 Pro (Android 17, WebView 159). DevTools showed the old
+    `html`/`body`/`vh` CSS gave `iframe.getBoundingClientRect().height = 0`
+    even while the `<video>` decoded frames. The WebView HTML now sizes the
+    iframe from `window.innerWidth` / `innerHeight` in explicit device pixels:
+    16:9 centred in portrait, full height in landscape, with a resize handler.
+    Measured 365x205 CSS px at 3.5 DPR (1280x720 physical, y 1043-1760);
+    `videoWidth=1280`, `videoHeight=720`, `currentTime=11.61 s`, paused false,
+    readyState 4. The clip stopped at `currentTime=15.000612 s` on a 257.241 s
+    source. Hardware-layer enforcement remains in factory/update/onPageFinished
+    with `WebChromeClient` protected-media grant and explicit manifest hardware
+    acceleration. The temporary debugging hook was removed from the shipped
+    2.80 APK. Final screenshots show visible guitar video (0:03 / 4:18) and
+    visible playlist artwork. All three temporary channels were deleted and the
+    guide restored to 44,615 channels; app data otherwise preserved.

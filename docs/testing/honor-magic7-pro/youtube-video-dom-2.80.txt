@@ -1,0 +1,35 @@
+Honor Magic 7 Pro (PTP-N49, HONOR, Android 17) - PowerTV 2.80
+WebView DevTools measurement during the YouTube Clip test (2026-12-29)
+
+Test build: 2.80 with WebView debugging temporarily enabled for measurement.
+Final 2.80 removes the debugging hook and keeps the same layout/video code.
+
+Top page:
+  iframe.getBoundingClientRect() = [x=0, y=298, width=365.0, height=205.0] CSS px
+  window.innerWidth/innerHeight = 365 x 800 CSS px
+  devicePixelRatio = 3.5
+  -> physical player area = 1280 x 720, centred at y = 1043..1760
+
+YouTube iframe (content verified through an isolated DevTools world):
+  document.querySelectorAll("video").length = 1
+  paused = false
+  ended = false
+  currentTime = 11.612554 s
+  duration = 257.241 s
+  videoWidth = 1280
+  videoHeight = 720
+  readyState = 4 (HAVE_ENOUGH_DATA)
+  title = "The Ecstasy of Gold - (The Good, the Bad & the Ugly) - Harp Guitar Cover - YouTube"
+
+Earlier 2.78 measurement of the same Clip URL (before the iframe sizing fix)
+still showed the video element itself decoded correctly at the clip end:
+  paused = true, ended = false, currentTime = 15.000612 s, duration = 257.241 s
+  videoWidth = 854, videoHeight = 480, readyState = 4
+  - i.e. the requested Clip range start=0, end=15 is honoured even though the
+    source video is 257.241 seconds long. The old 0px-tall iframe was why only
+    sound was visible on 2.75.
+
+Final 2.80 adb screenshots:
+  youtube-clip-visible-2.80.png   - guitar video frame with YouTube controls at 0:03 / 4:18
+  youtube-clip-ended-2.80.png     - Clip end / Replay overlay
+  youtube-playlist-visible-2.80.png - playlist channel showing the visible video artwork

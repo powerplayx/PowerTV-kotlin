@@ -1,4 +1,4 @@
-# PowerTV 2.75 — HONOR Magic 7 Pro device test
+# HONOR Magic 7 Pro device test — PowerTV 2.80
 
 Date: **2026-12-29** (Asia/Bangkok)
 
@@ -8,35 +8,59 @@ Date: **2026-12-29** (Asia/Bangkok)
 | Android | 17 |
 | Display | 1280×2800, 560 dpi, portrait |
 | Connection | Wireless ADB (`adb-AXUG025107000377-hiHbi5`) |
-| Final release APK | `dist/PowerTV-kotlin-2.75.apk` (versionName 2.75, versionCode 275) |
-| On-device APK SHA-256 | `886d0e52cf2ac6021cf692d0574b2b7e73161d677a13ebcdcff2cf7dfcdadc72` |
-| Previous installed build | 2.71 (versionCode 271) |
+| Final tested APK | `dist/PowerTV-kotlin-2.80.apk` (versionName 2.80, versionCode 280) |
+| On-device APK SHA-256 | `b517768ded6a5fbb2ccc4c66fd9e3403eb99c8567a3499405a371c687a83dc27` |
+| Prior build tested | 2.75 (had audio-only YouTube playback on this device) |
 
-`adb install -r PowerTV-kotlin-2.75.apk` returned **Success**. The installed
-`base.apk` was read back and its SHA-256 matched the release artifact. Existing
+`adb install -r PowerTV-kotlin-2.80.apk` returned **Success** over 2.75.
+The installed `base.apk` SHA-256 matched the final release artifact and existing
 app data was preserved.
 
-## Results
+## 2.80 video-rendering result
 
 | Area | Result | Evidence |
 |---|---|---|
-| Install and launch | Passed. 2.75 installed over 2.71 via ADB; the installed hash matched. The guide opened with the existing data and 44,615 channels. | [Guide after cleanup](honor-magic7-pro/guide-after-cleanup-2.75.png) |
-| Editor accepts YouTube Clip URL | Passed. Added a temporary channel named `YT Clip Test` with Stream URL `https://www.youtube.com/clip/UgkxU2HSeGL_NvmDJ-nQJrlLwllwMDBdGZFs`. Validation accepted it, the channel appeared in a `YT Clip` search, and the editor help text mentioned YouTube video, Shorts, Clip and playlist URLs. | [Clip player UI nodes](honor-magic7-pro/youtube-clip-player-ui-2.75.txt) |
-| YouTube Clip playback | **Passed.** The channel opened in the embedded YouTube player. The WebView accessibility tree showed YouTube title **The Ecstasy of Gold - (The Good, the Bad & the Ugly) - Harp Guitar Cover**, channel **Jamie Dupuis**, and **Replay Video**. The original video is 4:17, but the resolved Clip embed used `start=0&end=15`; the player reached its end and offered Replay instead of continuing through the full original video. `dumpsys audio` recorded the app's WebView audio player piid 16943 starting at 10:39:07 and stopping/releasing after the Clip. | [Clip player UI nodes](honor-magic7-pro/youtube-clip-player-ui-2.75.txt) |
-| YouTube playlist playback | **Passed.** Added a temporary channel named `YT Playlist Test` with Stream URL `https://www.youtube.com/playlist?list=PL1tvQAnmA42ZqMId2hLmLXczhtz0vXn5G`. After opening it, Android's audio service showed the app's WebView player (piid 16951, uid 10447, pid 12128, AAudio) **state:started**, `usage=USAGE_MEDIA`, sample rate 48000. The audio focus request came from `org.chromium.content.browser.AudioFocusDelegate`; the playlist audio player was still started more than a minute later (started 10:40:54, verified 10:42:16). | [Playlist audio evidence](honor-magic7-pro/youtube-playlist-audio-2.75.txt) |
-| Cleanup | Passed. Both temporary channels were deleted through **Options → Delete channel**, including the confirmation dialog. The guide returned to its original 44,615 channels, search was cleared, and app data was otherwise preserved. Temporary on-device dump/screenshot files were removed; the app was left on the guide. | [Guide after cleanup](honor-magic7-pro/guide-after-cleanup-2.75.png) |
+| YouTube Clip — visible video | **Passed.** Added a temporary `YT Clip Test` channel with `https://www.youtube.com/clip/UgkxU2HSeGL_NvmDJ-nQJrlLwllwMDBdGZFs`. The final 2.80 build showed the actual guitar video frame in a 16:9 player, centred vertically on the portrait screen, with YouTube controls showing **0:03 / 4:18**. This was confirmed by a real `adb screencap` image, not audio state alone. | [Visible Clip video](honor-magic7-pro/youtube-clip-visible-2.80.png) |
+| Clip timing | **Passed.** The requested embed was `start=0&end=15` seconds. DevTools measured the underlying video element at `currentTime=15.000612 s` against a source duration of `257.241 s`; at the end the screenshot shows YouTube's Replay overlay. | [Clip end / Replay](honor-magic7-pro/youtube-clip-ended-2.80.png), [DOM measurements](honor-magic7-pro/youtube-video-dom-2.80.txt) |
+| YouTube playlist — visible video | **Passed.** Added `YT Clip Playlist Test` with `https://www.youtube.com/playlist?list=PL1tvQAnmA42ZqMId2hLmLXczhtz0vXn5G`. The final build showed the playlist's video artwork visibly centred in the same 16:9 player area. Audio service showed the app's WebView player active. | [Visible playlist video](honor-magic7-pro/youtube-playlist-visible-2.80.png), [audio evidence](honor-magic7-pro/youtube-playlist-audio-2.75.txt) |
+| Cleanup | **Passed.** Deleted all three temporary channels (`YT Clip Test`, `YT Video Test`, `YT Clip Playlist Test`) through **Options → Delete channel**; returned the cleared guide to its original **44,615 channels**. Temporary on-device dump/screenshot files were removed. The app was left on the guide with 2.80 installed. | [Guide after cleanup](honor-magic7-pro/guide-after-cleanup-2.80.png) |
 
-## Notes
+## Root cause and fix
 
-- The color screenshot API on the HONOR returned a black frame while the
-  embedded YouTube/DRM WebView was active, so playback evidence is recorded as
-  the WebView accessibility nodes and Android audio-service state instead.
-- The Clip URL resolved through the app's `YouTubeClipResolver` to:
+- **Why 2.75 was audio-only:** the embedded YouTube page loaded and played
+  audio, but its video was black. On this Honor's WebView (159.0.8154.107,
+  Android 17), the old `html`/`body`/`vh` height CSS resolved to **0 px** for
+  the iframe. DevTools measured `iframe.getBoundingClientRect()` as
+  width `365.0`, height `0.0` while the underlying `<video>` was decoding
+  correctly. A 0 px-tall iframe still plays sound but can never show a frame.
+- **2.80 fix:** the wrapper now sets the iframe dimensions from
+  `window.innerWidth` / `window.innerHeight` in explicit device pixels:
+  16:9 (`height = round(width * 9 / 16)`) centred vertically in portrait,
+  full height in landscape, with a resize handler. The iframe measured
+  **365×205 CSS px** at 3.5× DPR = **1280×720 physical px**, positioned at
+  y=1043–1760.
+- The WebView is kept on `View.LAYER_TYPE_HARDWARE` in the factory, in
+  `AndroidView.update`, and re-applied after `onPageFinished`; it has a
+  `WebChromeClient` granting `RESOURCE_PROTECTED_MEDIA_ID`, and the manifest
+  sets `android:hardwareAccelerated="true"`. These cover Android WebView's
+  video-surface overlay path on devices like this one.
+- DevTools on the matching diagnostic build measured the video element while
+  playing: `paused=false`, `currentTime=11.612554 s`, `duration=257.241 s`,
+  `videoWidth=1280`, `videoHeight=720`, `readyState=4`.
+- A temporary diagnostic hook (`WebView.setWebContentsDebuggingEnabled(true)`)
+  was used only for measurement and removed from the shipped 2.80 APK.
 
-  `https://www.youtube-nocookie.com/embed/NiXD4xVJM5Y?autoplay=1&playsinline=1&rel=0&modestbranding=1&start=0&end=15`
+## Correction to the 2.75 test
 
-- The Playlist URL was converted by `PlaybackResolver` to:
+An earlier 2.75 report marked YouTube Clip/playlist playback as passed based
+on the YouTube accessibility tree and active audio. That was incomplete: audio
+played and the UI existed, but the video area was actually black/0 px tall on
+this Honor. The 2.80 result above supersedes it with visible real video frames.
 
-  `https://www.youtube-nocookie.com/embed/videoseries?list=PL1tvQAnmA42ZqMId2hLmLXczhtz0vXn5G&autoplay=1&playsinline=1&rel=0&modestbranding=1`
+## Evidence files
 
-- No verifier, proxy, DNS or rotation settings were changed on this device.
+- `youtube-clip-visible-2.80.png` — final 2.80, Clip playing with visible video
+- `youtube-clip-ended-2.80.png` — final 2.80, Clip end / Replay overlay
+- `youtube-playlist-visible-2.80.png` — final 2.80, playlist artwork/video visible
+- `youtube-video-dom-2.80.txt` — DevTools iframe geometry and `<video>` state
+- `guide-after-cleanup-2.80.png` — guide restored after deleting test channels

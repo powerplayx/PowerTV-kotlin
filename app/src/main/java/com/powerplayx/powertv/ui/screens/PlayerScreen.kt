@@ -18,7 +18,10 @@ import android.util.Log
 import android.view.KeyEvent as AndroidKeyEvent
 import android.view.PixelCopy
 import android.view.SurfaceView
+import android.view.View
 import android.view.ViewGroup
+import android.webkit.PermissionRequest
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -749,6 +752,15 @@ private fun PlayerContent(
                                         focusedControl = null
                                     },
                                 )
+                            },
+                            update = { web ->
+                                // Keep the WebView on its own hardware layer after it
+                                // attaches. Without this, Chromium may put the video
+                                // surface on the system overlay below the app window,
+                                // leaving only audio on some devices (e.g. Honor).
+                                if (web.layerType != View.LAYER_TYPE_HARDWARE) {
+                                    web.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                                }
                             },
                             onRelease = { view ->
                                 view.keepScreenOn = false
@@ -1490,6 +1502,7 @@ private fun createYouTubeWebView(
 ): WebView {
     return WebView(context).apply {
         setBackgroundColor(AndroidColor.BLACK)
+        setLayerType(View.LAYER_TYPE_HARDWARE, null)
         keepScreenOn = true
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
@@ -1500,6 +1513,23 @@ private fun createYouTubeWebView(
         settings.allowFileAccess = false
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         settings.userAgentString = settings.userAgentString + " PowerTV/3.0"
+        webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                val protectedMedia = request.resources.filter {
+                    it == PermissionRequest.RESOURCE_PROTECTED_MEDIA_ID
+                }
+                Log.i(
+                    PLAYBACK_LOG_TAG,
+                    "YouTube permission request resources=${request.resources.joinToString()} " +
+                        "granted=${protectedMedia.isNotEmpty()}",
+                )
+                if (protectedMedia.isNotEmpty()) {
+                    request.grant(protectedMedia.toTypedArray())
+                } else {
+                    request.deny()
+                }
+            }
+        }
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val host = request?.url?.host.orEmpty().lowercase()
@@ -1524,6 +1554,18 @@ private fun createYouTubeWebView(
                     onError("The YouTube player could not load. Check the connection and try again.")
                 }
             }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                Log.i(
+                    PLAYBACK_LOG_TAG,
+                    "YouTube page finished layer=${view?.layerType} hardware=${view?.isHardwareAccelerated}",
+                )
+                view?.postDelayed({
+                    view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                    Log.i(PLAYBACK_LOG_TAG, "YouTube layer re-applied=${view.layerType}")
+                }, 1_200L)
+            }
         }
         val safeEmbed = embedUrl
             .replace("&", "&amp;")
@@ -1532,9 +1574,18 @@ private fun createYouTubeWebView(
         val html = "<!doctype html><html><head>" +
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, maximum-scale=1\">" +
             "<style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}" +
-            "iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head><body>" +
-            "<iframe src=\"$safeEmbed\" title=\"YouTube player\" " +
+            "body{position:relative}" +
+            "iframe{position:fixed;left:0;top:0;display:block;border:0;background:#000}</style></head><body>" +
+            "<iframe id=\"ytplayer\" src=\"$safeEmbed\" title=\"YouTube player\" " +
             "allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\" allowfullscreen></iframe>" +
+            // Some WebView builds report zero CSS height for html/body/vh here,
+            // making the iframe 0 px tall (audio only). Size the iframe in
+            // device pixels directly: 16:9 centred in portrait, full in landscape.
+            "<script>(function(){var f=document.getElementById('ytplayer');" +
+            "function fit(){var w=window.innerWidth,h=window.innerHeight,fh,top;" +
+            "if(w>h){fh=h;top=0;}else{fh=Math.round(w*9/16);top=Math.max(0,Math.round((h-fh)/2));}" +
+            "f.style.width=w+'px';f.style.height=fh+'px';f.style.top=top+'px';}" +
+            "fit();window.addEventListener('resize',fit);})();</script>" +
             "</body></html>"
         loadDataWithBaseURL(
             "https://powerplayx.com/",
