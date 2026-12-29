@@ -16,9 +16,10 @@ data class PlaybackAttempt(
 data class PlaybackPlan(
     val attempts: List<PlaybackAttempt>,
     val youtubeEmbeds: List<String>,
+    val youtubeClips: List<String> = emptyList(),
 ) {
     val hasDirect: Boolean get() = attempts.isNotEmpty()
-    val hasYouTube: Boolean get() = youtubeEmbeds.isNotEmpty()
+    val hasYouTube: Boolean get() = youtubeEmbeds.isNotEmpty() || youtubeClips.isNotEmpty()
     val hasAnySource: Boolean get() = hasDirect || hasYouTube
 }
 
@@ -32,24 +33,37 @@ object PlaybackResolver {
     fun plan(channel: Channel): PlaybackPlan {
         val urls = ArrayList<String>()
         val embeds = ArrayList<String>()
+        val clips = ArrayList<String>()
 
         fun addEmbed(embedUrl: String?) {
             if (embedUrl != null && embedUrl !in embeds) embeds += embedUrl
         }
 
-        fun addHttpCandidate(candidate: String?) {
+        fun addYouTube(candidate: String?): Boolean {
             val url = candidate?.trim().orEmpty()
-            if (url.isEmpty() || !httpUrl.matches(url)) return
+            if (url.isEmpty()) return false
             val embed = youtubeEmbed(url)
             if (embed != null) {
                 addEmbed(embed)
-            } else if (url !in urls) {
-                urls += url
+                return true
             }
+            val clip = YouTubeClipResolver.link(url)
+            if (clip != null) {
+                if (clip !in clips) clips += clip
+                return true
+            }
+            return false
+        }
+
+        fun addHttpCandidate(candidate: String?) {
+            val url = candidate?.trim().orEmpty()
+            if (url.isEmpty() || !httpUrl.matches(url)) return
+            if (addYouTube(url)) return
+            if (url !in urls) urls += url
         }
         addHttpCandidate(channel.url)
         channel.streamUrls.forEach(::addHttpCandidate)
-        channel.youtubeUrls.forEach { addEmbed(youtubeEmbed(it)) }
+        channel.youtubeUrls.forEach { addYouTube(it) }
 
         val attempts = ArrayList<PlaybackAttempt>()
         for (url in urls) {
@@ -65,6 +79,7 @@ object PlaybackResolver {
         return PlaybackPlan(
             attempts = attempts.take(MAX_ATTEMPTS),
             youtubeEmbeds = embeds.take(MAX_YOUTUBE_EMBEDS),
+            youtubeClips = clips.take(MAX_YOUTUBE_EMBEDS),
         )
     }
 
@@ -81,8 +96,10 @@ object PlaybackResolver {
     }
 
     /**
-     * Converts a YouTube embed/watch/live/short URL into a privacy-enhanced
-     * embed URL that can be shown in the app's WebView fallback.
+     * Converts YouTube video, Shorts, live, embed, watch and playlist URLs
+     * into a privacy-enhanced embed URL for the app's WebView fallback.
+     * Clips are resolved separately (they need the original video ID and
+     * clip timing from the clip page).
      */
     fun youtubeEmbed(raw: String?): String? {
         val value = raw?.trim().orEmpty()
@@ -91,17 +108,52 @@ object PlaybackResolver {
         val host = uri.host.orEmpty().lowercase()
             .removePrefix("www.")
             .removePrefix("m.")
+            .removePrefix("music.")
         if (host != "youtube.com" && host != "youtu.be" && host != "youtube-nocookie.com") return null
         val segments = uri.path.orEmpty().split('/').filter { it.isNotBlank() }
+        if (segments.firstOrNull() == "clip") return null
+        val playlistId = queryValue(uri.rawQuery, "list")
+            ?.takeIf { playlistIdPattern.matches(it) }
         val id = when {
             host == "youtu.be" -> segments.firstOrNull()
             segments.firstOrNull() == "watch" -> queryValue(uri.rawQuery, "v")
             segments.firstOrNull() in setOf("embed", "shorts", "live", "v") -> segments.getOrNull(1)
             else -> null
-        } ?: return null
-        if (!videoId.matches(id)) return null
-        return "https://www.youtube-nocookie.com/embed/$id?autoplay=1&playsinline=1&rel=0&modestbranding=1"
+        }
+        val isPlaylistPath = segments.firstOrNull() == "playlist" ||
+            (playlistId != null && segments.firstOrNull() in setOf("watch", "embed"))
+        if (id == "videoseries" && segments.firstOrNull() == "embed") {
+            return playlistId?.let(::youtubePlaylistEmbed)
+        }
+        if (id == null || !videoId.matches(id)) {
+            return if (isPlaylistPath) playlistId?.let(::youtubePlaylistEmbed) else null
+        }
+        return youtubeVideoEmbed(id, playlistId)
     }
+
+    private fun youtubeVideoEmbed(videoId: String, playlistId: String?): String =
+        "https://www.youtube-nocookie.com/embed/$videoId?${youtubePlayerQuery(playlistId)}"
+
+    private fun youtubePlaylistEmbed(playlistId: String): String =
+        "https://www.youtube-nocookie.com/embed/videoseries?${youtubePlayerQuery(playlistId)}"
+
+    internal fun youtubeClipEmbed(videoId: String, startSeconds: Int, endSeconds: Int): String =
+        "https://www.youtube-nocookie.com/embed/$videoId?" +
+            youtubePlayerQuery(startSeconds = startSeconds, endSeconds = endSeconds)
+
+    private fun youtubePlayerQuery(
+        playlistId: String? = null,
+        startSeconds: Int? = null,
+        endSeconds: Int? = null,
+    ): String = buildList {
+        if (playlistId != null) add("list=$playlistId")
+        add("autoplay=1")
+        add("playsinline=1")
+        add("rel=0")
+        add("modestbranding=1")
+        if (startSeconds != null) add("start=$startSeconds")
+        if (endSeconds != null) add("end=$endSeconds")
+    }.joinToString("&")
 
     private fun queryValue(query: String?, key: String): String? {
         if (query.isNullOrBlank()) return null
@@ -113,4 +165,5 @@ object PlaybackResolver {
 
     private const val MAX_ATTEMPTS = 10
     private const val MAX_YOUTUBE_EMBEDS = 6
+    private val playlistIdPattern = Regex("^[A-Za-z0-9_-]{2,200}$")
 }

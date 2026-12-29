@@ -130,6 +130,82 @@ class PlaybackResolverTest {
     }
 
     @Test
+    fun playlistUrlsBecomePlaylistEmbedsOrVideoListEmbeds() {
+        val playlistId = "PL1234567890AbCdEf"
+        val barePlaylist = PlaybackResolver.plan(
+            channel(url = "https://www.youtube.com/playlist?list=$playlistId&si=share"),
+        )
+        assertFalse(barePlaylist.hasDirect)
+        assertTrue(barePlaylist.hasYouTube)
+        assertEquals(
+            "https://www.youtube-nocookie.com/embed/videoseries?list=$playlistId" +
+                "&autoplay=1&playsinline=1&rel=0&modestbranding=1",
+            barePlaylist.youtubeEmbeds.single(),
+        )
+
+        // A watch link copied from a playlist keeps the current video and
+        // passes the list to the embedded player so it can continue through it.
+        val watchInPlaylist = PlaybackResolver.youtubeEmbed(
+            "https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=$playlistId",
+        )
+        assertEquals(
+            "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?list=$playlistId" +
+                "&autoplay=1&playsinline=1&rel=0&modestbranding=1",
+            watchInPlaylist,
+        )
+        assertEquals(
+            "https://www.youtube-nocookie.com/embed/videoseries?list=$playlistId" +
+                "&autoplay=1&playsinline=1&rel=0&modestbranding=1",
+            PlaybackResolver.youtubeEmbed(
+                "https://www.youtube-nocookie.com/embed/videoseries?list=$playlistId",
+            ),
+        )
+        assertEquals(
+            "https://www.youtube-nocookie.com/embed/videoseries?list=$playlistId" +
+                "&autoplay=1&playsinline=1&rel=0&modestbranding=1",
+            PlaybackResolver.youtubeEmbed("https://www.youtube.com/watch?list=$playlistId"),
+        )
+        assertNull(PlaybackResolver.youtubeEmbed("https://www.youtube.com/playlist?list=has spaces"))
+    }
+
+    @Test
+    fun youTubeClipUrlIsPlannedAndPageParsingBuildsTimedEmbed() {
+        val clipId = "Ugkxv7BLucV2Yhqej6SGjNBs9nxjlujf2vaF"
+        val clipUrl = "https://youtube.com/clip/$clipId?si=kNcE5aUDKO8bVkBL"
+        val canonical = "https://www.youtube.com/clip/$clipId"
+        assertEquals(canonical, YouTubeClipResolver.link(clipUrl))
+        assertNull(PlaybackResolver.youtubeEmbed(clipUrl))
+
+        val plan = PlaybackResolver.plan(channel(url = clipUrl))
+        assertFalse(plan.hasDirect)
+        assertTrue(plan.hasYouTube)
+        assertTrue(plan.youtubeEmbeds.isEmpty())
+        assertEquals(listOf(canonical), plan.youtubeClips)
+
+        val html = "<html><script>VAR {\"externalVideoId\":\"oxk3gWznyI8\"," +
+            "\"clipConfig\":{\"postId\":\"$clipId\",\"startTimeMs\":\"90500\",\"endTimeMs\":\"121250\"}};</script></html>"
+        val clip = YouTubeClipResolver.parsePage(html, expectedClipId = clipId)
+        assertNotNull(clip)
+        assertEquals(YouTubeClip("oxk3gWznyI8", 90, 122), clip)
+        assertEquals(
+            "https://www.youtube-nocookie.com/embed/oxk3gWznyI8" +
+                "?autoplay=1&playsinline=1&rel=0&modestbranding=1&start=90&end=122",
+            YouTubeClipResolver.resolve(clipUrl) { requested ->
+                assertTrue(requested.endsWith("?hl=en"))
+                html
+            },
+        )
+        assertNull(YouTubeClipResolver.parsePage(html, expectedClipId = "UgkxDifferentClipId000000000000000000000000"))
+        assertNull(YouTubeClipResolver.resolve(clipUrl) { "<html>not a clip page</html>" })
+
+        // Older/minimal clip pages expose the original video in the current
+        // video endpoint rather than externalVideoId.
+        val endpointHtml = "\"currentVideoEndpoint\":{\"watchEndpoint\":{\"videoId\":\"oxk3gWznyI8\"}}" +
+            "\"clipConfig\":{\"postId\":\"$clipId\",\"startTimeMs\":\"0\",\"endTimeMs\":\"15000\"}"
+        assertEquals(YouTubeClip("oxk3gWznyI8", 0, 15), YouTubeClipResolver.parsePage(endpointHtml))
+    }
+
+    @Test
     fun nonYouTubeAndMalformedLinksAreRejected() {
         assertNull(PlaybackResolver.youtubeEmbed("https://example.com/embed/dQw4w9WgXcQ"))
         assertNull(PlaybackResolver.youtubeEmbed("https://youtu.be/too-short"))

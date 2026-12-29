@@ -136,6 +136,7 @@ import com.powerplayx.powertv.playback.PlaybackAttempt
 import com.powerplayx.powertv.playback.PlaybackPlan
 import com.powerplayx.powertv.playback.PlaybackResolver
 import com.powerplayx.powertv.playback.PlaybackRetryPolicy
+import com.powerplayx.powertv.playback.YouTubeClipResolver
 import com.powerplayx.powertv.recording.ScreenRecordingController
 import com.powerplayx.powertv.ui.MainViewModel
 import com.powerplayx.powertv.ui.PlayerUi
@@ -156,9 +157,11 @@ import com.powerplayx.powertv.ui.theme.PowerOnAccent
 import com.powerplayx.powertv.ui.theme.PowerSurface
 import com.powerplayx.powertv.ui.theme.PowerText
 import com.powerplayx.powertv.util.LogoUrl
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
 private enum class PlayerMode {
@@ -217,6 +220,14 @@ private fun PlayerContent(
     var retryTick by remember { mutableIntStateOf(0) }
     var silentRetryRound by remember { mutableIntStateOf(0) }
     var ytReload by remember { mutableIntStateOf(0) }
+    var youtubeEmbedUrl by remember { mutableStateOf(plan.youtubeEmbeds.firstOrNull()) }
+    var youtubeResolveBusy by remember {
+        mutableStateOf(
+            initialMode == PlayerMode.YOUTUBE &&
+                plan.youtubeEmbeds.isEmpty() &&
+                plan.youtubeClips.isNotEmpty(),
+        )
+    }
     var isPlaying by remember { mutableStateOf(false) }
     var isMuted by remember {
         mutableStateOf(playerPrefs.getBoolean(KEY_PLAYER_MUTED, false))
@@ -384,6 +395,35 @@ private fun PlayerContent(
         if (isPlaying) {
             delay(3_000)
             if (isPlaying) silentRetryRound = 0
+        }
+    }
+
+    LaunchedEffect(mode, ytReload, plan.youtubeEmbeds, plan.youtubeClips) {
+        if (mode != PlayerMode.YOUTUBE) return@LaunchedEffect
+        val immediate = plan.youtubeEmbeds.firstOrNull()
+        if (immediate != null) {
+            youtubeEmbedUrl = immediate
+            youtubeResolveBusy = false
+            return@LaunchedEffect
+        }
+        val clipLink = plan.youtubeClips.firstOrNull()
+        if (clipLink == null) {
+            youtubeEmbedUrl = null
+            youtubeResolveBusy = false
+            return@LaunchedEffect
+        }
+        youtubeEmbedUrl = null
+        youtubeResolveBusy = true
+        val resolved = withContext(Dispatchers.IO) {
+            YouTubeClipResolver.resolve(clipLink)
+        }
+        if (resolved != null) {
+            youtubeEmbedUrl = resolved
+            youtubeResolveBusy = false
+            errorMessage = null
+        } else {
+            youtubeResolveBusy = false
+            errorMessage = "Could not load this YouTube clip. Check the connection and try again."
         }
     }
 
@@ -696,26 +736,29 @@ private fun PlayerContent(
             }
 
             PlayerMode.YOUTUBE -> {
-                key(ytReload) {
-                    AndroidView(
-                        factory = { viewContext ->
-                            createYouTubeWebView(
-                                context = viewContext,
-                                embedUrl = plan.youtubeEmbeds.firstOrNull().orEmpty(),
-                                onError = { message ->
-                                    errorMessage = message
-                                    focusedControl = null
-                                },
-                            )
-                        },
-                        onRelease = { view ->
-                            view.keepScreenOn = false
-                            view.stopLoading()
-                            view.loadUrl("about:blank")
-                            view.destroy()
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                val resolvedEmbed = youtubeEmbedUrl
+                if (resolvedEmbed != null) {
+                    key(ytReload) {
+                        AndroidView(
+                            factory = { viewContext ->
+                                createYouTubeWebView(
+                                    context = viewContext,
+                                    embedUrl = resolvedEmbed,
+                                    onError = { message ->
+                                        errorMessage = message
+                                        focusedControl = null
+                                    },
+                                )
+                            },
+                            onRelease = { view ->
+                                view.keepScreenOn = false
+                                view.stopLoading()
+                                view.loadUrl("about:blank")
+                                view.destroy()
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
 
@@ -782,7 +825,10 @@ private fun PlayerContent(
             )
         }
 
-        if (isBuffering && mode == PlayerMode.DIRECT && errorMessage == null) {
+        if (((isBuffering && mode == PlayerMode.DIRECT) ||
+                (youtubeResolveBusy && mode == PlayerMode.YOUTUBE)) &&
+            errorMessage == null
+        ) {
             CircularProgressIndicator(
                 color = PowerAccent,
                 strokeWidth = 3.dp,

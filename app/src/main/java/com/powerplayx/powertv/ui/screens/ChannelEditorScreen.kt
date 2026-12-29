@@ -249,7 +249,7 @@ fun ChannelEditorScreen(
                         label = "Stream URL *",
                         placeholder = "https://example.com/live.m3u8",
                         error = errors[ChannelField.STREAM_URL],
-                        supportingText = "An http:// or https:// HLS/stream URL, or a YouTube watch/embed URL (played with the embedded YouTube fallback).",
+                        supportingText = "An http:// or https:// HLS/stream URL, or a YouTube video, Shorts, Clip or playlist URL (played with the embedded YouTube fallback).",
                         enabled = !busy,
                         onImeAction = { focusManager.moveFocus(FocusDirection.Down) },
                     )
