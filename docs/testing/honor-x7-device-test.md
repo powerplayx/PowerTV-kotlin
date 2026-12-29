@@ -1,4 +1,4 @@
-# HONOR X7 device test — PowerTV 2.83 / 2.84 / 2.85
+# HONOR X7 device test — PowerTV 2.83 / 2.84 / 2.85 / 2.86
 
 Date: **2026-12-29** (Asia/Bangkok)
 
@@ -6,17 +6,24 @@ Date: **2026-12-29** (Asia/Bangkok)
 |---|---|
 | Device | HONOR X7 (`JMS-L09`, manufacturer `HONOR`) |
 | Android | 15 / API 35 |
-| Display | 800×1340, 240 dpi; portrait for the 2.83 tests, landscape for 2.84–2.85 |
+| Display | 800×1340, 240 dpi; portrait for the 2.83 tests, landscape for 2.84–2.86 |
 | Connection | USB ADB (`AXVQJK6616C01594`) |
-| Final tested APK | `dist/PowerTV-kotlin-2.85.apk` (versionName 2.85, versionCode 285) |
-| On-device APK SHA-256 | `cc8ff3807409bcca691b1cb92803ef0eeae066002f14e30ad847a4697076ec34` |
+| Final tested APK | `dist/PowerTV-kotlin-2.86.apk` (versionName 2.86, versionCode 286) |
+| On-device APK SHA-256 | `9101e71015af903b61d0728c0b868db8d35b31355b95bcad6c331bba05a734b4` |
 | Baseline before testing | PowerTV 2.74 (versionCode 274), installed `base.apk` SHA-256 `b23d8271e563cc7648936d201c5a48d77d129592cb46445062813e8db054e773` |
 
 `adb install -r` installed **2.82** over 2.74, **2.83** over 2.82, **2.84**
-over 2.83, and **2.85** over 2.84. All returned **Success**, and the installed
-`base.apk` SHA-256 matched the packaged release each time (2.82 `0839abe4…`,
-2.83 `e72617fe…`, 2.84 `d998a235…`, 2.85 `cc8ff380…`). App data was preserved;
-no package data was cleared.
+over 2.83, **2.85** over 2.84, and **2.86** over 2.85. All returned **Success**,
+and the installed `base.apk` SHA-256 matched the packaged release each time
+(2.82 `0839abe4…`, 2.83 `e72617fe…`, 2.84 `d998a235…`, 2.85 `cc8ff380…`, 2.86
+`9101e710…`). App data was preserved; no package data was cleared.
+
+## 2.86 single player back arrow result
+
+| Area | Result | Evidence |
+|---|---|---|
+| Duplicate top-left arrow removed | **Passed.** 2.86 installed over 2.85 and opened the YouTube `Soi Green Mango` channel. After waking the controls, the only back node was `Back to channel selection` at `[43,382][81,420]`; no `Back to guide` player button existed. The header began with the channel thumbnail and name, and the toolbar/footer remained. | [X7 player with single back arrow](honor-x7/player-single-back-2.86.png) |
+| Navigation and cleanup | **Passed.** Tapping the left-middle arrow returned to the guide with the YouTube filter still selected and **27 channels**, blank search and no channel data changed. PowerTV 2.86 remains installed. The direct-mode **Select channel** button and the error-panel **Back to guide** button were left in place; the smoke test covers the error-panel flow. | On-device UI hierarchy dumps |
 
 ## 2.85 shared auto-hide and activity wake-up result
 

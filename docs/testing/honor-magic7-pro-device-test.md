@@ -1,4 +1,4 @@
-# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81 / 2.82 / 2.85
+# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81 / 2.82 / 2.85 / 2.86
 
 Date: **2026-12-29** (Asia/Bangkok)
 
@@ -6,15 +6,30 @@ Date: **2026-12-29** (Asia/Bangkok)
 |---|---|
 | Device | HONOR Magic 7 Pro (`PTP-N49`, manufacturer `HONOR`) |
 | Android | 17 |
-| Display | 1280×2800, 560 dpi; landscape during the 2.85 test |
+| Display | 1280×2800, 560 dpi; landscape during the 2.85–2.86 tests |
 | Connection | Wireless ADB (`adb-AXUG025107000377-hiHbi5`) |
-| Final tested APK | `dist/PowerTV-kotlin-2.85.apk` (versionName 2.85, versionCode 285) |
-| On-device APK SHA-256 | `cc8ff3807409bcca691b1cb92803ef0eeae066002f14e30ad847a4697076ec34` |
-| Prior builds tested | 2.82 (YouTube filter), 2.81 (automatic YouTube thumbnails), 2.80 (visible YouTube video), 2.75 (audio-only YouTube playback on this device) |
+| Final tested APK | `dist/PowerTV-kotlin-2.86.apk` (versionName 2.86, versionCode 286) |
+| On-device APK SHA-256 | `9101e71015af903b61d0728c0b868db8d35b31355b95bcad6c331bba05a734b4` |
+| Prior builds tested | 2.85 (auto-hide/wake), 2.82 (YouTube filter), 2.81 (automatic YouTube thumbnails), 2.80 (visible YouTube video), 2.75 (audio-only YouTube playback on this device) |
 
-`adb install -r PowerTV-kotlin-2.85.apk` returned **Success** over 2.82.
+`adb install -r PowerTV-kotlin-2.86.apk` returned **Success** over 2.85.
 The installed `base.apk` SHA-256 matched the final release artifact and existing
 app data was preserved.
+
+## 2.86 single player back arrow result
+
+| Area | Result | Evidence |
+|---|---|---|
+| Duplicate top-left arrow removed | **Passed.** With `yt palmmy` playing, the only back node in the player was `Back to channel selection` at `[100,597][188,685]`; no `Back to guide` player button was present. The header began with the channel thumbnail and name instead of a back arrow, and the existing toolbar and favorite star were unchanged. | [yt palmmy player with single back arrow](honor-magic7-pro/player-single-back-2.86.png) |
+| Navigation, data and prior behavior | **Passed.** Tapping the left-middle arrow returned to the guide with search `yt pa`, **All channels · 1 channels** and `yt palmmy` preserved. The controls still auto-hid before a mouse-wheel event restored the toolbar and left-middle arrow. No crashes or ANRs appeared in logcat. | On-device UI hierarchy dumps |
+
+The 2.86 change removes only the normal-player top-left `Back to guide` button.
+The round left-middle arrow is now the sole player back arrow. The direct-mode
+bottom **Select channel** action and the centered error-panel **Back to guide**
+button remain. The host smoke test now asserts that no top-left `Back to guide`
+content-description exists while the left-middle arrow is shown; its existing
+error-panel flow still clicks the panel's `Back to guide` button. PowerTV 2.86
+remains installed; the Magic 7 Pro was left on the guide with `yt pa` preserved.
 
 ## 2.85 auto-hide, wake-up and YouTube filter result
 

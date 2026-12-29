@@ -222,6 +222,9 @@ class MainActivitySmokeTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Back to channel selection").assertIsDisplayed()
+        // The left-middle arrow is the only player back arrow; the old
+        // duplicate top-left Back to guide icon has been removed.
+        composeRule.onNodeWithContentDescription("Back to guide").assertDoesNotExist()
 
         // The side arrow and toolbar share the auto-hide timer. Advancing past
         // the YouTube delay must hide both; key/screen activity must restore them.

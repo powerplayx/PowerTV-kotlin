@@ -910,7 +910,6 @@ private fun PlayerContent(
                 mode = mode,
                 compact = compact,
                 channelSelectFocus = channelSelectFocus,
-                onBack = { viewModel.closePlayer() },
                 onSelectChannel = { viewModel.closePlayer() },
                 onToggleFavorite = { viewModel.toggleFavorite(channel.id) },
                 isMuted = isMuted,
@@ -979,7 +978,6 @@ private fun PlayerControlsOverlay(
     mode: PlayerMode,
     compact: Boolean,
     channelSelectFocus: FocusRequester,
-    onBack: () -> Unit,
     onSelectChannel: () -> Unit,
     onToggleFavorite: () -> Unit,
     isMuted: Boolean,
@@ -1015,15 +1013,6 @@ private fun PlayerControlsOverlay(
                 .padding(horizontal = horizontal, vertical = if (compact) 12.dp else 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TvIconButton(
-                icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Back to guide",
-                onClick = onBack,
-                size = if (compact) 42.dp else 46.dp,
-                background = Color(0xB30A1825),
-                onFocusedChanged = { onFocusedChanged("back", it) },
-            )
-            Spacer(Modifier.width(12.dp))
             Box(
                 modifier = Modifier
                     .size(width = if (compact) 54.dp else 68.dp, height = if (compact) 40.dp else 48.dp)
