@@ -1,4 +1,4 @@
-# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81 / 2.82 / 2.85 / 2.86 / 2.87
+# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81 / 2.82 / 2.85 / 2.86 / 2.87 / 2.88
 
 Date: **2026-12-29** (Asia/Bangkok)
 
@@ -6,15 +6,28 @@ Date: **2026-12-29** (Asia/Bangkok)
 |---|---|
 | Device | HONOR Magic 7 Pro (`PTP-N49`, manufacturer `HONOR`) |
 | Android | 17 |
-| Display | 1280×2800, 560 dpi; landscape during the 2.85–2.87 tests |
+| Display | 1280×2800, 560 dpi; landscape during the 2.85–2.88 tests |
 | Connection | Wireless ADB (`adb-AXUG025107000377-hiHbi5`) |
-| Final tested APK | `dist/PowerTV-kotlin-2.87.apk` (versionName 2.87, versionCode 287) |
-| On-device APK SHA-256 | `8440db1c9aa54143c2287f8850c8a661a036859308e749856b69de687f072835` |
-| Prior builds tested | 2.86 (single back arrow), 2.85 (auto-hide/wake), 2.82 (YouTube filter), 2.81 (automatic YouTube thumbnails), 2.80 (visible YouTube video), 2.75 (audio-only YouTube playback on this device) |
+| Final tested APK | `dist/PowerTV-kotlin-2.88.apk` (versionName 2.88, versionCode 288) |
+| On-device APK SHA-256 | `fd3ddad3944b0e6dd6a0dad2dda080438a603bca78dcdde81f8c366af41bec13` |
+| Prior builds tested | 2.87 (recording sound), 2.86 (single back arrow), 2.85 (auto-hide/wake), 2.82 (YouTube filter), 2.81 (automatic YouTube thumbnails), 2.80 (visible YouTube video), 2.75 (audio-only YouTube playback on this device) |
 
-`adb install -r PowerTV-kotlin-2.87.apk` returned **Success** over 2.86.
+`adb install -r PowerTV-kotlin-2.88.apk` returned **Success** over 2.87.
 The installed `base.apk` SHA-256 matched the final release artifact and existing
 app data was preserved.
+
+## 2.88 guide PowerPOS button removal result
+
+| Area | Result | Evidence |
+|---|---|---|
+| Button removal | **Passed.** The guide footer now ends with the previous/next pager row; the `Try PowerPOS — sign up by email` button and its `uriHandler`/URL constant were removed. The UI hierarchy contained **0** `Try PowerPOS` nodes. | [Guide without PowerPOS button](honor-magic7-pro/guide-without-powerpos-2.88.png) |
+| Preserved state | **Passed.** 2.88 installed over 2.87 with app data preserved. The test opened the guide with its current YouTube filter selected and **28 channels**; that view, the cards and thumbnails were unchanged. The app was left on the guide. | On-device UI hierarchy dump |
+
+The host smoke test and the 892×412 dp phone-landscape test now assert that the
+`Try PowerPOS — sign up by email` text does not exist. Full suite: **47 tests**
+(43 pure JVM), lint **0 errors, 19 warnings**. The X7 received 2.88 too, but
+its guide UI check was blocked by the lock screen; button removal was verified
+on the Magic 7 Pro and in the Robolectric tests.
 
 ## 2.87 screen recording with sound result
 

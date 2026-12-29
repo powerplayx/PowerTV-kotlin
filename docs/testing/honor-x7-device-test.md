@@ -19,6 +19,12 @@ release each time (2.82 `0839abe4…`, 2.83 `e72617fe…`, 2.84 `d998a235…`, 2
 `cc8ff380…`, 2.86 `9101e710…`, 2.87 `8440db1c…`). App data was preserved; no
 package data was cleared.
 
+Note (2.88): 2.88 was installed over 2.87 with data preserved and installed
+hash `fd3ddad3944b0e6dd6a0dad2dda080438a603bca78dcdde81f8c366af41bec13`. The X7
+then presented its lock screen, so the guide-footer UI check was not re-run on
+this device; the PowerPOS-button removal was verified on the HONOR Magic 7 Pro
+and in the Robolectric tests.
+
 ## 2.87 recording prompt result
 
 | Area | Result | Evidence |

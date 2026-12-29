@@ -61,7 +61,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -97,7 +96,6 @@ import com.powerplayx.powertv.ui.theme.PowerSurface
 import com.powerplayx.powertv.ui.theme.PowerSurfaceRaised
 import com.powerplayx.powertv.ui.theme.PowerText
 
-private const val POWER_POS_URL = "https://powerplayx.com/PowerPOS/"
 private val YouTubeRed = Color(0xFFFF4D4D)
 
 @Composable
@@ -108,7 +106,6 @@ fun HomeScreen(
 ) {
     val configuration = LocalConfiguration.current
     val context = LocalContext.current
-    val uriHandler = LocalUriHandler.current
     val narrow = configuration.screenWidthDp < 520
     val short = configuration.screenHeightDp < 520
     // Use the space-saving guide chrome on phones (portrait and landscape) and
@@ -523,22 +520,6 @@ fun HomeScreen(
                         size = if (compact) 36.dp else 40.dp,
                     )
                 }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = if (compact) 2.dp else 0.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ActionButton(
-                    text = "Try PowerPOS — sign up by email",
-                    icon = Icons.Rounded.Public,
-                    onClick = { uriHandler.openUri(POWER_POS_URL) },
-                    style = ActionButtonStyle.SECONDARY,
-                    compact = true,
-                )
             }
 
             if (!compact) {
