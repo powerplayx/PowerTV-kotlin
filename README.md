@@ -162,14 +162,16 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   hidden while the player error panel is shown; the existing top-left arrow and
   bottom controls are unchanged. Since 2.85 it shares the toolbar's
   auto-hide visibility instead of staying visible on its own.
-- **Auto-hide with mouse, touch and key wake-up (2.85):** the toolbar, footer
+- **Auto-hide with mouse and touch wake-up (2.85):** the toolbar, footer
   and left-middle arrow share one auto-hide timer (5.5 s direct, 6.5 s
   YouTube). Moving or hovering a mouse, touching or dragging the video or the
-  YouTube WebView, mouse-wheel / generic motion, or a non-BACK hardware key
-  brings the full control set back and restarts the timer. Activity resets are
-  throttled to 250 ms. Direct-player taps still toggle the toolbar when no
-  other control was used; WebView input observers never consume events, so
-  YouTube's own on-screen controls keep working.
+  YouTube WebView, or mouse-wheel / generic motion brings the full control set
+  back and restarts the timer. Activity resets are throttled to 250 ms.
+  Direct-player taps still toggle the toolbar when no other control was used;
+  WebView input observers never consume events, so YouTube's own on-screen
+  controls keep working. Player-handled hardware keys (for example MENU/INFO,
+  media keys and direct-mode D-pad) also wake the controls, while keys
+  consumed by the YouTube WebView stay under YouTube's control.
 - On-device channel management: **Add channel** from the header, and **⋮ →
   Edit channel / Delete channel / Add or remove favourite** on each card.
   Includes validation, category/country pickers, a discard-changes guard and a
@@ -696,13 +698,33 @@ Shipped artifact hashes:
 | `dist/PowerTV-kotlin-2.85.apk` | `cc8ff3807409bcca691b1cb92803ef0eeae066002f14e30ad847a4697076ec34` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
-### Real-device check — HONOR Magic 7 Pro (2.80–2.82)
+### Real-device check — HONOR Magic 7 Pro (2.80–2.82, 2.85)
 
 PowerTV **2.80** was installed over 2.75 on an HONOR Magic 7 Pro (`PTP-N49`,
 Android 17, 1280×2800, 560 dpi) via ADB. The installed `base.apk` SHA-256
 matched `b517768ded6a5fbb2ccc4c66fd9e3403eb99c8567a3499405a371c687a83dc27`,
 and existing app data was preserved.
 
+- **Auto-hide/wake, YouTube playback and filter — passed (2.85):** 2.85 was
+  installed over 2.82 (installed hash
+  `cc8ff3807409bcca691b1cb92803ef0eeae066002f14e30ad847a4697076ec34`), with
+  the existing `yt palmmy` channel and search `yt pa` preserved. It reopened
+  the YouTube Mix channel and played the real PALMY video with YouTube controls
+  (`0:03 / 4:12`), the channel thumbnail, toolbar and new left-middle arrow.
+  After a clean 8-second idle both back arrows and the toolbar hid (0 back
+  nodes). A mouse-wheel event and, separately, a touch from the hidden state
+  restored the full control set; another clean 8-second idle hid both again.
+  MENU woke the controls while D-pad Up was consumed by the YouTube WebView
+  (player-handled keys only, as documented above). Tapping the left-middle
+  arrow returned to the guide with **All channels · 1 channels** and search
+  `yt pa`; the YouTube filter then selected red and showed **YouTube channels ·
+  1 channels**, with toggling it off restoring the original state. No channel,
+  search or favourite data was changed. See the
+  [Magic 7 Pro report](docs/testing/honor-magic7-pro-device-test.md),
+  [yt palmmy player](docs/testing/honor-magic7-pro/player-yt-palmmy-2.85.png),
+  [hidden controls](docs/testing/honor-magic7-pro/player-controls-hidden-2.85.png),
+  [mouse wake](docs/testing/honor-magic7-pro/player-mouse-wake-2.85.png) and
+  [YouTube filter](docs/testing/honor-magic7-pro/youtube-filter-2.85.png).
 - **YouTube icon filter — passed (2.82):** 2.82 was installed over 2.81
   (installed hash
   `0839abe4781e378e890fc162b1681f6cffe3f661821aa6407d5b5110a1ce150f`). With the
@@ -832,8 +854,8 @@ launch; its on-device `base.apk` SHA-256 matched the shipped artifact.
 **2.74**, **2.75**, **2.80**, **2.81**, **2.82**, **2.83**, **2.84** and **2.85** were
 built and tested on the host; the Mi Pad dropped its ADB connection before they
 could be installed, so on-device verification of those builds on the Mi Pad is
-pending. 2.80–2.82 were verified on a HONOR Magic 7 Pro, and 2.82–2.85 on a
-HONOR X7. Verified on the device:
+pending. 2.80–2.82 and 2.85 were verified on a HONOR Magic 7 Pro, and 2.82–2.85
+on a HONOR X7. Verified on the device:
 
 - first-launch database copy and the 44,614-channel guide, with real server
   logos and placeholders for channels without logos;

@@ -1,4 +1,4 @@
-# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81 / 2.82
+# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81 / 2.82 / 2.85
 
 Date: **2026-12-29** (Asia/Bangkok)
 
@@ -6,15 +6,32 @@ Date: **2026-12-29** (Asia/Bangkok)
 |---|---|
 | Device | HONOR Magic 7 Pro (`PTP-N49`, manufacturer `HONOR`) |
 | Android | 17 |
-| Display | 1280×2800, 560 dpi, portrait |
+| Display | 1280×2800, 560 dpi; landscape during the 2.85 test |
 | Connection | Wireless ADB (`adb-AXUG025107000377-hiHbi5`) |
-| Final tested APK | `dist/PowerTV-kotlin-2.82.apk` (versionName 2.82, versionCode 282) |
-| On-device APK SHA-256 | `0839abe4781e378e890fc162b1681f6cffe3f661821aa6407d5b5110a1ce150f` |
-| Prior builds tested | 2.81 (automatic YouTube thumbnails), 2.80 (visible YouTube video), 2.75 (audio-only YouTube playback on this device) |
+| Final tested APK | `dist/PowerTV-kotlin-2.85.apk` (versionName 2.85, versionCode 285) |
+| On-device APK SHA-256 | `cc8ff3807409bcca691b1cb92803ef0eeae066002f14e30ad847a4697076ec34` |
+| Prior builds tested | 2.82 (YouTube filter), 2.81 (automatic YouTube thumbnails), 2.80 (visible YouTube video), 2.75 (audio-only YouTube playback on this device) |
 
-`adb install -r PowerTV-kotlin-2.82.apk` returned **Success** over 2.81.
+`adb install -r PowerTV-kotlin-2.85.apk` returned **Success** over 2.82.
 The installed `base.apk` SHA-256 matched the final release artifact and existing
 app data was preserved.
+
+## 2.85 auto-hide, wake-up and YouTube filter result
+
+| Area | Result | Evidence |
+|---|---|---|
+| Installation and preserved state | **Passed.** 2.85 was installed over 2.82; the installed `base.apk` hash matched `cc8ff380…`. The existing `yt palmmy` channel and search `yt pa` were preserved: the guide showed **All channels · 1 channels** with `yt palmmy` at the same position. | On-device UI hierarchy dumps |
+| YouTube Mix playback | **Passed.** The app reopened `yt palmmy` and played the real PALMY video (`ซ่อนกลิ่น - PALMY [Official Audio]`) with YouTube controls at **0:03 / 4:12**. The header showed the channel thumbnail, the top-left Back, favorite star, the new left-middle arrow and capture/record buttons, with the footer **YouTube embed · use the player's on-screen controls · BACK: guide**. No crash or ANR appeared in logcat. | [yt palmmy player](honor-magic7-pro/player-yt-palmmy-2.85.png) |
+| Auto-hide | **Passed on clean idle runs.** After 8 seconds with no input, both **Back to guide** and **Back to channel selection** were absent (0 back nodes) and the toolbar/footer were hidden. One early pass after shell-injected mouse input still showed the controls at the next 8-second check; a fresh player open and repeated clean idle checks after mouse, touch and MENU all hid both correctly. The shell's synthetic mouse may have produced delayed hover/motion activity; no deterministic timer failure was reproduced. | [Controls hidden](honor-magic7-pro/player-controls-hidden-2.85.png) |
+| Mouse and touch wake-up | **Passed.** A mouse-wheel event (`adb shell input mouse scroll 1800 700 --axis SCROLL,-1`) restored the top-left arrow at `[145,118][226,199]`, the left-middle arrow at `[100,597][188,685]`, the toolbar and the footer. After another clean 8-second idle, the controls were hidden again. Touching the video at `(2000,700)` from that hidden state restored both back arrows; another 8-second idle hid them again. | [Mouse wake](honor-magic7-pro/player-mouse-wake-2.85.png), [touch wake](honor-magic7-pro/player-touch-wake-2.85.png) |
+| Hardware-key boundary | **Verified.** With the YouTube WebView focused and controls hidden, `DPAD_UP` did not wake the PowerTV controls (the WebView consumed it), while `KEYCODE_MENU` did restore the toolbar and both arrows. This is why the documentation now says player-handled keys (MENU/INFO, media, CH+/− and direct-mode D-pad) wake the overlay, while keys consumed by the YouTube WebView stay with YouTube. | On-device UI hierarchy dumps |
+| Side arrow, filter and cleanup | **Passed.** Tapping the left-middle arrow at `(144,641)` returned to the guide with search `yt pa`, **All channels · 1 channels** and `yt palmmy` preserved. Tapping the YouTube badge selected it in red with `checked=true`; the heading became **YouTube channels · 1 channels** and `yt palmmy` remained. Tapping the badge off restored **All channels · 1 channels** and the search. No channel, search or favorite data was changed; PowerTV 2.85 remains installed and the app is left on the guide. | [YouTube filter selected](honor-magic7-pro/youtube-filter-2.85.png), [restored guide](honor-magic7-pro/youtube-guide-2.85.png) |
+
+Android's `input` shell rejects `HOVER_MOVE` as an unknown action, so the pure
+hover-move path is covered by the Robolectric WebView event test rather than
+shell injection; on the Magic 7 Pro mouse-wheel and touch activity restored the
+controls. The host suite has **47 tests** (43 pure JVM) and lint **0 errors, 19
+warnings**.
 
 ## 2.82 YouTube icon filter result
 

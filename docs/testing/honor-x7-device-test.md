@@ -34,8 +34,10 @@ throttled (250 ms) activity tick and resets the existing auto-hide delay
 handles press/move/enter/scroll and preserves tap-to-hide via the controls
 state at press time. The YouTube WebView observes touch, hover and generic
 motion with listeners that return `false`, so YouTube's own controls still
-receive the events. Non-BACK hardware keys also wake the controls. The existing
-top-left Back button, bottom toolbar and left-middle arrow still call the same
+receive the events. Player-handled hardware keys (for example MENU/INFO, media
+keys and direct-mode D-pad) also wake the controls; keys consumed by the
+YouTube WebView stay under YouTube's control. The existing top-left Back
+button, bottom toolbar and left-middle arrow still call the same
 `closePlayer()` action.
 
 ## 2.84 left-middle back icon result
