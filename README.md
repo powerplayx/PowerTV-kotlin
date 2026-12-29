@@ -727,13 +727,14 @@ Shipped artifact hashes:
 |---|---|
 | `dist/PowerTV-kotlin-2.90.apk` | `a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3` |
 
-The 2.90 APK above was installed on HONOR X7 and HONOR Magic 7 Pro with data
-preserved. On the X7, the new adaptive launcher icon rendered at the normal
-launcher tile size and the guide remained **Favorites + TV**, **25 channels**,
-blank search. The Magic 7 Pro was on its lock screen, so its launcher icon was
-not visually rechecked. The 2.89 entries below record the earlier unified
-toolbar, mute and Android TV remote-mode verification on the Magic 7 Pro,
-HONOR X7 and TCL Android TV.
+The 2.90 APK above was installed on HONOR X7, Xiaomi Pad 5 and HONOR Magic 7 Pro
+with data preserved. On the X7 and Xiaomi Pad 5, the new adaptive launcher icon
+rendered at the normal launcher tile size; the X7 kept its **Favorites + TV**,
+**25 channels** guide, and the Mi Pad launched to its saved **FUEL TV** player
+with the five-icon toolbar intact. The Magic 7 Pro was on its lock screen, so
+its launcher icon was not visually rechecked. The 2.89 entries below record the
+earlier unified toolbar, mute and Android TV remote-mode verification on the
+Magic 7 Pro, HONOR X7 and TCL Android TV.
 
 ### Real-device check — HONOR Magic 7 Pro (2.80–2.82, 2.85–2.90)
 
@@ -1024,21 +1025,26 @@ SHA-256 matched
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The last on-device release on the
-Mi Pad was **2.73**, installed after updating from 2.72 and verified to
-launch; its on-device `base.apk` SHA-256 matched the shipped artifact.
+Android 13, 2560×1600) during development. Before the 2.90 icon check, the last
+fully tested on-device release on the Mi Pad was **2.73**, installed after
+updating from 2.72 and verified to launch; its on-device `base.apk` SHA-256
+matched the shipped artifact.
 **2.74**, **2.75**, **2.80**, **2.81**, **2.82**, **2.83**, **2.84**, **2.85**, **2.86**, **2.87**, **2.88**, **2.89** and **2.90** were
-built and tested on the host; the Mi Pad dropped its ADB connection before they
-could be installed, so on-device verification of those builds on the Mi Pad is
-pending. 2.80–2.82 and 2.85–2.89 were functionally verified on a HONOR Magic 7
-Pro, 2.82–2.89 and the 2.90 launcher icon on a HONOR X7, and the final 2.89 APK
-on a TCL Android TV. The HONOR Magic 7 Pro 2.89 check used the earlier
-`a187dd6b…` build, before the final 2.89 APK's Android TV remote-mode addition.
-The Magic 7 Pro also accepted the 2.90 install but was locked. Verified on the
-device:
+built and tested on the host; the Mi Pad's ADB connection dropped before those
+releases could be fully re-verified, so full functional re-verification on the
+Mi Pad remains pending. **2.90** was later installed over the final 2.89 build
+on the reconnected Mi Pad (installed hash `a9cc2e38…` with data preserved); the
+second home page showed the adaptive PowerTV icon at normal tile size, and the
+app launched to its saved **FUEL TV** player with the five-icon toolbar and
+favorite intact. 2.80–2.82 and 2.85–2.89 were functionally verified on a HONOR
+Magic 7 Pro, 2.82–2.89 and the 2.90 launcher icon on a HONOR X7, the 2.90
+launcher icon on the Xiaomi Pad 5, and the final 2.89 APK on a TCL Android TV.
+The HONOR Magic 7 Pro 2.89 check used the earlier `a187dd6b…` build, before the
+final 2.89 APK's Android TV remote-mode addition. The Magic 7 Pro also accepted
+the 2.90 install but was locked. Verified on the device:
 
 - adaptive launcher icon rendered at the standard launcher tile size with the
-  larger TV/play mark (2.90 on X7);
+  larger TV/play mark (2.90 on HONOR X7 and Xiaomi Pad 5);
 - first-launch database copy and the 44,614-channel guide, with real server
   logos and placeholders for channels without logos;
 - D-pad traversal with a visible cyan focus ring on cards, and search-bar focus
