@@ -632,15 +632,38 @@ Shipped artifact hashes:
 | `dist/PowerTV-kotlin-2.75.apk` | `886d0e52cf2ac6021cf692d0574b2b7e73161d677a13ebcdcff2cf7dfcdadc72` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
+### Real-device check — HONOR Magic 7 Pro (2.75)
+
+PowerTV **2.75** was installed over 2.71 on an HONOR Magic 7 Pro (`PTP-N49`,
+Android 17, 1280×2800, 560 dpi) via ADB. The installed `base.apk` SHA-256
+matched the shipped artifact and existing app data was preserved.
+
+- **YouTube Clip channel:** added `YT Clip Test` with
+  `https://www.youtube.com/clip/UgkxU2HSeGL_NvmDJ-nQJrlLwllwMDBdGZFs` through
+  the editor. The embedded player's accessibility tree showed YouTube title
+  **The Ecstasy of Gold - (The Good, the Bad & the Ugly) - Harp Guitar Cover**
+  by Jamie Dupuis and **Replay Video** after the 15-second Clip range ended
+  (the original video is 4:17). Android audio showed the WebView player
+  starting and then releasing after the Clip.
+- **YouTube playlist channel:** added `YT Playlist Test` with
+  `https://www.youtube.com/playlist?list=PL1tvQAnmA42ZqMId2hLmLXczhtz0vXn5G`.
+  The app's embedded WebView player showed `state:started` with
+  `usage=USAGE_MEDIA` via `AudioPlaybackConfiguration piid:16951` and was
+  still playing more than a minute later.
+- Both temporary channels were deleted through the app, the guide returned to
+  its original 44,615 channels, and all temporary on-device files were removed.
+  See the [HONOR Magic 7 Pro test report](docs/testing/honor-magic7-pro-device-test.md)
+  and [playback evidence](docs/testing/honor-magic7-pro/youtube-clip-player-ui-2.75.txt).
+
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
-Android 13, 2560×1600) during development. The last on-device release was
-**2.73**, installed after updating from 2.72 and verified to launch; its
-on-device `base.apk` SHA-256 matched the shipped artifact. **2.74** and
-**2.75** were built and tested on the host; the tablet dropped its ADB
-connection before either could be installed, so on-device verification of
-those two builds is pending. Verified on the device:
+Android 13, 2560×1600) during development. The last on-device release on the
+Mi Pad was **2.73**, installed after updating from 2.72 and verified to
+launch; its on-device `base.apk` SHA-256 matched the shipped artifact.
+**2.74** and **2.75** were built and tested on the host; the Mi Pad dropped
+its ADB connection before either could be installed, so on-device verification
+of those two builds on the Mi Pad is pending. Verified on the device:
 
 - first-launch database copy and the 44,614-channel guide, with real server
   logos and placeholders for channels without logos;
@@ -772,10 +795,9 @@ those two builds is pending. Verified on the device:
   `https://www.youtube-nocookie.com/embed/oxk3gWznyI8?autoplay=1&playsinline=1&rel=0&modestbranding=1&start=0&end=15`
   (1.16 s); that embed returned HTTP 200. The playlist embed for
   `PL1tvQAnmA42ZqMId2hLmLXczhtz0vXn5G` returned HTTP 200 and YouTube oEmbed
-  identified it as “Day Loading 🍸”. The real playlist/clip on-device playback
-  test is pending because the Mi Pad was not reachable over ADB; a temporary
-  live JVM test was removed after the host check. The full suite is **42
-  tests**, lint **0 errors**.
+  identified it as “Day Loading 🍸”. The playlist/Clip playback then passed
+  on the HONOR Magic 7 Pro (see above). A temporary live JVM test was removed
+  after the host check. The full suite is **42 tests**, lint **0 errors**.
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was

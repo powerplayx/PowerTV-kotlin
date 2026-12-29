@@ -1,0 +1,41 @@
+﻿Honor Magic 7 Pro (PTP-N49, HONOR, Android 17) - PowerTV 2.75 on-device YouTube Clip evidence
+Device time: Tue Dec 29 10:43:21 +07 2026
+
+Channel: YT Clip Test
+Stream URL: https://www.youtube.com/clip/UgkxU2HSeGL_NvmDJ-nQJrlLwllwMDBdGZFs
+Resolved embed (from app resolver, verified live on host):
+https://www.youtube-nocookie.com/embed/NiXD4xVJM5Y?autoplay=1&playsinline=1&rel=0&modestbranding=1&start=0&end=15
+
+Embedded YouTube player accessibility nodes after loading the Clip channel:
+
+text=[] desc=[Hide player controls] bounds=[0,0][45,45]
+text=[] desc=[The Ecstasy of Gold - (The Good, the Bad & the Ugly) - Harp Guitar Cover] bounds=[224,0][903,126]
+text=[The Ecstasy of Gold - (The Good, the Bad & the Ugly) - Harp Guitar Cover] desc=[] bounds=[224,42][1280,119]
+text=[] desc=[Jamie Dupuis] bounds=[224,126][903,175]
+text=[Jamie Dupuis] desc=[] bounds=[224,122][483,175]
+text=[Jamie Dupuis354K subscribers] desc=[] bounds=[28,28][245,213]
+text=[] desc=[Replay Video] bounds=[518,0][759,119]
+text=[] desc=[Christmas Guitar Music - Harp Guitar & Guitar Arrangements - Jamie Dupuis by Jamie Dupuis 82,060 views 6 years ago 36 minutes] bounds=[70,476][773,679]
+text=[Christmas Guitar Music - Harp Guitar & Guitar Arrangements - Jamie Dupuis by Jamie Dupuis 82,060 views 6 years ago 36 minutes] desc=[] bounds=[70,476][773,602]
+text=[] desc=[Gladiator - Now We Are Free (Hans Zimmer) - 26 String Harp Guitar Arrangement by Jamie Dupuis 2,074,266 views 2 years ago 4 minutes, 50 seconds] bounds=[826,476][1280,679]
+text=[Gladiator - Now We Are Free (Hans Zimmer) - 26 String Harp Guitar Arrangement by Jamie Dupuis 2,074,266 views 2 years ago 4 minutes, 50 seconds] desc=[] bounds=[826,476][1280,602]
+text=[] desc=[Real Christmas Guitar Music - 1+ Hour (Calming Playlist) - Best Christmas Tunes You Know by Jamie Dupuis 118,139 views 1 year ago 1 hour, 13 minutes] bounds=[0,0][0,0]
+text=[Real Christmas Guitar Music - 1+ Hour (Calming Playlist) - Best Christmas Tunes You Know by Jamie Dupuis 118,139 views 1 year ago 1 hour, 13 minutes] desc=[] bounds=[0,0][0,0]
+text=[] desc=[Nothing Else Matters - Metallica - Harp Guitar Cover - Jamie Dupuis by Jamie Dupuis 619,223 views 8 years ago 6 minutes, 34 seconds] bounds=[0,0][0,0]
+text=[Nothing Else Matters - Metallica - Harp Guitar Cover - Jamie Dupuis by Jamie Dupuis 619,223 views 8 years ago 6 minutes, 34 seconds] desc=[] bounds=[0,0][0,0]
+text=[] desc=[Wicked Game (Chris Isaak) - Harp Guitar Cover by Jamie Dupuis 265,504 views 1 year ago 4 minutes, 57 seconds] bounds=[0,0][0,0]
+text=[Wicked Game (Chris Isaak) - Harp Guitar Cover by Jamie Dupuis 265,504 views 1 year ago 4 minutes, 57 seconds] desc=[] bounds=[0,0][0,0]
+text=[] desc=[Moonlight Sonata - Beethoven - 18 String Classical Harp Guitar - Jamie Dupuis by Jamie Dupuis 92,028 views 5 years ago 6 minutes, 21 seconds] bounds=[0,0][0,0]
+text=[Moonlight Sonata - Beethoven - 18 String Classical Harp Guitar - Jamie Dupuis by Jamie Dupuis 92,028 views 5 years ago 6 minutes, 21 seconds] desc=[] bounds=[0,0][0,0]
+text=[] desc=[Unchained Melody - Harp Guitar Cover - Jamie Dupuis by Jamie Dupuis 584,820 views 11 years ago 4 minutes, 51 seconds] bounds=[0,0][0,0]
+text=[Unchained Melody - Harp Guitar Cover - Jamie Dupuis by Jamie Dupuis 584,820 views 11 years ago 4 minutes, 51 seconds] desc=[] bounds=[0,0][0,0]
+text=[] desc=[Zombie (The Cranberries) - Harp Guitar Cover - Jamie Dupuis by Jamie Dupuis 281,313 views 8 years ago 4 minutes, 35 seconds] bounds=[0,0][0,0]
+text=[Zombie (The Cranberries) - Harp Guitar Cover - Jamie Dupuis by Jamie Dupuis 281,313 views 8 years ago 4 minutes, 35 seconds] desc=[] bounds=[0,0][0,0]
+text=[] desc=[Fade to Black - (Metallica) - Harp Guitar Cover - Jamie Dupuis by Jamie Dupuis 2,475,685 views 7 years ago 6 minutes, 29 seconds] bounds=[0,0][0,0]
+text=[Fade to Black - (Metallica) - Harp Guitar Cover - Jamie Dupuis by Jamie Dupuis 2,475,685 views 7 years ago 6 minutes, 29 seconds] desc=[] bounds=[0,0][0,0]
+text=[] desc=[The Last of the Mohicans (Promentory) - Harp Guitar Cover - Jamie Dupuis by Jamie Dupuis 415,919 views 7 years ago 4 minutes, 12 seconds] bounds=[0,0][0,0]
+text=[The Last of the Mohicans (Promentory) - Harp Guitar Cover - Jamie Dupuis by Jamie Dupuis 415,919 views 7 years ago 4 minutes, 12 seconds] desc=[] bounds=[0,0][0,0]
+text=[] desc=[Hallelujah - 26 String Harp Guitar Cover - (Meditative Version) by Jamie Dupuis 304,186 views 1 year ago 4 minutes, 29 seconds] bounds=[0,0][0,0]
+text=[Hallelujah - 26 String Harp Guitar Cover - (Meditative Version) by Jamie Dupuis 304,186 views 1 year ago 4 minutes, 29 seconds] desc=[] bounds=[0,0][0,0]
+text=[] desc=[The Lonely Shepherd - Triple Neck Harp Guitar Cover (James Last) by Jamie Dupuis 35,562 views 6 months ago 4 minutes, 19 seconds] bounds=[0,0][0,0]
+text=[The Lonely Shepherd - Triple Neck Harp Guitar Cover (James Last) by Jamie Dupuis 35,562 views 6 months ago 4 minutes, 19 seconds] desc=[] bounds=[0,0][0,0]

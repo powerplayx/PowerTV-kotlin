@@ -1,0 +1,11 @@
+﻿Honor Magic 7 Pro (PTP-N49, HONOR, Android 17) - PowerTV 2.75 on-device audio evidence
+Device time: Tue Dec 29 10:42:16 +07 2026
+Host time: 2026-12-29 10:42:15
+
+Playlist channel: YT Playlist Test
+URL: https://www.youtube.com/playlist?list=PL1tvQAnmA42ZqMId2hLmLXczhtz0vXn5G
+Embedded YouTube player in WebView (uid 10447 / pid 12128) audio state:
+
+AudioPlaybackConfiguration piid:16951 deviceIds:[2] type:AAudio u/pid:10447/12128 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN source=DEFAULT flags=0x0 tags= bundle=null sessionId:-1 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x3, sampleRate=48000}
+12-29 10:39:07:939 requestAudioFocus() from uid/pid 10447/12128 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@9e92d2eorg.chromium.content.browser.AudioFocusDelegate@3a070cf callingPack=com.powerplayx.powertv req=1 flags=0x1 sdk=35
+12-29 10:40:54:281 requestAudioFocus() from uid/pid 10447/12128 AA=USAGE_MEDIA/CONTENT_TYPE_UNKNOWN clientId=android.media.AudioManager@9e92d2eorg.chromium.content.browser.AudioFocusDelegate@b684e06 callingPack=com.powerplayx.powertv req=1 flags=0x1 sdk=35
