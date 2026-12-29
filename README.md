@@ -54,6 +54,7 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | Version | `2.89` (versionCode `289`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
 | Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.89> |
+| Website source | [website/](website/) — powerplayx.com pages, assets and README |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
