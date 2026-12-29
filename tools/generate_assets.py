@@ -1,4 +1,4 @@
-"""Generate the PowerTV launcher icon, Android TV banner and splash icon.
+"""Generate the PowerTV launcher icons, Android TV banner and splash icon.
 
 Channel artwork is not bundled; runtime logos are fetched from
 https://powerplayx.com/PowerTV/ by the app.
@@ -17,6 +17,7 @@ TEAL = (76, 224, 210)
 TEAL_DARK = (29, 116, 123)
 WHITE = (239, 247, 255)
 MUTED = (146, 174, 199)
+TV_FILL = (8, 24, 35)
 
 
 def font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont:
@@ -68,6 +69,90 @@ def tv_device(draw: ImageDraw.ImageDraw, cx: int, cy: int, scale: float) -> None
         (cx - int(30 * scale), cy + int(39 * scale)),
     ]
     draw.polygon(play, fill=TEAL)
+
+
+def launcher_background_master(size: int) -> Image.Image:
+    """Full-bleed background matching ic_launcher_background.xml."""
+    image = Image.new("RGB", (size, size), BG_TOP)
+    draw = ImageDraw.Draw(image)
+    center = size / 2
+    for radius, color in (
+        (38, (10, 34, 43)),
+        (28, (13, 44, 53)),
+        (18, (16, 54, 63)),
+    ):
+        r = size * radius / 108
+        draw.ellipse((center - r, center - r, center + r, center + r), fill=color)
+    return image
+
+
+def draw_launcher_tv(draw: ImageDraw.ImageDraw, size: int, tv_width: float) -> None:
+    """Draw the larger TV/play mark used by the adaptive launcher foreground."""
+    scale = tv_width / 54.0
+    cx = cy = size / 2
+
+    def x(unit: float) -> float:
+        return cx + (unit - 54) * scale
+
+    def y(unit: float) -> float:
+        return cy + (unit - 54) * scale
+
+    stroke = max(1, round(4 * scale))
+    draw.rounded_rectangle(
+        (x(27), y(36), x(81), y(72)),
+        radius=6 * scale,
+        fill=TV_FILL,
+        outline=TEAL,
+        width=stroke,
+    )
+    antenna = 2.4 * scale
+    draw.ellipse(
+        (x(54) - antenna, y(31) - antenna, x(54) + antenna, y(31) + antenna),
+        fill=TEAL,
+    )
+    draw.polygon(((x(47), y(44)), (x(68), y(54)), (x(47), y(64))), fill=TEAL)
+    draw.line(((x(42), y(78)), (x(66), y(78))), fill=TEAL, width=stroke)
+    cap = stroke / 2
+    for unit in (42, 66):
+        draw.ellipse(
+            (x(unit) - cap, y(78) - cap, x(unit) + cap, y(78) + cap),
+            fill=TEAL,
+        )
+
+
+def make_launcher_icons() -> None:
+    """Generate the adaptive foreground and legacy API 23-25 launcher icons."""
+    # Adaptive foreground: 108 dp layer at xxxhdpi, transparent outside the mark.
+    foreground_hi = Image.new("RGBA", (864, 864), (0, 0, 0, 0))
+    draw_launcher_tv(ImageDraw.Draw(foreground_hi), 864, 432)
+    foreground = foreground_hi.resize((432, 432), Image.Resampling.LANCZOS)
+    foreground.save(RES / "drawable-xxxhdpi" / "ic_launcher_foreground.png", optimize=True)
+
+    # Legacy icons fill the normal icon canvas with the same artwork.
+    master_hi = launcher_background_master(864)
+    draw_launcher_tv(ImageDraw.Draw(master_hi), 864, 604)
+    round_hi = master_hi.convert("RGBA")
+    mask = Image.new("L", (864, 864), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, 863, 863), fill=255)
+    round_hi.putalpha(mask)
+    master = master_hi.resize((432, 432), Image.Resampling.LANCZOS)
+    round_master = round_hi.resize((432, 432), Image.Resampling.LANCZOS)
+
+    for density, size in {
+        "mdpi": 48,
+        "hdpi": 72,
+        "xhdpi": 96,
+        "xxhdpi": 144,
+        "xxxhdpi": 192,
+    }.items():
+        out_dir = RES / f"mipmap-{density}"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        master.resize((size, size), Image.Resampling.LANCZOS).save(
+            out_dir / "ic_launcher.png", optimize=True
+        )
+        round_master.resize((size, size), Image.Resampling.LANCZOS).save(
+            out_dir / "ic_launcher_round.png", optimize=True
+        )
 
 
 def make_icon() -> None:
@@ -147,6 +232,7 @@ def make_splash_icon() -> None:
 
 if __name__ == "__main__":
     make_icon()
+    make_launcher_icons()
     make_banner()
     make_splash_icon()
     print("Generated app icon, TV banner and splash icon.")

@@ -1,1 +1,1 @@
-2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1  PowerTV-kotlin-2.89.apk
+a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3  PowerTV-kotlin-2.90.apk

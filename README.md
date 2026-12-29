@@ -51,16 +51,16 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.89` (versionCode `289`); versionName = `2.5 + build / 100` |
+| Version | `2.90` (versionCode `290`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.89> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.90> |
 | Website source | [website/](website/) — powerplayx.com pages, assets and README |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.89.apk](dist/PowerTV-kotlin-2.89.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.90.apk](dist/PowerTV-kotlin-2.90.apk) (18.8 MB) |
 
 ### Features
 
@@ -164,6 +164,10 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   starting on **Select channel**. D-pad Left/Right moves the ring across the
   five icons, OK activates the selected icon, and BACK closes the ring.
   YouTube's own controls remain available outside this app-toolbar mode.
+- **Adaptive launcher icon (2.90):** Android 8+ launchers now use a proper
+  adaptive icon with a full-bleed dark background and a larger TV/play
+  foreground, instead of a legacy square bitmap that launchers shrink. Legacy
+  mipmap icons are supplied for Android 6–7, and the splash icon is unchanged.
 - **Auto-hide with mouse and touch wake-up (2.85):** the toolbar and footer
   share one auto-hide timer (5.5 s direct, 6.5 s YouTube). Moving or hovering a mouse, touching or dragging the video or the
   YouTube WebView, or mouse-wheel / generic motion brings the full control set
@@ -263,14 +267,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.89.apk](dist/PowerTV-kotlin-2.89.apk) to an
+Copy [dist/PowerTV-kotlin-2.90.apk](dist/PowerTV-kotlin-2.90.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.89.apk
+adb install -r dist/PowerTV-kotlin-2.90.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.89](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.89)
+GitHub release: [PowerTV Kotlin 2.90](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.90)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -315,18 +319,19 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `39`). Override it
+`build-number.txt` holds the current build number (currently `40`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=39 assembleRelease
+.\gradlew.bat -PbuildNumber=40 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.89` (build 39); subsequent releases use tags such as `v2.90`, `v2.91`, etc.
+is `v2.90` (build 40); subsequent releases use tags such as `v2.91`, `v2.92`, etc.
 
-To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
+To regenerate the launcher icons, banner and splash icon after changing
+[tools/generate_assets.py](tools/generate_assets.py):
 
 ```bash
 python tools/generate_assets.py
@@ -713,28 +718,37 @@ APK checks already performed on the shipped build: `aapt dump badging`,
 `apksigner verify`, APK zip inspection (database hash matches the source, only
 the SQLite asset plus Android baseline profiles are under `assets/`), and
 `tools/verify_catalogue.py`. Android lint on the release variant reports
-0 errors and 19 non-blocking warnings (mostly "newer dependency available"
+0 errors and 25 non-blocking warnings (mostly "newer dependency available"
 notices).
 
 Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.89.apk` | `2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1` |
+| `dist/PowerTV-kotlin-2.90.apk` | `a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3` |
 
-The final 2.89 APK above was installed and verified on a TCL Android TV and
-later on the HONOR X7. The HONOR Magic 7 Pro entry below records the earlier
-2.89 build (`a187dd6b…`) with the same unified toolbar, favorite and mute
-behavior, before the Android TV remote-toolbar addendum; it was offline before
-the final APK could be reinstalled.
+The 2.90 APK above was installed on HONOR X7 and HONOR Magic 7 Pro with data
+preserved. On the X7, the new adaptive launcher icon rendered at the normal
+launcher tile size and the guide remained **Favorites + TV**, **25 channels**,
+blank search. The Magic 7 Pro was on its lock screen, so its launcher icon was
+not visually rechecked. The 2.89 entries below record the earlier unified
+toolbar, mute and Android TV remote-mode verification on the Magic 7 Pro,
+HONOR X7 and TCL Android TV.
 
-### Real-device check — HONOR Magic 7 Pro (2.80–2.82, 2.85–2.89)
+### Real-device check — HONOR Magic 7 Pro (2.80–2.82, 2.85–2.90)
 
 PowerTV **2.80** was installed over 2.75 on an HONOR Magic 7 Pro (`PTP-N49`,
 Android 17, 1280×2800, 560 dpi) via ADB. The installed `base.apk` SHA-256
 matched `b517768ded6a5fbb2ccc4c66fd9e3403eb99c8567a3499405a371c687a83dc27`,
 and existing app data was preserved.
 
+- **Adaptive launcher-icon build installed — visual check pending (2.90):**
+  2.90 was installed over the earlier 2.89 build with app data preserved;
+  versionCode 290 and installed `base.apk` SHA-256
+  `a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3` matched
+  the packaged build. The Magic 7 Pro was on its lock screen, so the launcher
+  icon was not visually rechecked. Its 2.89 toolbar/mute results below remain
+  from the earlier `a187dd6b…` build.
 - **Unified YouTube toolbar, mute and Select channel — passed (2.89):** 2.89
   was installed over 2.88 (installed hash
   `a187dd6b868c456c6b27a17c200e67e471b95890cea453ef195c854f9854ebea`), with
@@ -854,7 +868,7 @@ and existing app data was preserved.
   [playlist frame](docs/testing/honor-magic7-pro/youtube-playlist-visible-2.80.png)
   and [DevTools measurements](docs/testing/honor-magic7-pro/youtube-video-dom-2.80.txt).
 
-### Real-device check — HONOR X7 (2.83–2.89)
+### Real-device check — HONOR X7 (2.83–2.90)
 
 PowerTV **2.83**, **2.84**, **2.85**, **2.86**, **2.87**, **2.88** and then
 **2.89** were installed on an HONOR X7 (`JMS-L09`, Android 15, 800×1340, 240
@@ -863,8 +877,18 @@ earlier 2.89 installed `base.apk` SHA-256 matched
 `a187dd6b868c456c6b27a17c200e67e471b95890cea453ef195c854f9854ebea`. The
 final 2.89 APK was later installed over it via wireless ADB with app data
 preserved; its installed `base.apk` SHA-256 matched
-`2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1`.
+`2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1`. The
+2.90 launcher-icon update was later installed over the 2.89 build with data
+preserved; its installed hash matched
+`a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3`.
 
+- **Adaptive launcher icon — passed (2.90):** 2.90 installed over 2.89 via
+  wireless ADB with app data preserved. In the launcher app drawer, the PowerTV
+  icon rendered at the same tile size as neighboring app icons, with the larger
+  TV/play adaptive foreground filling the tile instead of the old shrunk bitmap.
+  The guide remained on **Favorites + TV**, **25 channels**, blank search. See
+  the [X7 launcher icon](docs/testing/honor-x7/launcher-icon-2.90.png) and the
+  [masked icon preview](docs/screenshots/launcher-icon-2.90-circle.png).
 - **Final 2.89 remote toolbar and YouTube check — passed:** the final APK was
   installed over the earlier 2.89 build with data preserved. Direct **PPTV 36**
   and YouTube **ABC 13 Houston** both showed the same five bottom icons with
@@ -1003,14 +1027,18 @@ The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
 Android 13, 2560×1600) during development. The last on-device release on the
 Mi Pad was **2.73**, installed after updating from 2.72 and verified to
 launch; its on-device `base.apk` SHA-256 matched the shipped artifact.
-**2.74**, **2.75**, **2.80**, **2.81**, **2.82**, **2.83**, **2.84**, **2.85**, **2.86**, **2.87**, **2.88** and **2.89** were
+**2.74**, **2.75**, **2.80**, **2.81**, **2.82**, **2.83**, **2.84**, **2.85**, **2.86**, **2.87**, **2.88**, **2.89** and **2.90** were
 built and tested on the host; the Mi Pad dropped its ADB connection before they
 could be installed, so on-device verification of those builds on the Mi Pad is
-pending. 2.80–2.82 and 2.85–2.89 were verified on a HONOR Magic 7 Pro,
-2.82–2.89 on a HONOR X7, and the final 2.89 APK on a TCL Android TV and the
-HONOR X7. The HONOR Magic 7 Pro 2.89 check used the earlier `a187dd6b…` build,
-before the final APK's Android TV remote-mode addition. Verified on the device:
+pending. 2.80–2.82 and 2.85–2.89 were functionally verified on a HONOR Magic 7
+Pro, 2.82–2.89 and the 2.90 launcher icon on a HONOR X7, and the final 2.89 APK
+on a TCL Android TV. The HONOR Magic 7 Pro 2.89 check used the earlier
+`a187dd6b…` build, before the final 2.89 APK's Android TV remote-mode addition.
+The Magic 7 Pro also accepted the 2.90 install but was locked. Verified on the
+device:
 
+- adaptive launcher icon rendered at the standard launcher tile size with the
+  larger TV/play mark (2.90 on X7);
 - first-launch database copy and the 44,614-channel guide, with real server
   logos and placeholders for channels without logos;
 - D-pad traversal with a visible cyan focus ring on cards, and search-bar focus
@@ -1182,7 +1210,7 @@ restored.
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.89.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.90.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old web player's menu/behaviour is not carried over one-for-one; this is a native

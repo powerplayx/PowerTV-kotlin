@@ -1,4 +1,4 @@
-# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81 / 2.82 / 2.85 / 2.86 / 2.87 / 2.88 / 2.89
+# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81 / 2.82 / 2.85 / 2.86 / 2.87 / 2.88 / 2.89 / 2.90
 
 Date: **2026-12-29** (Asia/Bangkok)
 
@@ -21,6 +21,16 @@ The final 2.89 package now has SHA-256
 the Android TV remote-toolbar navigation verified on the TCL TV. The Magic 7
 Pro was offline before that final package could be reinstalled, so the device
 results in this report are from the earlier 2.89 build above.
+
+## 2.90 launcher-icon install
+
+| Area | Result | Evidence |
+|---|---|---|
+| Install and identity | **Installed.** The 2.90 launcher-icon build (versionName 2.90, versionCode 290, build 40) installed over the earlier 2.89 build with app data preserved. Installed `base.apk` SHA-256 `a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3`. | On-device package dump and `sha256sum` |
+| Launcher icon visual check | **Not performed.** The Magic 7 Pro was on its lock screen after installation and was not unlocked. Its earlier 2.89 unified-toolbar, mute and remote-mode results below remain valid for the earlier 2.89 build. | Device was locked |
+
+The 2.90 change is the adaptive launcher icon; no player or guide behavior was
+changed from the 2.89 builds tested above.
 
 ## 2.89 unified player toolbar and YouTube mute result
 

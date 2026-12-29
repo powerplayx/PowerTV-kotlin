@@ -1,4 +1,4 @@
-# HONOR X7 device test — PowerTV 2.83 / 2.84 / 2.85 / 2.86 / 2.87 / 2.88 / 2.89
+# HONOR X7 device test — PowerTV 2.83 / 2.84 / 2.85 / 2.86 / 2.87 / 2.88 / 2.89 / 2.90
 
 Date: **2026-12-29** (Asia/Bangkok)
 
@@ -7,10 +7,10 @@ Date: **2026-12-29** (Asia/Bangkok)
 | Device | HONOR X7 (`JMS-L09`, manufacturer `HONOR`) |
 | Android | 15 / API 35 |
 | Display | 800×1340, 240 dpi; portrait for the 2.83 tests, landscape for 2.84–2.89 |
-| Connection | USB ADB (`AXVQJK6616C01594`) for earlier tests; wireless ADB (`192.168.1.138:37363`) for the final 2.89 retest |
-| Final tested APK | `dist/PowerTV-kotlin-2.89.apk` (versionName 2.89, versionCode 289, build 39) |
-| On-device APK SHA-256 (final) | `2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1` |
-| Earlier 2.89 build tested | `a187dd6b868c456c6b27a17c200e67e471b95890cea453ef195c854f9854ebea` |
+| Connection | USB ADB (`AXVQJK6616C01594`) for earlier tests; wireless ADB (`192.168.1.138:37363`) for the final 2.89 and 2.90 retests |
+| Final tested APK | `dist/PowerTV-kotlin-2.90.apk` (versionName 2.90, versionCode 290, build 40) |
+| On-device APK SHA-256 (final) | `a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3` |
+| Earlier 2.89 builds tested | earlier `a187dd6b868c456c6b27a17c200e67e471b95890cea453ef195c854f9854ebea`; final `2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1` |
 | Baseline before testing | PowerTV 2.74 (versionCode 274), installed `base.apk` SHA-256 `b23d8271e563cc7648936d201c5a48d77d129592cb46445062813e8db054e773` |
 
 `adb install -r` installed **2.82** over 2.74, **2.83** over 2.82, **2.84**
@@ -26,14 +26,33 @@ The final 2.89 APK
 later installed over that 2.89 build via wireless ADB
 (`192.168.1.138:37363`). Installation returned **Success**, app data was
 preserved, and the installed `base.apk` SHA-256 matched the final package. The
-final APK includes the Android TV remote-toolbar mode and remains installed on
-the X7.
+2.89 final APK includes the Android TV remote-toolbar mode.
+
+The **2.90** launcher-icon update
+(`a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3`) was
+later installed over the 2.89 build via wireless ADB with app data preserved.
+Installation returned **Success**, the installed `base.apk` matched the final
+package, and the X7 was left on the guide with **Favorites + TV**, **25
+channels**, blank search.
 
 Note (2.88): 2.88 was installed over 2.87 with data preserved and installed
 hash `fd3ddad3944b0e6dd6a0dad2dda080438a603bca78dcdde81f8c366af41bec13`. The X7
 then presented its lock screen, so the guide-footer UI check was not re-run on
 this device; the PowerPOS-button removal was verified on the HONOR Magic 7 Pro
 and in the Robolectric tests.
+
+## 2.90 adaptive launcher icon result
+
+| Area | Result | Evidence |
+|---|---|---|
+| Install and identity | **Passed.** 2.90 (versionName 2.90, versionCode 290, build 40) installed over the final 2.89 build with app data preserved; installed `base.apk` SHA-256 `a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3`. | On-device package dump and `sha256sum` |
+| Launcher icon | **Passed.** The manifest now uses `@mipmap/ic_launcher` / `@mipmap/ic_launcher_round` with an adaptive background and foreground for Android 8+, plus legacy mipmap icons. On the X7 (Android 15, Launcher3), the PowerTV icon in the app drawer rendered at the same tile size as neighboring app icons, with the larger TV/play mark filling the tile instead of the old shrunk legacy bitmap. | [X7 launcher icon](honor-x7/launcher-icon-2.90.png); [masked icon preview](../screenshots/launcher-icon-2.90-circle.png) |
+| Preserved state | **Passed.** The guide remained on its original **Favorites + TV**, **25 channels**, blank search after the install and app relaunch. No channels, favorites, search text, filters or recordings were changed by the icon test. | On-device UI hierarchy dump |
+
+The legacy mipmap set covers Android 6–7 (API 23–25), while Android 8+ uses
+the adaptive icon. The TV banner and Android 12+ splash icon are unchanged.
+The host build passes **47 tests** (43 pure JVM) with lint **0 errors, 25
+warnings**.
 
 ## 2.89 unified YouTube toolbar result (earlier 2.89 build)
 
@@ -45,7 +64,8 @@ and in the Robolectric tests.
 | Mute control | **UI and state verified; audio-level check inconclusive on this device.** The YouTube player showed **Mute audio** and the host smoke test toggles Mute/Unmute. A 2.89 X7 recording made during a mute/unmute sequence had near-silent source audio throughout (about −53 dBFS even before mute), so it could not establish an audio-level change; that test clip was removed. Actual mute/unmute audio was verified on the HONOR Magic 7 Pro 2.89 recording. The user's existing `PowerTV_3HD_33_20261229_131950.mp4` remained untouched. | On-device checks; [Magic mute analysis](honor-magic7-pro/youtube-mute-audio-analysis-2.89.txt) |
 
 The host smoke and landscape tests pass with **47 tests** (43 pure JVM) and
-lint **0 errors, 19 warnings**. The final 2.89 APK remains installed on the X7.
+lint **0 errors, 19 warnings**. The 2.89 build was later updated by the 2.90
+launcher-icon build described above.
 
 ## Final 2.89 remote-toolbar and YouTube result
 

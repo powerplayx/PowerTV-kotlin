@@ -8,4 +8,6 @@ captures/
 *.apk.idsig
 *.log
 *.hprof
+__pycache__/
+*.pyc
 .DS_Store
