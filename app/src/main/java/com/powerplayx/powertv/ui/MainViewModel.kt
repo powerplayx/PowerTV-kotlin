@@ -168,6 +168,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             runCatching { ChannelKind.valueOf(name) }.getOrNull()
         },
         favoritesOnly = statePrefs.getBoolean(KEY_FILTER_FAVORITES_ONLY, false),
+        youtubeOnly = statePrefs.getBoolean(KEY_FILTER_YOUTUBE_ONLY, false),
         initial = normalizeInitial(statePrefs.getString(KEY_FILTER_INITIAL, null)),
     )
 
@@ -198,6 +199,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .putString(KEY_FILTER_COUNTRY, filter.country)
             .putString(KEY_FILTER_MEDIA_KIND, filter.mediaKind?.name)
             .putBoolean(KEY_FILTER_FAVORITES_ONLY, filter.favoritesOnly)
+            .putBoolean(KEY_FILTER_YOUTUBE_ONLY, filter.youtubeOnly)
             .putString(KEY_FILTER_INITIAL, filter.initial)
             .putString(KEY_SORT_ORDER, snapshot.sort.name)
             .apply()
@@ -531,6 +533,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleFavorites() {
         _state.update {
             it.copy(filter = it.filter.copy(favoritesOnly = !it.filter.favoritesOnly))
+        }
+        persistGuideState()
+        reload()
+    }
+
+    fun toggleYouTube() {
+        _state.update {
+            it.copy(filter = it.filter.copy(youtubeOnly = !it.filter.youtubeOnly))
         }
         persistGuideState()
         reload()
@@ -892,6 +902,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private const val KEY_FILTER_COUNTRY = "filter_country"
         private const val KEY_FILTER_MEDIA_KIND = "filter_media_kind"
         private const val KEY_FILTER_FAVORITES_ONLY = "filter_favorites_only"
+        private const val KEY_FILTER_YOUTUBE_ONLY = "filter_youtube_only"
         private const val KEY_FILTER_INITIAL = "filter_initial"
         private const val KEY_SORT_ORDER = "sort_order"
     }

@@ -47,6 +47,7 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithContentDescription("TV channels").assertExists()
         composeRule.onNodeWithContentDescription("Radio channels").assertExists()
         composeRule.onNodeWithContentDescription("Favorite channels").assertExists()
+        composeRule.onNodeWithContentDescription("YouTube channels").assertExists()
         composeRule.onNodeWithText("Sort: A–Z").assertExists()
         composeRule.onNodeWithText("Add channel").assertExists()
         composeRule.onNodeWithText("100 channels per page", substring = true).assertExists()
@@ -57,6 +58,40 @@ class MainActivitySmokeTest {
             assertEquals(447, viewModel.state.value.pageCount)
             assertTrue(viewModel.state.value.hasNext)
         }
+
+        // The YouTube icon filters to the catalogue's YouTube-primary rows.
+        composeRule.onNodeWithContentDescription("YouTube channels").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            var ready = false
+            composeRule.activityRule.scenario.onActivity { activity ->
+                val state = ViewModelProvider(activity)[MainViewModel::class.java].state.value
+                ready = state.filter.youtubeOnly &&
+                    !state.loading &&
+                    state.total == 4329 &&
+                    state.channels.size == 100
+            }
+            ready
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("YouTube channels").assertIsDisplayed()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val state = ViewModelProvider(activity)[MainViewModel::class.java].state.value
+            assertTrue(state.filter.youtubeOnly)
+            assertEquals(4329, state.total)
+            assertEquals(100, state.channels.size)
+            assertTrue(state.channels.all { it.youtubeUrls.isNotEmpty() })
+        }
+        composeRule.onNodeWithContentDescription("YouTube channels").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            var off = false
+            composeRule.activityRule.scenario.onActivity { activity ->
+                val state = ViewModelProvider(activity)[MainViewModel::class.java].state.value
+                off = !state.filter.youtubeOnly && state.total == 44614
+            }
+            off
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("All channels").assertIsDisplayed()
 
         saveScreenshot("01-guide")
 

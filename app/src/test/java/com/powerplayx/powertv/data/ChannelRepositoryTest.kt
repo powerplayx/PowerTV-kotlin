@@ -54,6 +54,10 @@ class ChannelRepositoryTest {
                     (a.name.lowercase() == b.name.lowercase() && a.id < b.id)
             },
         )
+        val youtube = repository.loadPage(ChannelFilter(youtubeOnly = true), SortOrder.AZ, 100, 0)
+        assertEquals(4_329, youtube.total)
+        assertEquals(100, youtube.channels.size)
+        assertTrue(youtube.channels.all { it.youtubeUrls.isNotEmpty() })
 
         // Search, category and country filters with facet counts.
         val news = repository.loadPage(ChannelFilter(category = "news"), SortOrder.AZ, 100, 0)

@@ -66,6 +66,21 @@ class ChannelFilterSqlTest {
     }
 
     @Test
+    fun youtubeFilterMatchesPrimaryYoutubeUrlsOnly() {
+        val clause = ChannelFilterSql.where(ChannelFilter(youtubeOnly = true))
+        assertTrue(clause.args.isEmpty())
+        assertTrue(clause.sql.contains("LOWER(COALESCE(c.url, '')) LIKE '%youtube.com/%'"))
+        assertTrue(clause.sql.contains("LOWER(COALESCE(c.stream_urls, '')) LIKE '%youtube-nocookie.com/%'"))
+        assertTrue(clause.sql.contains("LOWER(COALESCE(c.youtube_urls, '')) LIKE '%youtu.be/%'"))
+        assertTrue(
+            clause.sql.contains(
+                "TRIM(COALESCE(c.url, '')) = '' AND TRIM(COALESCE(c.stream_urls, '')) = ''",
+            ),
+        )
+        assertEquals("", ChannelFilterSql.where(ChannelFilter(youtubeOnly = false)).sql)
+    }
+
+    @Test
     fun likeWildcardsAndBackslashesAreEscaped() {
         assertEquals("50\\%\\_off\\\\", ChannelFilterSql.escapeLike("50%_off\\"))
         val clause = ChannelFilterSql.where(ChannelFilter(query = "50%_off\\"))

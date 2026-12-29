@@ -257,6 +257,13 @@ class PlaybackResolverTest {
     }
 
     @Test
+    fun youTubeMixPlaylistThumbnailFallsBackToFirstPageVideoId() {
+        val html = "<script>{\"videoId\":\"sY-On3f-WfA\",\"playlistId\":\"RDEMdIMzeyhksXSb2kk320xbtA\"}</script>"
+        assertEquals("sY-On3f-WfA", YouTubeThumbnailResolver.firstVideoIdFromPlaylistPage(html))
+        assertNull(YouTubeThumbnailResolver.firstVideoIdFromPlaylistPage("<html>no video</html>"))
+    }
+
+    @Test
     fun nonYouTubeAndMalformedLinksAreRejected() {
         assertNull(PlaybackResolver.youtubeEmbed("https://example.com/embed/dQw4w9WgXcQ"))
         assertNull(PlaybackResolver.youtubeEmbed("https://youtu.be/too-short"))

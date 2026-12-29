@@ -45,8 +45,22 @@ internal object ChannelFilterSql {
         if (filter.favoritesOnly) {
             parts += "f.channel_id IS NOT NULL"
         }
+        if (filter.youtubeOnly) {
+            // YouTube is the primary playback path when the editable URL or
+            // one of its extra URLs is YouTube, or when the imported YouTube
+            // embed list exists without any direct URL in front of it.
+            parts += "(${youtubeUrlPredicate("c.url")} OR " +
+                "${youtubeUrlPredicate("c.stream_urls")} OR (" +
+                "${youtubeUrlPredicate("c.youtube_urls")} AND " +
+                "TRIM(COALESCE(c.url, '')) = '' AND TRIM(COALESCE(c.stream_urls, '')) = ''))"
+        }
         return SqlClause(parts.joinToString(" AND "), args)
     }
+
+    private fun youtubeUrlPredicate(column: String): String =
+        "(LOWER(COALESCE($column, '')) LIKE '%youtube.com/%' OR " +
+            "LOWER(COALESCE($column, '')) LIKE '%youtube-nocookie.com/%' OR " +
+            "LOWER(COALESCE($column, '')) LIKE '%youtu.be/%')"
 
     fun escapeLike(value: String): String = value
         .replace("\\", "\\\\")

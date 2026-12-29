@@ -18,6 +18,7 @@ object YouTubeThumbnailResolver {
     private val embedVideoId = Regex("/embed/([A-Za-z0-9_-]{11})(?:\\?|$)")
     private val listParam = Regex("[?&]list=([A-Za-z0-9_-]{2,200})")
     private val oEmbedThumbnail = Regex("\"thumbnail_url\"\\s*:\\s*\"([^\"]+)\"")
+    private val pageVideoId = Regex("\"videoId\":\"([A-Za-z0-9_-]{11})\"")
     private val allowedThumbnail = Regex("^https://[A-Za-z0-9.-]+\\.(?:ytimg|youtube)\\.com/[^\\s]+$")
     private val cache = ConcurrentHashMap<String, String>()
 
@@ -66,14 +67,26 @@ object YouTubeThumbnailResolver {
         return url.takeIf { allowedThumbnail.matches(it) }
     }
 
+    internal fun firstVideoIdFromPlaylistPage(html: String): String? =
+        pageVideoId.find(html)?.groupValues?.get(1)
+
     private fun fetchPlaylistThumbnail(playlistId: String): String? {
         val key = "playlist:$playlistId"
         cache[key]?.let { return it }
         val playlistPage = "https://www.youtube.com/playlist?list=$playlistId"
         val endpoint = "https://www.youtube.com/oembed?format=json&url=" +
             URLEncoder.encode(playlistPage, Charsets.UTF_8.name())
-        val body = fetchText(endpoint) ?: return null
-        val thumbnail = parseOEmbedThumbnail(body) ?: return null
+        val body = fetchText(endpoint)
+        val thumbnail = body?.let(::parseOEmbedThumbnail) ?: run {
+            // YouTube Mix / RD... playlists return 404 from oEmbed. Their
+            // playlist page still starts with the first item, whose video ID
+            // gives the same reliable hqdefault thumbnail.
+            // RD Mix links need playnext=1 to expand the list in the page;
+            // the bare playlist URL returns a shell without video entries.
+            val page = fetchText("$playlistPage&playnext=1") ?: return null
+            firstVideoIdFromPlaylistPage(page)?.let { return thumbnailUrl(it) }
+            return null
+        }
         cache[key] = thumbnail
         return thumbnail
     }

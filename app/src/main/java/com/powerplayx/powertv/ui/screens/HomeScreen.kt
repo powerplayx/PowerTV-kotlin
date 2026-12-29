@@ -86,6 +86,7 @@ import com.powerplayx.powertv.ui.components.PickerRow
 import com.powerplayx.powertv.ui.components.PowerLogo
 import com.powerplayx.powertv.ui.components.SearchDialog
 import com.powerplayx.powertv.ui.components.TvIconButton
+import com.powerplayx.powertv.ui.components.YouTubeBadgeIcon
 import com.powerplayx.powertv.ui.theme.PowerAccent
 import com.powerplayx.powertv.ui.theme.PowerBg
 import com.powerplayx.powertv.ui.theme.PowerBorder
@@ -97,6 +98,7 @@ import com.powerplayx.powertv.ui.theme.PowerSurfaceRaised
 import com.powerplayx.powertv.ui.theme.PowerText
 
 private const val POWER_POS_URL = "https://powerplayx.com/PowerPOS/"
+private val YouTubeRed = Color(0xFFFF4D4D)
 
 @Composable
 fun HomeScreen(
@@ -274,6 +276,17 @@ fun HomeScreen(
                             selectedBackground = Color(0xFF3A2C14),
                         )
                     }
+                    item(key = "filter-youtube") {
+                        GuideIconButton(
+                            icon = YouTubeBadgeIcon,
+                            description = "YouTube channels",
+                            selected = state.filter.youtubeOnly,
+                            onClick = viewModel::toggleYouTube,
+                            compact = true,
+                            selectedTint = YouTubeRed,
+                            selectedBackground = Color(0xFF3A1519),
+                        )
+                    }
                     item(key = "filter-category") {
                         FilterButton(
                             icon = Icons.Rounded.Category,
@@ -383,6 +396,14 @@ fun HomeScreen(
                         onClick = viewModel::toggleFavorites,
                         selectedTint = PowerGold,
                         selectedBackground = Color(0xFF3A2C14),
+                    )
+                    GuideIconButton(
+                        icon = YouTubeBadgeIcon,
+                        description = "YouTube channels",
+                        selected = state.filter.youtubeOnly,
+                        onClick = viewModel::toggleYouTube,
+                        selectedTint = YouTubeRed,
+                        selectedBackground = Color(0xFF3A1519),
                     )
                 }
             }
@@ -942,11 +963,17 @@ private fun ResultSummary(
         else -> "All channels"
     }
     val kindLabel = state.filter.mediaKind?.label
-    val title = when {
+    val kindTitle = when {
         kindLabel == null -> baseTitle
         baseTitle == "All channels" -> "$kindLabel channels"
         baseTitle.contains(kindLabel, ignoreCase = true) -> baseTitle
         else -> "$baseTitle · $kindLabel"
+    }
+    val title = when {
+        !state.filter.youtubeOnly -> kindTitle
+        kindTitle == "All channels" -> "YouTube channels"
+        kindTitle.contains("YouTube", ignoreCase = true) -> kindTitle
+        else -> "$kindTitle · YouTube"
     }
     Row(
         modifier = modifier.fillMaxWidth(),

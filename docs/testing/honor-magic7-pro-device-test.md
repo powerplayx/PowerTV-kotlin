@@ -1,4 +1,4 @@
-# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81
+# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81 / 2.82
 
 Date: **2026-12-29** (Asia/Bangkok)
 
@@ -8,13 +8,29 @@ Date: **2026-12-29** (Asia/Bangkok)
 | Android | 17 |
 | Display | 1280×2800, 560 dpi, portrait |
 | Connection | Wireless ADB (`adb-AXUG025107000377-hiHbi5`) |
-| Final tested APK | `dist/PowerTV-kotlin-2.81.apk` (versionName 2.81, versionCode 281) |
-| On-device APK SHA-256 | `a174d754b834665d842d9ed7c928fb0f5cc609ba2911af3880279709d97bef02` |
-| Prior builds tested | 2.80 (visible YouTube video), 2.75 (audio-only YouTube playback on this device) |
+| Final tested APK | `dist/PowerTV-kotlin-2.82.apk` (versionName 2.82, versionCode 282) |
+| On-device APK SHA-256 | `0839abe4781e378e890fc162b1681f6cffe3f661821aa6407d5b5110a1ce150f` |
+| Prior builds tested | 2.81 (automatic YouTube thumbnails), 2.80 (visible YouTube video), 2.75 (audio-only YouTube playback on this device) |
 
-`adb install -r PowerTV-kotlin-2.81.apk` returned **Success** over 2.80.
+`adb install -r PowerTV-kotlin-2.82.apk` returned **Success** over 2.81.
 The installed `base.apk` SHA-256 matched the final release artifact and existing
 app data was preserved.
+
+## 2.82 YouTube icon filter result
+
+| Area | Result | Evidence |
+|---|---|---|
+| Icon-only YouTube filter | **Passed.** The filter row shows a new YouTube badge immediately after TV / Radio / Favorite. Tapping it selected the icon in red and exposed its checked accessibility state (`checked=true`). | [YouTube filter guide](honor-magic7-pro/youtube-filter-guide-2.82.png) |
+| Filtering and title | **Passed.** With the existing search `yt pa` still active, the filter matched the user's existing channel `yt palmmy`. The heading changed to **YouTube channels** with count **• 1 channels** and the card remained visible. The YouTube-primary seed predicate selects **4,329** of the 44,614 seed rows. | [YouTube filter guide](honor-magic7-pro/youtube-filter-guide-2.82.png) |
+| Mix (`RD…`) thumbnail | **Passed.** `yt palmmy` uses a YouTube Mix playlist (`list=RDEMdIMzeyhksXSb2kk320xbtA`). oEmbed returned 404 for that Mix, so the resolver fetched the playlist page with `&playnext=1`, parsed the first video ID (`sY-On3f-WfA`) and loaded its `hqdefault.jpg`. The filtered guide card showed the real first-video thumbnail instead of the placeholder. | [YouTube filter guide](honor-magic7-pro/youtube-filter-guide-2.82.png) |
+| Persistence and data safety | **Passed.** The filter toggle was persisted as `filter_youtube_only`. Tapping the badge again returned the heading to **All channels** and preserved the user's `yt pa` search. No channels were added or deleted; the existing `yt palmmy` channel and its playlist URL were left intact. | On-device UI hierarchy dump |
+
+The YouTube filter is covered by a pure JVM SQL predicate test, a Robolectric
+catalogue test asserting 4,329 total / 100 first-page channels, the smoke test
+toggling the icon on and off, and a phone-landscape layout check. The Mix page
+fallback has a JVM parsing test and a live host check of the first video and
+its thumbnail (HTTP 200). Full suite: **46 tests**, **42 pure JVM**; lint
+**0 errors, 19 warnings**.
 
 ## 2.81 automatic YouTube thumbnail result
 
