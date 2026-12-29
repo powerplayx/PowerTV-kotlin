@@ -51,15 +51,15 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.88` (versionCode `288`); versionName = `2.5 + build / 100` |
+| Version | `2.89` (versionCode `289`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.88> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.89> |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.88.apk](dist/PowerTV-kotlin-2.88.apk) (18.6 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.89.apk](dist/PowerTV-kotlin-2.89.apk) (18.6 MB) |
 
 ### Features
 
@@ -150,19 +150,21 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   fixes a seed channel edited to YouTube that could spin indefinitely on its
   old HLS fallback. Changing the editable URL also clears the old hidden
   `stream_urls` / `youtube_urls` fallbacks; name- or logo-only edits keep them.
-- **Left-middle back icon in the player (2.84; auto-hide 2.85; sole arrow 2.86):** a
-  round back-arrow button sits at the middle of the left edge of the player,
-  inset from the start-side safe area. It runs the same channel-selection
-  action as **Back to guide** and **Select channel**, overlays the YouTube
-  WebView and has the accessibility label **Back to channel selection**. It is
-  hidden while the player error panel is shown. Since 2.85 it shares the
-  toolbar's auto-hide visibility instead of staying visible on its own. Since
-  2.86 it is the only player back arrow: the duplicate top-left **Back to
-  guide** button is removed. The direct-mode **Select channel** button and the
-  error panel's centered **Back to guide** button remain.
-- **Auto-hide with mouse and touch wake-up (2.85):** the toolbar, footer
-  and left-middle arrow share one auto-hide timer (5.5 s direct, 6.5 s
-  YouTube). Moving or hovering a mouse, touching or dragging the video or the
+- **Unified player toolbar (2.89):** direct and YouTube playback use the same
+  bottom icon row: accent **Select channel**, **Favorite**, **Mute**, **Capture
+  TV screen**, and **Record TV screen**. The YouTube mute button sends
+  mute/unMute commands to the embedded player and shares the saved mute state
+  with direct playback. The former top-left and left-middle back arrows are
+  removed; **Select channel** or system BACK returns to the guide, preserving
+  the search/filter state. The error panel's centered **Back to guide** button
+  remains.
+- **Android TV remote toolbar (2.89):** while YouTube playback owns the
+  on-screen focus, MENU/INFO opens the PowerTV toolbar with a selection ring
+  starting on **Select channel**. D-pad Left/Right moves the ring across the
+  five icons, OK activates the selected icon, and BACK closes the ring.
+  YouTube's own controls remain available outside this app-toolbar mode.
+- **Auto-hide with mouse and touch wake-up (2.85):** the toolbar and footer
+  share one auto-hide timer (5.5 s direct, 6.5 s YouTube). Moving or hovering a mouse, touching or dragging the video or the
   YouTube WebView, or mouse-wheel / generic motion brings the full control set
   back and restarts the timer. Activity resets are throttled to 250 ms.
   Direct-player taps still toggle the toolbar when no other control was used;
@@ -170,10 +172,6 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   controls keep working. Player-handled hardware keys (for example MENU/INFO,
   media keys and direct-mode D-pad) also wake the controls, while keys
   consumed by the YouTube WebView stay under YouTube's control.
-- **Single player back arrow (2.86):** removed the duplicate top-left back
-  button from the normal player header. The header now begins with the channel
-  image and name, and the round left-middle arrow labelled **Back to channel
-  selection** is the only back arrow during playback.
 - On-device channel management: **Add channel** from the header, and **⋮ →
   Edit channel / Delete channel / Add or remove favourite** on each card.
   Includes validation, category/country pickers, a discard-changes guard and a
@@ -264,14 +262,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.88.apk](dist/PowerTV-kotlin-2.88.apk) to an
+Copy [dist/PowerTV-kotlin-2.89.apk](dist/PowerTV-kotlin-2.89.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.88.apk
+adb install -r dist/PowerTV-kotlin-2.89.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.88](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.88)
+GitHub release: [PowerTV Kotlin 2.89](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.89)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -316,16 +314,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `38`). Override it
+`build-number.txt` holds the current build number (currently `39`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=38 assembleRelease
+.\gradlew.bat -PbuildNumber=39 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.88` (build 38); subsequent releases use tags such as `v2.89`, `v2.90`, etc.
+is `v2.89` (build 39); subsequent releases use tags such as `v2.90`, `v2.91`, etc.
 
 To regenerate the icons/banner after changing [tools/generate_assets.py](tools/generate_assets.py):
 
@@ -501,14 +499,14 @@ channels; only starting a screen recording asks for audio-capture permission.
 | Player | D-pad **Down** | When the video is focused, move focus to the icon-only Select channel / Favourite / Mute / Capture / Record buttons; when controls are hidden, reveal them |
 | Player | OK / Enter when the video is focused | Open the guide to select a channel (same as the center Select channel icon button), with the just-played channel focused and scrolled into view |
 | Player | Star icon in the bottom toolbar | Toggle the current channel's favourite immediately; the star fills gold while it is a favourite |
-| Player | Volume icon in the bottom toolbar | Mute or unmute direct ExoPlayer playback; the icon switches between VolumeUp and VolumeOff and is accent-tinted while muted |
+| Player | Volume icon in the bottom toolbar | Mute or unmute direct ExoPlayer or embedded YouTube playback; the icon switches between VolumeUp and VolumeOff and is accent-tinted while muted |
 | Player | Camera icon in the bottom toolbar | Capture the current TV picture without the controls, preview it and ask **Use captured screen as channel image?** before changing the channel image. **Use as image** saves locally; **Keep current** cancels |
 | Player | Record icon in the bottom toolbar | Request microphone permission if needed, then start recording after Android's screen-capture consent prompt; while recording the icon becomes Stop and a red dot blinks at the top-right. The MP4 is saved to `DCIM/PowerTV` when recording stops |
 | Player (touch) | Audio-only / Radio stage | Tap the stage to cycle **Wave → EQ → None → Wave**; shows the current mode label. The first tap without audio permission opens the Android audio-access prompt |
 | Player | Select channel icon / BACK from the video | Return to the guide on the channel that was playing — the guide scrolls its row into view and (in D-pad/TV mode) focuses that card |
 | Player | Media Play/Pause key | Play or pause |
 | Player | **CH+ / CH−** | Previous / next channel in the same filtered, sorted guide |
-| Player | MENU / INFO | Reveal the controls overlay |
+| Player | MENU / INFO | Reveal the controls overlay. On the YouTube player it also starts the Android TV toolbar mode with the ring on Select channel; in that mode D-pad Left/Right moves the ring, OK activates the icon, and BACK closes the ring |
 | Player | BACK | While recording: stop and save the MP4, staying in the player. Otherwise leave the player, or hide controls first if a control button currently has focus |
 | Editor | D-pad Down / Up | Move through the form, pickers, HD row, Delete and Save |
 | Editor | OK on a text field | Show the on-screen keyboard; IME Next/Done moves through fields |
@@ -678,14 +676,18 @@ The suite has 47 tests:
   controls and counts, taps **Next page** and verifies exactly 100 different
   channels load for page 2 (then Previous restores page 1), opens the editor, returns, opens the
   player error state for a stream-less test channel, returns to the guide,
-  opens a YouTube player, asserts the left-middle **Back to channel
-  selection** arrow is displayed and the removed top-left **Back to guide**
-  button does not exist; denies `RECORD_AUDIO`, taps Record TV screen and
+  opens a YouTube player, verifies the same five-icon toolbar (Select
+  channel, Favorite, Mute, Capture and Record), toggles Mute/Unmute in the
+  embedded player and asserts neither old back-arrow node exists; denies
+  `RECORD_AUDIO`, taps Record TV screen and
   verifies the microphone permission request and the warning that no silent
   recording was started; advances the clock past the auto-hide delay and
-  verifies the arrow disappears; a
+  verifies the toolbar and Select channel disappear; a
   mouse-source motion event and an `ACTION_HOVER_MOVE` dispatched through the
-  WebView each restore it; clicking the arrow returns to the guide,
+  WebView each restore them; then hides the toolbar, dispatches MENU/INFO
+  through the real Activity, moves the remote ring Right twice to Mute, uses
+  OK to toggle Mute/Unmute and back, Left twice selects Select channel, and OK
+  returns to the guide;
   presses BACK and verifies the **Exit PowerTV?** dialog (Cancel keeps the
   guide open), and writes the screenshots under `build/outputs/screenshots/`.
 - `MainActivityPhoneLandscapeTest` (Robolectric + Compose + native graphics):
@@ -718,16 +720,37 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.88.apk` | `fd3ddad3944b0e6dd6a0dad2dda080438a603bca78dcdde81f8c366af41bec13` |
+| `dist/PowerTV-kotlin-2.89.apk` | `2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1` |
 | `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
-### Real-device check — HONOR Magic 7 Pro (2.80–2.82, 2.85–2.88)
+The final 2.89 APK above was installed and verified on a TCL Android TV. The
+HONOR Magic 7 Pro and X7 entries below record the earlier 2.89 build
+(`a187dd6b…`) with the same unified toolbar, favorite and mute behavior, before
+the Android TV remote-toolbar addendum. Both HONOR devices were offline before
+the final APK could be reinstalled.
+
+### Real-device check — HONOR Magic 7 Pro (2.80–2.82, 2.85–2.89)
 
 PowerTV **2.80** was installed over 2.75 on an HONOR Magic 7 Pro (`PTP-N49`,
 Android 17, 1280×2800, 560 dpi) via ADB. The installed `base.apk` SHA-256
 matched `b517768ded6a5fbb2ccc4c66fd9e3403eb99c8567a3499405a371c687a83dc27`,
 and existing app data was preserved.
 
+- **Unified YouTube toolbar, mute and Select channel — passed (2.89):** 2.89
+  was installed over 2.88 (installed hash
+  `a187dd6b868c456c6b27a17c200e67e471b95890cea453ef195c854f9854ebea`), with
+  app data preserved. The YouTube music player showed the same five-icon
+  toolbar as direct playback: Select channel, Favorite, Mute, Capture TV
+  screen and Record TV screen. The top-left and left-middle back arrows were
+  gone (**0** back-arrow nodes). Tapping the bottom Favorite changed both star
+  icons to **Remove from favorites** and tapping again restored **Add to
+  favorites**. A 10.194-second recording showed roughly −20 dBFS music before
+  mute, five consecutive 0.5-second windows of digital silence while Mute was
+  active, then audio returning after Unmute; the app returned to **Mute audio**.
+  Select channel returned to the guide with search `ไม่` and the YouTube filter
+  (1 channel) preserved. The test clip was removed. See the
+  [unified toolbar](docs/testing/honor-magic7-pro/unified-toolbar-2.89.png) and
+  [mute audio analysis](docs/testing/honor-magic7-pro/youtube-mute-audio-analysis-2.89.txt).
 - **Guide PowerPOS button removed — passed (2.88):** 2.88 was installed over
   2.87 (installed hash
   `fd3ddad3944b0e6dd6a0dad2dda080438a603bca78dcdde81f8c366af41bec13`), with
@@ -832,14 +855,27 @@ and existing app data was preserved.
   [playlist frame](docs/testing/honor-magic7-pro/youtube-playlist-visible-2.80.png)
   and [DevTools measurements](docs/testing/honor-magic7-pro/youtube-video-dom-2.80.txt).
 
-### Real-device check — HONOR X7 (2.83–2.87)
+### Real-device check — HONOR X7 (2.83–2.89)
 
-PowerTV **2.83**, **2.84**, **2.85**, **2.86** and then **2.87** were installed
-on an HONOR X7 (`JMS-L09`, Android 15, 800×1340, 240 dpi) over USB ADB, with
-app data preserved from the prior 2.74 baseline. The final 2.87 installed
-`base.apk` SHA-256 matched
-`8440db1c9aa54143c2287f8850c8a661a036859308e749856b69de687f072835`.
+PowerTV **2.83**, **2.84**, **2.85**, **2.86**, **2.87**, **2.88** and then
+**2.89** were installed on an HONOR X7 (`JMS-L09`, Android 15, 800×1340, 240
+dpi) over USB ADB, with app data preserved from the prior 2.74 baseline. The
+2.89 installed `base.apk` SHA-256 matched
+`a187dd6b868c456c6b27a17c200e67e471b95890cea453ef195c854f9854ebea`.
 
+- **Unified YouTube toolbar and Select channel — passed (2.89):** 2.89 installed
+  over 2.88 with data preserved. While a YouTube piano channel played, the
+  player showed Select channel, Mute, Capture and Record in the same toolbar as
+  direct playback, plus both favorite stars; there were **0** old back-arrow
+  nodes. Tapping the bottom star changed both stars to **Remove from
+  favorites** and tapping again restored them. Select channel returned to the
+  guide with search `piano`, the YouTube filter selected and **3 channels**
+  preserved. The Mute icon was present and the host test verifies its
+  Mute/Unmute state; the X7 recording test had near-silent source audio and was
+  inconclusive for audio-level proof, so mute audio was verified on the Magic
+  7 Pro. The inconclusive X7 test clip was removed; the user's existing 3HD
+  recording remained. See the
+  [X7 unified toolbar](docs/testing/honor-x7/unified-toolbar-2.89.png).
 - **Recording prompt — passed (2.87):** 2.87 installed over 2.86 with data
   preserved. `RECORD_AUDIO` was already granted, so tapping Record TV screen
   opened Android 15's **Start recording or casting with PowerTV?** dialog with
@@ -916,17 +952,47 @@ app data preserved from the prior 2.74 baseline. The final 2.87 installed
   off, leaving **All channels (190)**, blank search and the original channel
   data intact.
 
+### Real-device check — TCL Android TV (2.89)
+
+A TCL Android TV (`Smart TV Pro`, device `G15`, Android 14 / API 34,
+3840×2160 panel with a 1920×1080 display override, 320 dpi) was paired over
+wireless ADB and upgraded from PowerTV **2.71** to **2.89** (versionCode
+289, build 39) with app data preserved. The final installed `base.apk`
+SHA-256 matched
+`2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1`.
+
+- **Unified YouTube toolbar and remote mode — passed (2.89):** the direct
+  player and a real YouTube live channel (**ABC 13 Houston**) both showed the
+  same bottom toolbar: Select channel, Favorite, Mute, Capture TV screen and
+  Record TV screen, with **0** old back-arrow nodes. While ABC 13 played,
+  pressing MENU/INFO after the toolbar auto-hid restored it with the selection
+  ring on **Select channel**. D-pad Right selected **Favorite**; OK changed
+  both stars to **Remove from favorites** and OK again restored **Add to
+  favorites**. Right selected **Mute**; OK showed **Unmute audio** and OK again
+  restored **Mute audio**. Left twice returned the ring to **Select channel**,
+  and OK returned to the guide with its search and YouTube filter preserved.
+  The TCL's original **7on** search, **All channels** filter and **3 channels**
+  were restored afterwards; its favorite and mute states were also restored.
+  The shared YouTube mute command was audio-level verified on the Magic 7 Pro
+  recording; the TCL test verified the Mute/Unmute UI and saved state. See the
+  [remote ring on Favorite](docs/testing/tcl-android-tv/unified-toolbar-remote-favorite-2.89.png),
+  [remote ring on Select channel](docs/testing/tcl-android-tv/unified-toolbar-remote-select-2.89.png),
+  [restored guide](docs/testing/tcl-android-tv/guide-restored-2.89.png), and the
+  [TCL test report](docs/testing/tcl-android-tv-device-test.md).
+
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
 The core functional workflow was tested on a Xiaomi Pad 5 (`21051182G`,
 Android 13, 2560×1600) during development. The last on-device release on the
 Mi Pad was **2.73**, installed after updating from 2.72 and verified to
 launch; its on-device `base.apk` SHA-256 matched the shipped artifact.
-**2.74**, **2.75**, **2.80**, **2.81**, **2.82**, **2.83**, **2.84**, **2.85**, **2.86**, **2.87** and **2.88** were
+**2.74**, **2.75**, **2.80**, **2.81**, **2.82**, **2.83**, **2.84**, **2.85**, **2.86**, **2.87**, **2.88** and **2.89** were
 built and tested on the host; the Mi Pad dropped its ADB connection before they
 could be installed, so on-device verification of those builds on the Mi Pad is
-pending. 2.80–2.82 and 2.85–2.88 were verified on a HONOR Magic 7 Pro, and 2.82–2.87
-on a HONOR X7. Verified on the device:
+pending. 2.80–2.82 and 2.85–2.89 were verified on a HONOR Magic 7 Pro,
+2.82–2.89 on a HONOR X7, and the final 2.89 APK on a TCL Android TV. The HONOR
+2.89 checks used the earlier `a187dd6b…` build, before the final APK's Android
+TV remote-mode addition. Verified on the device:
 
 - first-launch database copy and the 44,614-channel guide, with real server
   logos and placeholders for channels without logos;
@@ -1142,7 +1208,7 @@ run, compare live and local `index.php` hashes and reload
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.88.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.89.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old PHP menu/behaviour is not carried over one-for-one; this is a native

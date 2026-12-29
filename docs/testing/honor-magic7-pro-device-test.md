@@ -1,4 +1,4 @@
-# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81 / 2.82 / 2.85 / 2.86 / 2.87 / 2.88
+# HONOR Magic 7 Pro device test — PowerTV 2.80 / 2.81 / 2.82 / 2.85 / 2.86 / 2.87 / 2.88 / 2.89
 
 Date: **2026-12-29** (Asia/Bangkok)
 
@@ -6,15 +6,38 @@ Date: **2026-12-29** (Asia/Bangkok)
 |---|---|
 | Device | HONOR Magic 7 Pro (`PTP-N49`, manufacturer `HONOR`) |
 | Android | 17 |
-| Display | 1280×2800, 560 dpi; landscape during the 2.85–2.88 tests |
+| Display | 1280×2800, 560 dpi; landscape during the 2.85–2.89 tests |
 | Connection | Wireless ADB (`adb-AXUG025107000377-hiHbi5`) |
-| Final tested APK | `dist/PowerTV-kotlin-2.88.apk` (versionName 2.88, versionCode 288) |
-| On-device APK SHA-256 | `fd3ddad3944b0e6dd6a0dad2dda080438a603bca78dcdde81f8c366af41bec13` |
-| Prior builds tested | 2.87 (recording sound), 2.86 (single back arrow), 2.85 (auto-hide/wake), 2.82 (YouTube filter), 2.81 (automatic YouTube thumbnails), 2.80 (visible YouTube video), 2.75 (audio-only YouTube playback on this device) |
+| Tested APK (earlier 2.89 build) | PowerTV 2.89, versionName 2.89, versionCode 289, build 39 |
+| On-device APK SHA-256 | `a187dd6b868c456c6b27a17c200e67e471b95890cea453ef195c854f9854ebea` |
+| Prior builds tested | 2.88 (guide footer), 2.87 (recording sound), 2.86 (single back arrow), 2.85 (auto-hide/wake), 2.82 (YouTube filter), 2.81 (automatic YouTube thumbnails), 2.80 (visible YouTube video), 2.75 (audio-only YouTube playback on this device) |
 
-`adb install -r PowerTV-kotlin-2.88.apk` returned **Success** over 2.87.
-The installed `base.apk` SHA-256 matched the final release artifact and existing
-app data was preserved.
+`adb install -r PowerTV-kotlin-2.89.apk` returned **Success** over 2.88.
+The installed `base.apk` SHA-256 matched the then-packaged release artifact and
+existing app data was preserved.
+
+The final 2.89 package now has SHA-256
+`2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1`; it adds
+the Android TV remote-toolbar navigation verified on the TCL TV. The Magic 7
+Pro was offline before that final package could be reinstalled, so the device
+results in this report are from the earlier 2.89 build above.
+
+## 2.89 unified player toolbar and YouTube mute result
+
+| Area | Result | Evidence |
+|---|---|---|
+| Unified toolbar and removed back arrows | **Passed.** In a YouTube player the bottom row showed the same five icons as direct playback: accent **Select channel**, **Favorite**, **Mute**, **Capture TV screen**, **Record TV screen**. The header also had its favorite star. There were **0** old `Back to guide` / `Back to channel selection` nodes; the top-left and left-middle back arrows had been removed. | [Magic unified toolbar](honor-magic7-pro/unified-toolbar-2.89.png) |
+| Favorite in YouTube mode | **Passed.** Tapping the bottom Favorite icon changed both the bottom and header icons to **Remove from favorites**; tapping it again restored **Add to favorites**. | On-device UI hierarchy dumps |
+| YouTube mute audio | **Passed.** A 10.194-second recording of the playing music contained `vide` and `soun`. Per 0.5-second RMS windows: −22.0, −20.6, −19.3, −19.9, −19.6, −18.3, −19.6, −21.9 dBFS (unmuted), then five consecutive windows of exact digital silence (mute active), then −25.9, −20.2, −25.2, −26.1, −25.7, −24.4, −27.3, −28.3 dBFS after unmute. The app returned to the **Mute audio** icon. | [YouTube mute audio analysis](honor-magic7-pro/youtube-mute-audio-analysis-2.89.txt) |
+| Select channel and preserved state | **Passed.** Tapping Select channel returned to the guide with the user's current search `ไม่` and the YouTube filter selected, **1 channel**, preserved. The Magic test recording was removed after analysis. | On-device UI hierarchy dumps |
+
+The mute button sends `mute`/`unMute` commands to the YouTube iframe through
+the `enablejsapi=1` postMessage interface and uses the same saved mute state as
+direct ExoPlayer playback. The host smoke test verifies the same five-icon
+toolbar in YouTube mode, toggles Mute/Unmute, checks that neither old back
+button exists, and uses Select channel to return to the guide. Full suite:
+**47 tests** (43 pure JVM); lint **0 errors, 19 warnings**. The tested 2.89
+build remains installed on the Magic 7 Pro.
 
 ## 2.88 guide PowerPOS button removal result
 

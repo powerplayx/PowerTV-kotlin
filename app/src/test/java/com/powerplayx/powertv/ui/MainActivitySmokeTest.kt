@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.InputDevice
+import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -222,14 +223,34 @@ class MainActivitySmokeTest {
             )
         }
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithContentDescription("Back to channel selection")
+            composeRule.onAllNodesWithContentDescription("Select channel")
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("Back to channel selection").assertIsDisplayed()
-        // The left-middle arrow is the only player back arrow; the old
-        // duplicate top-left Back to guide icon has been removed.
+        composeRule.onNodeWithContentDescription("Select channel").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Mute audio").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Capture TV screen").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Record TV screen").assertIsDisplayed()
+        assertEquals(
+            2,
+            composeRule.onAllNodesWithContentDescription("Add to favorites").fetchSemanticsNodes().size,
+        )
+        // The player uses the same toolbar in YouTube mode: Select channel is
+        // the back path, and neither old back-arrow button exists.
         composeRule.onNodeWithContentDescription("Back to guide").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Back to channel selection").assertDoesNotExist()
+
+        // The mute icon must also work while YouTube is playing.
+        composeRule.onNodeWithContentDescription("Mute audio").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithContentDescription("Unmute audio")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription("Unmute audio").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithContentDescription("Mute audio")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
 
         // Recording must ask for microphone permission before opening the
         // screen-capture prompt; denying it must not start a silent recording.
@@ -258,11 +279,11 @@ class MainActivitySmokeTest {
             ShadowToast.getTextOfLatestToast()?.contains("Microphone permission is required") == true
         }
 
-        // The side arrow and toolbar share the auto-hide timer. Advancing past
-        // the YouTube delay must hide both; key/screen activity must restore them.
+        // The toolbar and its Select channel action auto-hide together.
+        // Advancing past the YouTube delay must hide them; activity restores them.
         composeRule.mainClock.advanceTimeBy(7_000)
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("Back to channel selection").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Select channel").assertDoesNotExist()
         composeRule.activityRule.scenario.onActivity { activity ->
             val webView = findWebView(activity.window.decorView)
             assertNotNull("YouTube WebView should be attached", webView)
@@ -273,16 +294,16 @@ class MainActivitySmokeTest {
             hover.recycle()
         }
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithContentDescription("Back to channel selection")
+            composeRule.onAllNodesWithContentDescription("Select channel")
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithContentDescription("Back to channel selection").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Select channel").assertIsDisplayed()
 
         // Hide again and dispatch the actual hover-move path a physical mouse
         // uses. Merely moving the pointer, without a click, must restore both.
         composeRule.mainClock.advanceTimeBy(7_000)
         composeRule.waitForIdle()
-        composeRule.onNodeWithContentDescription("Back to channel selection").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Select channel").assertDoesNotExist()
         composeRule.activityRule.scenario.onActivity { activity ->
             val webView = findWebView(activity.window.decorView)
             assertNotNull("YouTube WebView should be attached", webView)
@@ -298,12 +319,63 @@ class MainActivitySmokeTest {
             hover.recycle()
         }
         composeRule.waitUntil(timeoutMillis = 10_000) {
-            composeRule.onAllNodesWithContentDescription("Back to channel selection")
+            composeRule.onAllNodesWithContentDescription("Select channel")
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithContentDescription("Back to channel selection").assertIsDisplayed()
-        saveScreenshot("04-player-side-back")
-        composeRule.onNodeWithContentDescription("Back to channel selection").performClick()
+        composeRule.onNodeWithContentDescription("Select channel").assertIsDisplayed()
+        saveScreenshot("04-player-toolbar")
+
+        // On a TV remote the YouTube iframe keeps D-pad focus. Hide the
+        // toolbar, then use MENU/INFO to re-show it and drive the app's own
+        // selection ring: RIGHT twice selects Mute, OK toggles it twice, LEFT
+        // twice returns to Select channel, and OK leaves the player.
+        composeRule.mainClock.advanceTimeBy(7_000)
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Select channel").assertDoesNotExist()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            fun pressRemote(code: Int) {
+                assertTrue(
+                    "Remote key down $code should be handled by the YouTube player",
+                    activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code)),
+                )
+                assertTrue(
+                    "Remote key up $code should be handled by the YouTube player",
+                    activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code)),
+                )
+            }
+            pressRemote(KeyEvent.KEYCODE_INFO)
+            pressRemote(KeyEvent.KEYCODE_DPAD_RIGHT)
+            pressRemote(KeyEvent.KEYCODE_DPAD_RIGHT)
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithContentDescription("Select channel")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription("Select channel").assertIsDisplayed()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            assertTrue(activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)))
+            assertTrue(activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER)))
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithContentDescription("Unmute audio")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.activityRule.scenario.onActivity { activity ->
+            assertTrue(activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)))
+            assertTrue(activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER)))
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithContentDescription("Mute audio")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.activityRule.scenario.onActivity { activity ->
+            assertTrue(activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)))
+            assertTrue(activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_LEFT)))
+            assertTrue(activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT)))
+            assertTrue(activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_LEFT)))
+            assertTrue(activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)))
+            activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER))
+        }
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithText("All channels").fetchSemanticsNodes().isNotEmpty()
         }

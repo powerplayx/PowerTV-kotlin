@@ -1,0 +1,33 @@
+HONOR Magic 7 Pro — YouTube mute verification (PowerTV 2.89)
+Date: 2026-12-29 (Asia/Bangkok)
+Device: HONOR Magic 7 Pro, PTP-N49, Android 17, 2800×1280 landscape
+Build: PowerTV 2.89 (installed APK SHA-256 begins a187dd6b…)
+
+Content: the app's YouTube player ("Piano & i Live" YouTube music) with
+the unified five-icon toolbar. The Mute audio button was tapped while a
+PowerTV screen recording was running, then tapped again to unmute.
+
+Test recording: PowerTV_TV_20261229_154857.mp4 (2,642,937 bytes)
+MP4 handlers: vide, soun
+Decoded for level analysis: 1 channel, 44,100 Hz, 10.194 seconds
+Overall peak: -7.38 dBFS; overall RMS: -22.79 dBFS
+FFmpeg 9.0.2 via imageio-ffmpeg 0.8.2; RMS calculated with numpy.
+
+RMS in consecutive 0.5-second windows (dBFS):
+  -22.0, -20.6, -19.3, -19.9, -19.6, -18.3, -19.6, -21.9,
+  None, None, None, None, None,
+  -25.9, -20.2, -25.2, -26.1, -25.7, -24.4, -27.3, -28.3
+
+The first ~3.5 seconds contain audible music (about -20 dBFS). While the
+app's mute command was active, five consecutive 0.5-second windows (about
+4.0–6.0 seconds) are exact digital silence. After unmuting, audio returned
+at about -20 to -28 dBFS. This verifies that the app's Mute audio icon
+actually muted the YouTube WebView audio and that unmute restored it.
+
+After the test, the app showed "Mute audio" again (unmuted state). The test
+clip was removed from the device after analysis.
+
+Note: the X7 mute test recording of the same YouTube content had near-silent
+source audio and was inconclusive for audio-level verification; it was also
+removed. The X7 was used to verify the unified toolbar icons, Favorite
+toggle, Select channel return, and the zero-back-arrow check.

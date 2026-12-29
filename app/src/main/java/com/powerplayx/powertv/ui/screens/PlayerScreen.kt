@@ -51,20 +51,15 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -95,6 +90,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -244,6 +240,7 @@ private fun PlayerContent(
     var isMuted by remember {
         mutableStateOf(playerPrefs.getBoolean(KEY_PLAYER_MUTED, false))
     }
+    val mutedState = rememberUpdatedState(isMuted)
     var isBuffering by remember { mutableStateOf(initialMode == PlayerMode.DIRECT) }
     var errorEvent by remember { mutableIntStateOf(0) }
     var lastErrorCode by remember { mutableStateOf<Int?>(null) }
@@ -252,6 +249,7 @@ private fun PlayerContent(
     var lastControlsWakeAt by remember { mutableLongStateOf(0L) }
     val directTapStartedWithControls = remember { booleanArrayOf(false) }
     var focusedControl by remember { mutableStateOf<String?>(null) }
+    var remoteToolbarIndex by remember { mutableStateOf<Int?>(null) }
     var rootFocused by remember { mutableStateOf(false) }
     fun wakeControls() {
         val now = SystemClock.elapsedRealtime()
@@ -522,8 +520,13 @@ private fun PlayerContent(
         }
     }
 
+    LaunchedEffect(mode) {
+        if (mode != PlayerMode.YOUTUBE) remoteToolbarIndex = null
+    }
+
     LaunchedEffect(errorMessage) {
         if (errorMessage != null) {
+            remoteToolbarIndex = null
             delay(130)
             runCatching { retryFocus.requestFocus() }
         }
@@ -537,7 +540,7 @@ private fun PlayerContent(
     }
 
     fun toggleMute() {
-        if (mode != PlayerMode.DIRECT || errorMessage != null) return
+        if (errorMessage != null) return
         isMuted = !isMuted
         playerPrefs.edit().putBoolean(KEY_PLAYER_MUTED, isMuted).apply()
         exoPlayer?.volume = if (isMuted) 0f else 1f
@@ -584,6 +587,7 @@ private fun PlayerContent(
             runCatching { rootFocus.requestFocus() }
         }
         focusedControl = null
+        remoteToolbarIndex = null
         controlsVisible = false
     }
 
@@ -631,6 +635,86 @@ private fun PlayerContent(
         }
         wakeControls()
         launchScreenRecordingPrompt()
+    }
+
+    fun runRemoteToolbarAction(index: Int) {
+        when (index) {
+            0 -> {
+                remoteToolbarIndex = null
+                viewModel.closePlayer()
+            }
+            1 -> viewModel.toggleFavorite(channel.id)
+            2 -> toggleMute()
+            3 -> {
+                remoteToolbarIndex = null
+                captureCurrentScreen()
+            }
+            4 -> {
+                remoteToolbarIndex = null
+                toggleRecording()
+            }
+        }
+    }
+
+    val remoteToolbarKeyHandler: (Int, Int) -> Boolean = remoteKey@{ keyCode, action ->
+        if (mode != PlayerMode.YOUTUBE) return@remoteKey false
+        val down = action == AndroidKeyEvent.ACTION_DOWN
+        if (keyCode == AndroidKeyEvent.KEYCODE_INFO || keyCode == AndroidKeyEvent.KEYCODE_MENU) {
+            if (down && errorMessage == null) {
+                wakeControls()
+                remoteToolbarIndex = 0
+            }
+            return@remoteKey true
+        }
+        val currentIndex = remoteToolbarIndex ?: return@remoteKey false
+        when (keyCode) {
+            AndroidKeyEvent.KEYCODE_DPAD_LEFT -> {
+                if (down) {
+                    remoteToolbarIndex = (currentIndex + 4) % 5
+                    controlsVisible = true
+                }
+                true
+            }
+            AndroidKeyEvent.KEYCODE_DPAD_RIGHT -> {
+                if (down) {
+                    remoteToolbarIndex = (currentIndex + 1) % 5
+                    controlsVisible = true
+                }
+                true
+            }
+            AndroidKeyEvent.KEYCODE_DPAD_CENTER,
+            AndroidKeyEvent.KEYCODE_ENTER,
+            AndroidKeyEvent.KEYCODE_NUMPAD_ENTER,
+            -> {
+                if (down) runRemoteToolbarAction(currentIndex)
+                true
+            }
+            AndroidKeyEvent.KEYCODE_DPAD_UP,
+            AndroidKeyEvent.KEYCODE_DPAD_DOWN,
+            -> true
+            AndroidKeyEvent.KEYCODE_BACK -> {
+                if (down) {
+                    remoteToolbarIndex = null
+                    controlsVisible = false
+                }
+                true
+            }
+            else -> false
+        }
+    }
+
+    DisposableEffect(mode) {
+        if (mode == PlayerMode.YOUTUBE) {
+            val handler: (Int, Int) -> Boolean = { keyCode, action ->
+                remoteToolbarKeyHandler(keyCode, action)
+            }
+            PlayerRemoteToolbar.onKey = handler
+            onDispose {
+                if (PlayerRemoteToolbar.onKey === handler) PlayerRemoteToolbar.onKey = null
+            }
+        } else {
+            onDispose {}
+        }
     }
 
     BackHandler {
@@ -748,6 +832,7 @@ private fun PlayerContent(
     LaunchedEffect(
         controlsVisible,
         focusedControl,
+        remoteToolbarIndex,
         isPlaying,
         isBuffering,
         mode,
@@ -756,9 +841,11 @@ private fun PlayerContent(
     ) {
         if (!controlsVisible || errorMessage != null) return@LaunchedEffect
         if (mode == PlayerMode.DIRECT && (focusedControl != null || !isPlaying)) return@LaunchedEffect
-        if (mode == PlayerMode.YOUTUBE && focusedControl != null) return@LaunchedEffect
+        if (mode == PlayerMode.YOUTUBE && (focusedControl != null || remoteToolbarIndex != null)) {
+            return@LaunchedEffect
+        }
         delay(if (mode == PlayerMode.DIRECT) 5500 else 6500)
-        if (focusedControl == null) controlsVisible = false
+        if (focusedControl == null && remoteToolbarIndex == null) controlsVisible = false
     }
 
     Box(
@@ -819,6 +906,8 @@ private fun PlayerContent(
                                 createYouTubeWebView(
                                     context = viewContext,
                                     embedUrl = resolvedEmbed,
+                                    initialMuted = isMuted,
+                                    isMuted = { mutedState.value },
                                     onError = { message ->
                                         errorMessage = message
                                         focusedControl = null
@@ -834,6 +923,7 @@ private fun PlayerContent(
                                 if (web.layerType != View.LAYER_TYPE_HARDWARE) {
                                     web.setLayerType(View.LAYER_TYPE_HARDWARE, null)
                                 }
+                                web.evaluateJavascript(youtubeMuteScript(isMuted), null)
                             },
                             onRelease = { view ->
                                 view.keepScreenOn = false
@@ -946,6 +1036,7 @@ private fun PlayerContent(
                 mode = mode,
                 compact = compact,
                 channelSelectFocus = channelSelectFocus,
+                remoteFocusIndex = remoteToolbarIndex,
                 onSelectChannel = { viewModel.closePlayer() },
                 onToggleFavorite = { viewModel.toggleFavorite(channel.id) },
                 isMuted = isMuted,
@@ -954,22 +1045,6 @@ private fun PlayerContent(
                 isRecording = recordingState.isRecording,
                 onToggleRecording = ::toggleRecording,
                 onFocusedChanged = ::onControlFocus,
-            )
-        }
-
-        // Keep an obvious exit at the middle of the left edge. It shares the
-        // toolbar's visibility: both auto-hide and both return on activity.
-        if (controlsVisible && errorMessage == null) {
-            TvIconButton(
-                icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = "Back to channel selection",
-                onClick = { viewModel.closePlayer() },
-                size = if (compact) 44.dp else 50.dp,
-                background = Color(0xCC0A1825),
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
-                    .padding(start = if (compact) 8.dp else 16.dp),
             )
         }
 
@@ -1014,6 +1089,7 @@ private fun PlayerControlsOverlay(
     mode: PlayerMode,
     compact: Boolean,
     channelSelectFocus: FocusRequester,
+    remoteFocusIndex: Int?,
     onSelectChannel: () -> Unit,
     onToggleFavorite: () -> Unit,
     isMuted: Boolean,
@@ -1126,94 +1202,70 @@ private fun PlayerControlsOverlay(
                 ),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (mode == PlayerMode.DIRECT) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
-                ) {
-                    PlayerControlIconButton(
-                        icon = Icons.Rounded.LiveTv,
-                        contentDescription = "Select channel",
-                        onClick = onSelectChannel,
-                        primary = true,
-                        size = if (compact) 56.dp else 68.dp,
-                        focusRequester = channelSelectFocus,
-                        onFocusedChanged = { onFocusedChanged("channelSelect", it) },
-                    )
-                    PlayerControlIconButton(
-                        icon = if (channel.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
-                        contentDescription = if (channel.isFavorite) "Remove from favorites" else "Add to favorites",
-                        onClick = onToggleFavorite,
-                        size = if (compact) 46.dp else 56.dp,
-                        iconTint = if (channel.isFavorite) PowerGold else null,
-                        onFocusedChanged = { onFocusedChanged("favoriteQuick", it) },
-                    )
-                    PlayerControlIconButton(
-                        icon = if (isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-                        contentDescription = if (isMuted) "Unmute audio" else "Mute audio",
-                        onClick = onToggleMute,
-                        size = if (compact) 46.dp else 56.dp,
-                        iconTint = if (isMuted) PowerAccent else null,
-                        onFocusedChanged = { onFocusedChanged("mute", it) },
-                    )
-                    PlayerControlIconButton(
-                        icon = Icons.Rounded.PhotoCamera,
-                        contentDescription = "Capture TV screen",
-                        onClick = onCaptureScreen,
-                        size = if (compact) 46.dp else 56.dp,
-                        onFocusedChanged = { onFocusedChanged("capture", it) },
-                    )
-                    PlayerControlIconButton(
-                        icon = if (isRecording) Icons.Rounded.Stop else Icons.Rounded.FiberManualRecord,
-                        contentDescription = if (isRecording) "Stop recording" else "Record TV screen",
-                        onClick = onToggleRecording,
-                        size = if (compact) 46.dp else 56.dp,
-                        iconTint = if (isRecording) Color(0xFFFF5A5F) else null,
-                        onFocusedChanged = { onFocusedChanged("record", it) },
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = if (channel.isAudioOnly) {
-                        "Tap: Wave / EQ / Off   •   OK: select channel   •   BACK: guide"
-                    } else {
-                        "D-pad: controls   •   OK: select channel   •   CH+ / CH−: change channel   •   BACK: guide"
-                    },
-                    color = Color.White.copy(alpha = 0.72f),
-                    fontSize = if (compact) 10.sp else 12.sp,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
+            ) {
+                PlayerControlIconButton(
+                    icon = Icons.Rounded.LiveTv,
+                    contentDescription = "Select channel",
+                    onClick = onSelectChannel,
+                    primary = true,
+                    size = if (compact) 56.dp else 68.dp,
+                    focusRequester = channelSelectFocus,
+                    forceFocused = remoteFocusIndex == 0,
+                    onFocusedChanged = { onFocusedChanged("channelSelect", it) },
                 )
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
-                ) {
-                    PlayerControlIconButton(
-                        icon = Icons.Rounded.PhotoCamera,
-                        contentDescription = "Capture TV screen",
-                        onClick = onCaptureScreen,
-                        size = if (compact) 46.dp else 56.dp,
-                        onFocusedChanged = { onFocusedChanged("capture", it) },
-                    )
-                    PlayerControlIconButton(
-                        icon = if (isRecording) Icons.Rounded.Stop else Icons.Rounded.FiberManualRecord,
-                        contentDescription = if (isRecording) "Stop recording" else "Record TV screen",
-                        onClick = onToggleRecording,
-                        size = if (compact) 46.dp else 56.dp,
-                        iconTint = if (isRecording) Color(0xFFFF5A5F) else null,
-                        onFocusedChanged = { onFocusedChanged("record", it) },
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = "YouTube embed  •  use the player's on-screen controls  •  BACK: guide",
-                    color = Color.White.copy(alpha = 0.8f),
-                    fontSize = if (compact) 11.sp else 13.sp,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
+                PlayerControlIconButton(
+                    icon = if (channel.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
+                    contentDescription = if (channel.isFavorite) "Remove from favorites" else "Add to favorites",
+                    onClick = onToggleFavorite,
+                    size = if (compact) 46.dp else 56.dp,
+                    iconTint = if (channel.isFavorite) PowerGold else null,
+                    forceFocused = remoteFocusIndex == 1,
+                    onFocusedChanged = { onFocusedChanged("favoriteQuick", it) },
+                )
+                PlayerControlIconButton(
+                    icon = if (isMuted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                    contentDescription = if (isMuted) "Unmute audio" else "Mute audio",
+                    onClick = onToggleMute,
+                    size = if (compact) 46.dp else 56.dp,
+                    iconTint = if (isMuted) PowerAccent else null,
+                    forceFocused = remoteFocusIndex == 2,
+                    onFocusedChanged = { onFocusedChanged("mute", it) },
+                )
+                PlayerControlIconButton(
+                    icon = Icons.Rounded.PhotoCamera,
+                    contentDescription = "Capture TV screen",
+                    onClick = onCaptureScreen,
+                    size = if (compact) 46.dp else 56.dp,
+                    forceFocused = remoteFocusIndex == 3,
+                    onFocusedChanged = { onFocusedChanged("capture", it) },
+                )
+                PlayerControlIconButton(
+                    icon = if (isRecording) Icons.Rounded.Stop else Icons.Rounded.FiberManualRecord,
+                    contentDescription = if (isRecording) "Stop recording" else "Record TV screen",
+                    onClick = onToggleRecording,
+                    size = if (compact) 46.dp else 56.dp,
+                    iconTint = if (isRecording) Color(0xFFFF5A5F) else null,
+                    forceFocused = remoteFocusIndex == 4,
+                    onFocusedChanged = { onFocusedChanged("record", it) },
                 )
             }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = when {
+                    mode == PlayerMode.DIRECT && channel.isAudioOnly ->
+                        "Tap: Wave / EQ / Off   •   OK: select channel   •   BACK: guide"
+                    mode == PlayerMode.DIRECT ->
+                        "D-pad: controls   •   OK: select channel   •   CH+ / CH−: change channel   •   BACK: guide"
+                    else -> "YouTube embed  •  use the player's on-screen controls  •  BACK: guide"
+                },
+                color = Color.White.copy(alpha = 0.72f),
+                fontSize = if (compact) 10.sp else 12.sp,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+            )
         }
     }
 }
@@ -1398,23 +1450,25 @@ private fun PlayerControlIconButton(
     enabled: Boolean = true,
     iconTint: Color? = null,
     focusRequester: FocusRequester? = null,
+    forceFocused: Boolean = false,
     onFocusedChanged: ((Boolean) -> Unit)? = null,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val highlighted = focused || forceFocused
     val background = when {
-        primary && focused -> Color(0xFF8BF8EE)
+        primary && highlighted -> Color(0xFF8BF8EE)
         primary -> PowerAccent
-        focused -> Color(0xFF1D3D52)
+        highlighted -> Color(0xFF1D3D52)
         else -> Color(0xB30A1825)
     }
     val tint = iconTint ?: when {
         primary -> PowerOnAccent
-        focused -> PowerAccent
+        highlighted -> PowerAccent
         else -> Color.White
     }
     val borderColor = when {
-        focused && primary -> Color.White
-        focused -> PowerAccent
+        highlighted && primary -> Color.White
+        highlighted -> PowerAccent
         primary -> Color.Transparent
         else -> Color.White.copy(alpha = 0.22f)
     }
@@ -1426,7 +1480,7 @@ private fun PlayerControlIconButton(
                 onFocusedChanged?.invoke(it.isFocused)
             }
             .graphicsLayer {
-                val scale = if (focused && enabled) 1.07f else 1f
+                val scale = if (highlighted && enabled) 1.07f else 1f
                 scaleX = scale
                 scaleY = scale
             }
@@ -1434,7 +1488,7 @@ private fun PlayerControlIconButton(
             .size(size)
             .clip(CircleShape)
             .background(background)
-            .border(if (focused) 2.dp else 1.dp, borderColor, CircleShape)
+            .border(if (highlighted) 2.dp else 1.dp, borderColor, CircleShape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -1588,6 +1642,8 @@ private fun PlaybackAttempt.toMediaItem(): MediaItem {
 private fun createYouTubeWebView(
     context: Context,
     embedUrl: String,
+    initialMuted: Boolean,
+    isMuted: () -> Boolean,
     onError: (String) -> Unit,
     onUserActivity: () -> Unit,
 ): WebView {
@@ -1667,13 +1723,20 @@ private fun createYouTubeWebView(
                     PLAYBACK_LOG_TAG,
                     "YouTube page finished layer=${view?.layerType} hardware=${view?.isHardwareAccelerated}",
                 )
+                view?.evaluateJavascript(youtubeMuteScript(isMuted()), null)
                 view?.postDelayed({
                     view.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                    view.evaluateJavascript(youtubeMuteScript(isMuted()), null)
                     Log.i(PLAYBACK_LOG_TAG, "YouTube layer re-applied=${view.layerType}")
                 }, 1_200L)
             }
         }
-        val safeEmbed = embedUrl
+        val embedWithApi = if (embedUrl.contains("enablejsapi=")) {
+            embedUrl
+        } else {
+            "$embedUrl&enablejsapi=1&origin=https://powerplayx.com"
+        }
+        val safeEmbed = embedWithApi
             .replace("&", "&amp;")
             .replace("\"", "&quot;")
             .replace("<", "&lt;")
@@ -1688,6 +1751,10 @@ private fun createYouTubeWebView(
             // making the iframe 0 px tall (audio only). Size the iframe in
             // device pixels directly: 16:9 centred in portrait, full in landscape.
             "<script>(function(){var f=document.getElementById('ytplayer');" +
+            "window.powerTvMuted=$initialMuted;" +
+            "function sendMute(){if(f&&f.contentWindow){f.contentWindow.postMessage(JSON.stringify({event:'command',func:window.powerTvMuted?'mute':'unMute',args:[]}),'*');}}" +
+            "window.setPowerTvMuted=function(m){window.powerTvMuted=!!m;sendMute();};" +
+            "f.addEventListener('load',function(){sendMute();setTimeout(sendMute,700);setTimeout(sendMute,1800);});" +
             "function fit(){var w=window.innerWidth,h=window.innerHeight,fh,top;" +
             "if(w>h){fh=h;top=0;}else{fh=Math.round(w*9/16);top=Math.max(0,Math.round((h-fh)/2));}" +
             "f.style.width=w+'px';f.style.height=fh+'px';f.style.top=top+'px';}" +
@@ -1705,6 +1772,9 @@ private fun createYouTubeWebView(
         requestFocus()
     }
 }
+
+private fun youtubeMuteScript(muted: Boolean): String =
+    "(function(){if(window.setPowerTvMuted){window.setPowerTvMuted($muted);}})()"
 
 private fun playbackErrorMessage(code: Int?): String = when (code) {
     PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,

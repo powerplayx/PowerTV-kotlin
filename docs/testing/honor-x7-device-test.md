@@ -1,4 +1,4 @@
-# HONOR X7 device test — PowerTV 2.83 / 2.84 / 2.85 / 2.86 / 2.87
+# HONOR X7 device test — PowerTV 2.83 / 2.84 / 2.85 / 2.86 / 2.87 / 2.88 / 2.89
 
 Date: **2026-12-29** (Asia/Bangkok)
 
@@ -6,24 +6,43 @@ Date: **2026-12-29** (Asia/Bangkok)
 |---|---|
 | Device | HONOR X7 (`JMS-L09`, manufacturer `HONOR`) |
 | Android | 15 / API 35 |
-| Display | 800×1340, 240 dpi; portrait for the 2.83 tests, landscape for 2.84–2.87 |
+| Display | 800×1340, 240 dpi; portrait for the 2.83 tests, landscape for 2.84–2.89 |
 | Connection | USB ADB (`AXVQJK6616C01594`) |
-| Final tested APK | `dist/PowerTV-kotlin-2.87.apk` (versionName 2.87, versionCode 287) |
-| On-device APK SHA-256 | `8440db1c9aa54143c2287f8850c8a661a036859308e749856b69de687f072835` |
+| Tested APK (earlier 2.89 build) | PowerTV 2.89, versionName 2.89, versionCode 289, build 39 |
+| On-device APK SHA-256 | `a187dd6b868c456c6b27a17c200e67e471b95890cea453ef195c854f9854ebea` |
 | Baseline before testing | PowerTV 2.74 (versionCode 274), installed `base.apk` SHA-256 `b23d8271e563cc7648936d201c5a48d77d129592cb46445062813e8db054e773` |
 
 `adb install -r` installed **2.82** over 2.74, **2.83** over 2.82, **2.84**
-over 2.83, **2.85** over 2.84, **2.86** over 2.85, and **2.87** over 2.86. All
-returned **Success**, and the installed `base.apk` SHA-256 matched the packaged
-release each time (2.82 `0839abe4…`, 2.83 `e72617fe…`, 2.84 `d998a235…`, 2.85
-`cc8ff380…`, 2.86 `9101e710…`, 2.87 `8440db1c…`). App data was preserved; no
+over 2.83, **2.85** over 2.84, **2.86** over 2.85, **2.87** over 2.86, **2.88**
+over 2.87, and **2.89** over 2.88. All returned **Success**, and the installed
+`base.apk` SHA-256 matched the packaged release each time (2.82 `0839abe4…`,
+2.83 `e72617fe…`, 2.84 `d998a235…`, 2.85 `cc8ff380…`, 2.86 `9101e710…`, 2.87
+`8440db1c…`, 2.88 `fd3ddad3…`, 2.89 `a187dd6b…`). App data was preserved; no
 package data was cleared.
+
+The final 2.89 package now has SHA-256
+`2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1`; it adds
+the Android TV remote-toolbar navigation verified on the TCL TV. The X7 was
+offline before that final package could be reinstalled, so the device results
+in this report are from the earlier 2.89 build above.
 
 Note (2.88): 2.88 was installed over 2.87 with data preserved and installed
 hash `fd3ddad3944b0e6dd6a0dad2dda080438a603bca78dcdde81f8c366af41bec13`. The X7
 then presented its lock screen, so the guide-footer UI check was not re-run on
 this device; the PowerPOS-button removal was verified on the HONOR Magic 7 Pro
 and in the Robolectric tests.
+
+## 2.89 unified YouTube toolbar result
+
+| Area | Result | Evidence |
+|---|---|---|
+| Unified toolbar and removed back arrows | **Passed.** 2.89 installed over 2.88 with app data preserved. While a YouTube piano channel played, the bottom row showed accent **Select channel**, **Mute**, **Capture TV screen** and **Record TV screen**, plus both favorite stars; there were **0** old `Back to guide` / `Back to channel selection` nodes. | [X7 unified toolbar](honor-x7/unified-toolbar-2.89.png) |
+| Favorite in YouTube mode | **Passed.** Tapping the bottom Favorite icon changed both star icons to **Remove from favorites**; tapping it again restored **Add to favorites**. | On-device UI hierarchy dumps |
+| Select channel and preserved state | **Passed.** Select channel returned to the guide with search `piano`, the YouTube filter selected and **3 channels** preserved. | On-device UI hierarchy dump |
+| Mute control | **UI and state verified; audio-level check inconclusive on this device.** The YouTube player showed **Mute audio** and the host smoke test toggles Mute/Unmute. A 2.89 X7 recording made during a mute/unmute sequence had near-silent source audio throughout (about −53 dBFS even before mute), so it could not establish an audio-level change; that test clip was removed. Actual mute/unmute audio was verified on the HONOR Magic 7 Pro 2.89 recording. The user's existing `PowerTV_3HD_33_20261229_131950.mp4` remained untouched. | On-device checks; [Magic mute analysis](honor-magic7-pro/youtube-mute-audio-analysis-2.89.txt) |
+
+The host smoke and landscape tests pass with **47 tests** (43 pure JVM) and
+lint **0 errors, 19 warnings**. The tested 2.89 build remains installed on the X7.
 
 ## 2.87 recording prompt result
 
