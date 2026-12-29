@@ -1,6 +1,6 @@
 # PowerTV — native Kotlin app for Android TV and Android devices
 
-PowerTV is a native Kotlin + Jetpack Compose replacement for the old PHP/WebView
+PowerTV is a native Kotlin + Jetpack Compose replacement for the old WebView
 player. The bundled 44,614-row channel catalogue makes the guide work without a
 network, while channel logos stay on `powerplayx.com/PowerTV/` and are fetched
 on demand. Channels can be added, edited, favourited and removed on the device,
@@ -537,8 +537,8 @@ that TV-only path still needs a physical Android TV check.
 ### Bundled seed, writable working copy
 
 - [app/src/main/assets/powertv-channels.sqlite](app/src/main/assets/powertv-channels.sqlite)
-  is a byte-for-byte copy of `php/powertv-channels.sqlite`: 44,614 rows,
-  20 categories, 233 countries, 18,038,784 bytes, SHA-256
+  is the bundled seed catalogue: 44,614 rows, 20 categories, 233 countries,
+  18,038,784 bytes, SHA-256
   `517a40755e6a7f803609810364c1ebf6a386a37b3a593cf5631dd09ae4907bce`.
 - On first launch the app copies the asset to its private storage as
   `powertv.db`, then creates a `favorites` table. Subsequent launches reuse the
@@ -566,8 +566,7 @@ icon, TV banner, placeholder vector, Material icons), not channel artwork.
 For each card the app resolves the logo at runtime:
 
 - `channels/123.png` (652 seed rows) → `https://powerplayx.com/PowerTV/channels/123.png`.
-  All 652 files exist in `php/channels/`; the relative paths resolve to the
-  server's `/PowerTV/channels/` URLs.
+  The 652 relative paths resolve to the server's `/PowerTV/channels/` URLs.
 - Absolute `http(s)://…` logo URLs in the seed (7,605 rows) are loaded from
   their original host. The 36,357 rows with no logo use a local placeholder
   vector.
@@ -618,7 +617,7 @@ Validation rules:
   server-relative path (for example `channels/123.png`).
 
 All edits are local to the device. Management does not write back to the
-bundled PHP/SQLite deployment, the server or other devices.
+bundled SQLite seed, the server or other devices.
 
 ## Project layout
 
@@ -637,10 +636,9 @@ app/src/main/
     util/                                logo URL resolver, field validation
   res/                                   app icon, TV banner, placeholder, manifest theme
 app/src/test/                            JUnit + Robolectric tests
-tools/                                   asset generator, catalogue verifier, FTP uploader
+tools/                                   asset generator, catalogue verifier
 docs/screenshots/                        Robolectric renders of the 1080p TV layout
-php/                                     legacy PHP player (left as-is)
-dist/                                    APK + legacy PHP upload bundle
+dist/                                    APK release artifacts
 ```
 
 The guide never loads all 44,614 rows into memory at once. `ChannelRepository`
@@ -706,9 +704,10 @@ python tools/verify_catalogue.py
 ```
 
 This verifies the exact seed hash, 44,614/20/233 counts, no channel images in
-assets, all 652 server-path logo files exist, 120 keyset adjacency checks in
-both sort orders for several combined filters, and a temporary-copy simulation
-of insert/favourite/update/delete. It leaves the bundled database unchanged.
+assets, all 652 relative logo paths use the `channels/` server namespace, 120
+keyset adjacency checks in both sort orders for several combined filters, and a
+temporary-copy simulation of insert/favourite/update/delete. It leaves the
+bundled database unchanged.
 
 APK checks already performed on the shipped build: `aapt dump badging`,
 `apksigner verify`, APK zip inspection (database hash matches the source, only
@@ -722,7 +721,6 @@ Shipped artifact hashes:
 | Artifact | SHA-256 |
 |---|---|
 | `dist/PowerTV-kotlin-2.89.apk` | `2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1` |
-| `dist/PowerTV-php-upload.zip` | `12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b` |
 
 The final 2.89 APK above was installed and verified on a TCL Android TV. The
 HONOR Magic 7 Pro and X7 entries below record the earlier 2.89 build
@@ -1164,55 +1162,12 @@ The temporary test channel was removed, the test APK was deleted from the
 tablet's Download/tmp folders, and the temporary package-verifier settings were
 restored.
 
-## Legacy PHP deployment status
-
-The request also asked to upload the old `php/` folder to
-`https://powerplayx.com/PowerTV/`. That upload could **not** be performed from
-this environment because no FTP/FTPS credentials for `powerplayx.com` were
-provided or stored in the project or FTP client profile. Port 21 is reachable,
-but anonymous FTP is refused (`530`). No password guessing or bypass was
-attempted.
-
-What was checked against the live site on 2026-12-26:
-
-| File | Local vs live |
-|---|---|
-| `powertv-channels.sqlite` (18,038,784 bytes) | SHA-256 identical |
-| `hls.min.js` | SHA-256 identical |
-| `download.html` | SHA-256 identical |
-| `PowerTV-WebView-2.0.13.apk` (both copies under `dist/` and root) | SHA-256 identical |
-| `index.php` | **Different** — the live page is an older/smaller build (downloaded ~127 KB vs local 156,832 bytes; local has the proxy/fallback and `?json=1` logic). It was not overwritten without credentials. |
-
-The old code is ready as a single archive:
-[dist/PowerTV-php-upload.zip](dist/PowerTV-php-upload.zip) (660 files, 652 logo
-images, 17.7 MB) or upload directly from `php/`.
-
-To upload it with the included helper, set credentials in the environment for
-the current shell only (they are not stored in the repository) and run:
-
-```powershell
-$env:POWERTV_FTP_HOST = "powerplayx.com"
-$env:POWERTV_FTP_USER = "your-ftp-user"
-$env:POWERTV_FTP_PASSWORD = "your-ftp-password"
-python tools/upload_legacy_php.py --dry-run   # list 660 files first
-python tools/upload_legacy_php.py             # upload to /PowerTV/
-```
-
-If the FTP account is a cPanel account that starts in the home directory rather
-than the web root, use `--remote /public_html/PowerTV/`. Add `--tls` when the
-server offers explicit FTPS. The uploader stores each file under a temporary
-name and renames it into place so the live `index.php` is never truncated mid-
-upload. Alternatively, connect with PowerFTP/FileZilla and upload the contents
-of `php/` (or extract the zip) into the `/PowerTV/` folder. Once the upload is
-run, compare live and local `index.php` hashes and reload
-`https://powerplayx.com/PowerTV/`.
-
 ## Release notes and limitations
 
 - `dist/PowerTV-kotlin-2.89.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
-- The old PHP menu/behaviour is not carried over one-for-one; this is a native
+- The old web player's menu/behaviour is not carried over one-for-one; this is a native
   TV-first rewritten guide.
 - The shipped build was tested on a Xiaomi Pad 5 tablet, not on a physical
   Android TV. On that touchscreen tablet Android stayed in touch mode, so

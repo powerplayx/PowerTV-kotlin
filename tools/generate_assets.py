@@ -1,7 +1,6 @@
 """Generate the PowerTV launcher icon, Android TV banner and splash icon.
 
-The channel database is copied from ../php verbatim; this script deliberately
-does not copy any channel logo files.  Runtime channel logos are fetched from
+Channel artwork is not bundled; runtime logos are fetched from
 https://powerplayx.com/PowerTV/ by the app.
 """
 

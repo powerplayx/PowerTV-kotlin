@@ -17,8 +17,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_DB = ROOT / "app" / "src" / "main" / "assets" / "powertv-channels.sqlite"
-PHP_DB = ROOT / "php" / "powertv-channels.sqlite"
-PHP_CHANNELS = ROOT / "php" / "channels"
 ASSETS = ROOT / "app" / "src" / "main" / "assets"
 
 FROM = "FROM channels c LEFT JOIN favorites f ON f.channel_id = c.id"
@@ -97,7 +95,6 @@ def adjacent(
 
 def main() -> None:
     assert ASSET_DB.is_file(), f"Missing bundled catalogue: {ASSET_DB}"
-    assert ASSET_DB.read_bytes() == PHP_DB.read_bytes(), "Bundled seed differs from php/powertv-channels.sqlite"
 
     assets = [p for p in ASSETS.rglob("*") if p.is_file()]
     assert assets == [ASSET_DB], f"Unexpected files bundled in assets: {[p.name for p in assets]}"
@@ -137,7 +134,6 @@ def main() -> None:
         else:
             relative_logos += 1
             assert logo.startswith("channels/"), f"Unexpected relative logo path: {logo!r}"
-            assert (PHP_CHANNELS / Path(logo).name).is_file(), f"Server logo missing from php: {logo}"
     assert relative_logos == 652, relative_logos
     con.close()
 
@@ -238,7 +234,10 @@ def main() -> None:
 
     print(f"PASS: {channel_count:,} channels, {category_count} categories, {country_count} countries")
     print(f"      {http_rows:,} HTTP(S) streams, {yt_only_rows:,} YouTube-only fallbacks, {legacy_rows} legacy non-HTTP rows")
-    print(f"      logos: {relative_logos} server paths (all present on server), {absolute_logos} absolute, {empty_logos} empty")
+    print(
+        f"      logos: {relative_logos} server paths (channels/ namespace), "
+        f"{absolute_logos} absolute, {empty_logos} empty"
+    )
     print(f"      {checks} keyset adjacent-row checks passed with AZ/ZA sorting and combined filters")
     print("      insert / favorite / update / delete simulation passed")
     print(f"      seed SHA-256 {sha256(ASSET_DB)}")
