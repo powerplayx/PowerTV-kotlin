@@ -1,2 +1,2 @@
-e72617fe0810decc0e3d63f925f5be4674bd10821cddef2fb98519c514bdd1ea  PowerTV-kotlin-2.83.apk
+d998a235119c581415659bd151dac3bd40057480246c7d7fb4ecf43f2f46b370  PowerTV-kotlin-2.84.apk
 12d69f4c96eba8ceb6459a57d55b82bff26d788bfb0766050f67a8b3370b7d3b  PowerTV-php-upload.zip

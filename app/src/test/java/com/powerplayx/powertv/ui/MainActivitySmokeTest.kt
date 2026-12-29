@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -181,6 +182,42 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithText("Test Channel").assertExists()
         saveScreenshot("03-player-error")
         composeRule.onNodeWithText("Back to guide").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("All channels").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("All channels").assertIsDisplayed()
+
+        // A playing YouTube channel keeps a dedicated left-edge arrow that
+        // returns to channel selection even when the auto-hiding controls hide.
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val viewModel = ViewModelProvider(activity)[MainViewModel::class.java]
+            viewModel.openPlayer(
+                Channel(
+                    id = "ui-test-youtube",
+                    name = "YouTube Test",
+                    url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+                    logo = "",
+                    logoRemote = "",
+                    cat = "general",
+                    catName = "General",
+                    country = "US",
+                    countryName = "United States",
+                    flag = "🇺🇸",
+                    lang = "",
+                    group = "",
+                    hd = false,
+                    source = "ui-test",
+                ),
+            )
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithContentDescription("Back to channel selection")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Back to channel selection").assertIsDisplayed()
+        saveScreenshot("04-player-side-back")
+        composeRule.onNodeWithContentDescription("Back to channel selection").performClick()
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithText("All channels").fetchSemanticsNodes().isNotEmpty()
         }

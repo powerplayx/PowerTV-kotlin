@@ -50,15 +50,20 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -867,6 +872,23 @@ private fun PlayerContent(
                 isRecording = recordingState.isRecording,
                 onToggleRecording = ::toggleRecording,
                 onFocusedChanged = ::onControlFocus,
+            )
+        }
+
+        // The video controls auto-hide, and a YouTube embed owns most of the
+        // screen. Keep one obvious exit at the middle of the left edge so a
+        // single tap always returns to channel selection while playing.
+        if (errorMessage == null) {
+            TvIconButton(
+                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                contentDescription = "Back to channel selection",
+                onClick = { viewModel.closePlayer() },
+                size = if (compact) 44.dp else 50.dp,
+                background = Color(0xCC0A1825),
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+                    .padding(start = if (compact) 8.dp else 16.dp),
             )
         }
 
