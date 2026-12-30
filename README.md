@@ -1098,7 +1098,7 @@ hash matched
   off, leaving **All channels (190)**, blank search and the original channel
   data intact.
 
-### Real-device check — TCL Android TV (2.89–2.92)
+### Real-device check — TCL Android TV (2.89–2.93)
 
 A TCL Android TV (`Smart TV Pro`, device `G15`, Android 14 / API 34,
 3840×2160 panel with a 1920×1080 display override, 320 dpi) was paired over
@@ -1107,6 +1107,25 @@ wireless ADB and upgraded from PowerTV **2.71** to **2.89** (versionCode
 SHA-256 matched
 `2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1`.
 
+- **Official 2.92 → 2.93 update and guide version label — passed (2.93):** the
+  TCL was on the official 2.92 APK with Install unknown apps already Allowed.
+  After GitHub reported v2.93, a cold start showed **Update available** over the
+  saved All the K-POP YouTube player, with **Update now** focused. OK started
+  the download, which passed its SHA-256 check; the app then opened Android's
+  package installer directly. The **Do you want to update this app?** prompt
+  was confirmed and the installer showed **App installed.** TCL reported
+  versionName 2.93, versionCode 293 and installed `base.apk` SHA-256
+  `cfcbb0f4ad7d0c572eecb47bb823733a7016adf8cc88036818f8b7d7af44b48d`,
+  matching the official release. The guide then showed `v2.93` beside
+  `LIVE TELEVISION GUIDE`, the YouTube filter selected, blank search,
+  All countries and **4,329 channels**. No channels, favorites, searches,
+  filters or recordings were edited; the install permission stayed Allowed.
+  Host suite: **57 tests** (46 pure JVM), lint **0 errors / 25 warnings**. See
+  the [update dialog](docs/testing/tcl-android-tv/update-available-2.93.png),
+  [installer prompt](docs/testing/tcl-android-tv/update-installer-prompt-2.93.png),
+  [App installed](docs/testing/tcl-android-tv/update-installed-2.93.png),
+  [guide with v2.93](docs/testing/tcl-android-tv/guide-version-2.93.png), and
+  the [TCL test report](docs/testing/tcl-android-tv-device-test.md).
 - **Automatic GitHub update — passed (2.92):** the TCL first received a local,
   unpublished updater-enabled **2.91** test build (same versionCode 291 and
   debug signature, built from the 2.92 source). After v2.92 was published, a
@@ -1197,8 +1216,8 @@ search, All channels and **191 channels**. See the
 [Mi Pad version label](docs/testing/mi5/guide-version-2.93.png). 2.80–2.82 and
 2.85–2.89 were functionally verified on a HONOR Magic 7 Pro, 2.82–2.93 on a
 HONOR X7, the 2.90 launcher icon, 2.91 filter order, 2.92 update check and 2.93
-version label on the Xiaomi Pad 5, and
-2.89, 2.91 and the 2.92 in-app update on a TCL Android TV. The 2.91 filter-order and D-pad release was
+version label on the Xiaomi Pad 5, and 2.89 and 2.91–2.93 on a TCL Android TV.
+The 2.91 filter-order and D-pad release was
 verified on the TCL, HONOR X7 and Xiaomi Pad 5. The HONOR Magic 7 Pro 2.89
 check used the earlier `a187dd6b…` build, before the final 2.89 APK's Android TV
 remote-mode addition. The Magic 7 Pro also accepted the 2.90 install but was

@@ -1,6 +1,6 @@
-# TCL Android TV device test — PowerTV 2.89 / 2.91 / 2.92
+# TCL Android TV device test — PowerTV 2.89 / 2.91 / 2.92 / 2.93
 
-Date: **2026-12-29** (2.89); **2026-12-30** (2.91 and 2.92 retests) (Asia/Bangkok)
+Date: **2026-12-29** (2.89); **2026-12-30** (2.91–2.93 retests) (Asia/Bangkok)
 
 | Item | Value |
 |---|---|
@@ -8,14 +8,16 @@ Date: **2026-12-29** (2.89); **2026-12-30** (2.91 and 2.92 retests) (Asia/Bangko
 | Android | 14 / API 34 (`G15-user 14 UTT2.250416.001 AU12 release-keys`) |
 | Display | 3840×2160 physical, 1920×1080 override; 320 dpi; TV/no-sdcard |
 | Connection | Wireless ADB after pairing with the TV's one-time on-screen code |
-| Before | PowerTV 2.71 (versionCode 271) for the 2.89 test; PowerTV 2.90 before the 2.91 retest; microphone permission denied |
+| Before | PowerTV 2.71 (versionCode 271) for the 2.89 test; PowerTV 2.90 before the 2.91 retest; PowerTV 2.92 before the 2.93 in-app update; microphone permission denied |
 | Earlier 2.89 APK | `dist/PowerTV-kotlin-2.89.apk` (versionName 2.89, versionCode 289, build 39) |
 | Earlier 2.89 on-device SHA-256 | `2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1` |
 | Earlier 2.91 APK | `dist/PowerTV-kotlin-2.91.apk` (versionName 2.91, versionCode 291, build 41) |
 | Earlier 2.91 on-device SHA-256 | `341bd66c7febfaab0e4d0186c969e2e87df184cadc4e7318ba6b5478355a20cd` |
-| Final installed APK | `dist/PowerTV-kotlin-2.92.apk` (versionName 2.92, versionCode 292, build 42) |
-| Final on-device SHA-256 | `deaaa0c9525a60759f92aba6ad72bb1cdb70345c2b291b6a0f58d5dac123bb01` |
-| Host suite | **57 tests** (46 pure JVM), lint **0 errors, 25 warnings** (2.92); earlier 2.91: 47 tests, 25 warnings; 2.89: 19 warnings |
+| Earlier 2.92 APK | `dist/PowerTV-kotlin-2.92.apk` (versionName 2.92, versionCode 292, build 42) |
+| Earlier 2.92 on-device SHA-256 | `deaaa0c9525a60759f92aba6ad72bb1cdb70345c2b291b6a0f58d5dac123bb01` |
+| Final installed APK | `dist/PowerTV-kotlin-2.93.apk` (versionName 2.93, versionCode 293, build 43) |
+| Final on-device SHA-256 | `cfcbb0f4ad7d0c572eecb47bb823733a7016adf8cc88036818f8b7d7af44b48d` |
+| Host suite | **57 tests** (46 pure JVM), lint **0 errors, 25 warnings** (2.92 and 2.93); earlier 2.91: 47 tests, 25 warnings; 2.89: 19 warnings |
 
 The TV was paired at `192.168.1.130:35807` with its on-screen pairing code,
 then connected at `192.168.1.130:37505`; `adb install -r
@@ -26,6 +28,37 @@ packaged APK above.
 The TV was on PowerTV 2.90 when the 2.91 retest began. `adb install -r
 PowerTV-kotlin-2.91.apk` returned **Success** over 2.90 with app data preserved,
 and the installed `base.apk` SHA-256 matched the final 2.91 package above.
+
+## 2.93 in-app update and guide version label result
+
+The TCL was on the official 2.92 release, with **Install unknown apps** already
+Allowed for PowerTV. Once GitHub's latest-release endpoint reported v2.93, a
+cold start of 2.92 showed **Update available** over the saved **All the K-POP**
+YouTube player:
+
+- `PowerTV 2.93 is available from GitHub. You have 2.92. Download size: 18.8 MB.`
+- The dialog showed the new 2.93 release notes. **Update now** had focus; OK
+  started the download. The downloaded APK passed its SHA-256 check.
+- Because the install permission was already allowed, the app opened the
+  Android package installer directly, without the Settings detour.
+- The installer showed **Do you want to update this app?**; the prompt was
+  confirmed and the next screen read **App installed.**
+- The TCL then reported versionName **2.93**, versionCode **293**, and
+  installed `base.apk` SHA-256
+  `cfcbb0f4ad7d0c572eecb47bb823733a7016adf8cc88036818f8b7d7af44b48d` — the
+  official 2.93 release hash.
+- Opening the app resumed the saved **All the K-POP** YouTube player. Back
+  returned to the guide, which showed `v2.93` beside `LIVE TELEVISION GUIDE`,
+  the YouTube filter selected, blank search and **4,329 channels**.
+
+The test did not edit channels, favorites, searches, filters or recordings.
+The PowerTV install permission remained Allowed. The host suite passed **57
+tests** (46 pure JVM) with lint **0 errors, 25 warnings**.
+
+- [Update available for 2.93](tcl-android-tv/update-available-2.93.png)
+- [Android package installer prompt](tcl-android-tv/update-installer-prompt-2.93.png)
+- [App installed screen](tcl-android-tv/update-installed-2.93.png)
+- [Guide with v2.93 and 4,329 YouTube-filtered channels](tcl-android-tv/guide-version-2.93.png)
 
 ## 2.92 GitHub in-app update result
 
