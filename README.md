@@ -51,16 +51,16 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.91` (versionCode `291`); versionName = `2.5 + build / 100` |
+| Version | `2.92` (versionCode `292`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.91> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.92> |
 | Website source | [website/](website/) — powerplayx.com pages, assets and README |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.91.apk](dist/PowerTV-kotlin-2.91.apk) (18.8 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.92.apk](dist/PowerTV-kotlin-2.92.apk) (18.8 MB) |
 
 ### Features
 
@@ -170,6 +170,13 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   adaptive icon with a full-bleed dark background and a larger TV/play
   foreground, instead of a legacy square bitmap that launchers shrink. Legacy
   mipmap icons are supplied for Android 6–7, and the splash icon is unchanged.
+- **Automatic GitHub updates (2.92):** release builds check the latest PowerTV
+  GitHub release once at startup. If a newer version exists, a remote-friendly
+  dialog shows the version, download size and release notes. **Update now**
+  downloads the APK to private app storage, verifies its SHA-256 and opens
+  Android's package installer. **Later** dismisses the prompt for that run.
+  Installing 2.92 once is the manual step from 2.91; 2.92 and later check for
+  future releases themselves.
 - **Auto-hide with mouse and touch wake-up (2.85):** the toolbar and footer
   share one auto-hide timer (5.5 s direct, 6.5 s YouTube). Moving or hovering a mouse, touching or dragging the video or the
   YouTube WebView, or mouse-wheel / generic motion brings the full control set
@@ -270,17 +277,19 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.91.apk](dist/PowerTV-kotlin-2.91.apk) to an
+Copy [dist/PowerTV-kotlin-2.92.apk](dist/PowerTV-kotlin-2.92.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.91.apk
+adb install -r dist/PowerTV-kotlin-2.92.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.91](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.91)
+GitHub release: [PowerTV Kotlin 2.92](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.92)
 — APK and `.sha256` sidecar attached.
 
-The APK is signed with the Android **debug** key so it can be sideloaded. If
+The APK is signed with the Android **debug** key so it can be sideloaded. This
+is also the signing key used by the in-app updater; an update built with a
+different key will be rejected by Android. If
 the old WebView app on a device was signed with a different release key,
 Android will reject the in-place upgrade; uninstall the old app first (this
 also removes its WebView-local favourites). Replace the signing config in
@@ -322,16 +331,20 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `41`). Override it
+`build-number.txt` holds the current build number (currently `42`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=41 assembleRelease
+.\gradlew.bat -PbuildNumber=42 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.91` (build 41); subsequent releases use tags such as `v2.92`, `v2.93`, etc.
+is `v2.92` (build 42); subsequent releases use tags such as `v2.93`, `v2.94`, etc.
+
+`AUTO_UPDATE_CHECK` is `false` in debug builds and `true` in release builds.
+The startup updater therefore only runs in release APKs; debug builds and the
+Robolectric tests stay deterministic.
 
 To regenerate the launcher icons, banner and splash icon after changing
 [tools/generate_assets.py](tools/generate_assets.py):
@@ -425,6 +438,9 @@ server-side preference:
   `DCIM/PowerTV/` folder as MP4 files. They remain in the gallery after
   clearing app data; delete them from the gallery/file manager (or the
   `DCIM/PowerTV` folder) to remove them. Recording requires Android 10+.
+- **Downloaded updates:** APK downloads live in the app-private
+  `files/updates/` folder and are removed on cancel, dismissal or checksum
+  failure. They are not channel or preference data.
 
 ## TV / Radio / YouTube / Favorite filters
 
@@ -523,6 +539,7 @@ channels; only starting a screen recording asks for audio-capture permission.
 | Editor | OK on a text field | Show the on-screen keyboard; IME Next/Done moves through fields |
 | Editor | OK on Category / Country | Open a searchable picker; D-pad chooses, OK selects, BACK closes |
 | Editor | BACK | Closes a picker/dialog first; otherwise leaves the editor and asks before discarding unsaved changes |
+| Update dialog | D-pad / OK / BACK | **Update now** is focused by default; Left/Right moves between **Later** and the primary action, OK activates, and BACK or Later closes the prompt. During download, Cancel stops it. **Install now** opens Android's installer, or the app's unknown-sources setting first when permission is needed |
 | Any dialog | D-pad / OK / BACK | Move between buttons, activate, or dismiss |
 
 Touch input works everywhere too: tap a channel card to watch, tap the video
@@ -541,6 +558,36 @@ Android TV (non-touch mode), the guide requests focus on the first card on
 load, and the player uses a FocusRequester to move focus from the video surface
 into its icon-only Select channel / Favourite / Mute controls;
 that TV-only path still needs a physical Android TV check.
+
+## Automatic updates from GitHub
+
+Release builds (`AUTO_UPDATE_CHECK=true`) check
+`https://api.github.com/repos/powerplayx/PowerTV-kotlin/releases/latest` once
+per app process after the catalogue starts. Debug builds skip the check so
+local tests and screenshots remain deterministic.
+
+- A release is offered only when its `v<major>.<minor>` tag is newer than the
+  installed version and it contains a `PowerTV-kotlin-<version>.apk` asset (or,
+  if absent, another `.apk` asset).
+- The updater prefers the GitHub asset digest (`sha256:…`) and falls back to
+  the `.apk.sha256` sidecar asset. It will not download an update without a
+  SHA-256 checksum.
+- The update dialog shows the installed and new versions, the download size
+  and a short release-notes summary. **Update now** streams the APK into
+  private storage with progress, checks the SHA-256, then opens Android's
+  package installer through a FileProvider. **Later** dismisses the prompt for
+  the current process; a fresh launch checks again.
+- On Android 8+ the app requests the per-app **Install unknown apps**
+  permission when needed. Android's package installer still asks for
+  confirmation before installing. A sideloaded app cannot silently install an
+  APK without device-owner or root privileges.
+- Updates must be signed with the same key as the installed app. The published
+  APKs are debug-signed; a locally built APK with a different key will be
+  rejected by Android's signature check. An in-place update preserves app data.
+- **2.91 and older do not contain this updater.** Install `2.92` once manually;
+  `2.92` will then find and offer future GitHub releases. The first update
+  prompt appears on the next app process start after a newer release is
+  published.
 
 ## Channel database and images
 
@@ -664,14 +711,15 @@ Run all JVM tests:
 .\gradlew.bat testDebugUnitTest
 ```
 
-The suite has 47 tests:
+The suite has 57 tests:
 
-- 43 pure JVM tests for logo URL resolution (including local-capture paths),
+- 46 pure JVM tests for logo URL resolution (including local-capture paths),
   field validation, country
   code mapping, playback fallback planning and primary-source precedence,
   silent-retry classification/backoff, filter/sort SQL generation,
   the TV/Radio split predicates, YouTube URL predicates and Mix playlist page
-  thumbnail parsing, and the real waveform/FFT-to-bar conversions.
+  thumbnail parsing, the real waveform/FFT-to-bar conversions, and updater
+  version comparison and download-size formatting.
 - `ChannelRepositoryTest` (Robolectric, Android 15 SQLite): validates the real
   44,614-row seed, paging in 100-row pages and locating a channel's index/page
   (USA page 2 starts at index 100), filters, facets, favourites, CH+/CH− navigation and
@@ -707,6 +755,14 @@ The suite has 47 tests:
   removed **Try PowerPOS — sign up by email** button, and the first-channel card
   are checked without scrolling, and opens the
   searchable category dialog (confirming Favorites is no longer a row there).
+- `GitHubUpdateClientTest`, `UpdateInstallerTest` and `UpdateDialogTest`
+  (Robolectric; `UpdateDialogTest` uses Compose): parse the latest-release
+  JSON, prefer the exact `PowerTV-kotlin-2.92.apk` asset, fall back to another
+  APK and the `.sha256` sidecar, and reject drafts, prereleases, insecure URLs
+  and releases without an APK. The install test asserts the ACTION_VIEW
+  package-archive MIME type, content URI and read grant. The dialog test
+  asserts the 2.91 → 2.92 text, release-notes summary, Update/Later/Install
+  callbacks, download progress/Cancel and the unknown-sources message.
 
 Desktop checks:
 
@@ -731,17 +787,16 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.91.apk` | `341bd66c7febfaab0e4d0186c969e2e87df184cadc4e7318ba6b5478355a20cd` |
+| `dist/PowerTV-kotlin-2.92.apk` | `deaaa0c9525a60759f92aba6ad72bb1cdb70345c2b291b6a0f58d5dac123bb01` |
 
-The 2.91 APK above was installed over 2.90 on TCL Android TV, HONOR X7 and
-Xiaomi Pad 5 with app data preserved and matching on-device hashes. On TCL, a
-single D-pad Down opened the YouTube toolbar; Up returned the key to YouTube,
-and the ring then completed the Mute and Select channel flows. On X7 and the
-Mi Pad, the compact and roomy guides respectively showed the filter order
-**TV → Radio → YouTube → Favorite**. The moved YouTube badge toggled to 2
-matching channels and back to 14 on the X7. The Xiaomi Pad preserved its
-Thailand country filter, blank search, All channels, 191 channels and the FUEL
-TV favorite. The 2.90 entries below record the adaptive launcher-icon
+The 2.92 APK above was installed over 2.91 on HONOR X7 and Xiaomi Pad 5 with
+app data preserved and matching on-device hashes. Both opened their saved
+players and showed no update prompt while GitHub's latest release was still
+2.91; returning to the guide kept the X7's `k-pop` / All channels / 14
+channels and the Mi Pad's Thailand / All channels / 191 channels views. The
+TCL updater run is recorded in the TCL section. The 2.91 entries below record
+the guide filter-order and YouTube D-pad verification on TCL Android TV, HONOR
+X7 and Xiaomi Pad 5. The 2.90 entries record the adaptive launcher-icon
 verification on HONOR X7, Xiaomi Pad 5 and HONOR Magic 7 Pro; the Magic 7 Pro
 was on its lock screen for that check. The 2.89 entries record the earlier
 unified toolbar, mute and Android TV remote-mode verification on the Magic 7
@@ -880,7 +935,7 @@ and existing app data was preserved.
   [playlist frame](docs/testing/honor-magic7-pro/youtube-playlist-visible-2.80.png)
   and [DevTools measurements](docs/testing/honor-magic7-pro/youtube-video-dom-2.80.txt).
 
-### Real-device check — HONOR X7 (2.83–2.91)
+### Real-device check — HONOR X7 (2.83–2.92)
 
 PowerTV **2.83**, **2.84**, **2.85**, **2.86**, **2.87**, **2.88** and then
 **2.89** were installed on an HONOR X7 (`JMS-L09`, Android 15, 800×1340, 240
@@ -895,8 +950,16 @@ preserved; its installed hash matched
 `a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3`. The
 2.91 filter-order update was installed over 2.90 with data preserved; its
 installed hash matched
-`341bd66c7febfaab0e4d0186c969e2e87df184cadc4e7318ba6b5478355a20cd`.
+`341bd66c7febfaab0e4d0186c969e2e87df184cadc4e7318ba6b5478355a20cd`. The 2.92
+updater build was installed over 2.91 with data preserved; its installed hash
+matched
+`deaaa0c9525a60759f92aba6ad72bb1cdb70345c2b291b6a0f58d5dac123bb01`.
 
+- **Automatic update check — passed (2.92):** 2.92 opened the saved Stingray
+  Today's K-Pop player. After the startup GitHub check, no update prompt was
+  shown because the newest published release was still 2.91. Returning to the
+  guide kept search `k-pop`, All channels and **14 channels**, with the icon
+  order TV, Radio, YouTube, Favorite. No data was changed.
 - **Guide filter order and YouTube D-pad entry — passed (2.91):** the compact
   guide showed **TV, Radio, YouTube, Favorite** from left to right (left edges
   18, 90, 162 and 234 px on the 1340×800 display). With the saved search
@@ -1075,7 +1138,7 @@ Android 13, 2560×1600) during development. Before the 2.90 icon check, the last
 fully tested on-device release on the Mi Pad was **2.73**, installed after
 updating from 2.72 and verified to launch; its on-device `base.apk` SHA-256
 matched the shipped artifact.
-**2.74**, **2.75**, **2.80**, **2.81**, **2.82**, **2.83**, **2.84**, **2.85**, **2.86**, **2.87**, **2.88**, **2.89**, **2.90** and **2.91** were
+**2.74**, **2.75**, **2.80**, **2.81**, **2.82**, **2.83**, **2.84**, **2.85**, **2.86**, **2.87**, **2.88**, **2.89**, **2.90**, **2.91** and **2.92** were
 built and tested on the host; the Mi Pad's ADB connection dropped before those
 releases could be fully re-verified, so full functional re-verification on the
 Mi Pad remains pending. **2.90** was later installed over the final 2.89 build
@@ -1085,9 +1148,13 @@ app launched to its saved **FUEL TV** player with the five-icon toolbar and
 favorite intact. **2.91** was later installed over 2.90 on the Mi Pad (installed
 hash `341bd66c…` with data preserved); its roomy guide showed the filter order
 **TV, Radio, YouTube, Favorite** while preserving the Thailand country filter,
-blank search, All channels, 191 channels and the FUEL TV favorite. 2.80–2.82
-and 2.85–2.89 were functionally verified on a HONOR Magic 7 Pro, 2.82–2.91 on a
-HONOR X7, the 2.90 launcher icon and 2.91 filter order on the Xiaomi Pad 5, and
+blank search, All channels, 191 channels and the FUEL TV favorite. **2.92** was
+installed over 2.91 on the Mi Pad (installed hash `deaaa0c9…` with data
+preserved); it opened the saved CH7on player and showed no update prompt while
+GitHub's latest release was 2.91. Returning to the guide kept Thailand, blank
+search, All channels and **191 channels**. 2.80–2.82 and 2.85–2.89 were
+functionally verified on a HONOR Magic 7 Pro, 2.82–2.92 on a HONOR X7, the 2.90
+launcher icon, 2.91 filter order and 2.92 update check on the Xiaomi Pad 5, and
 2.89 plus 2.91 on a TCL Android TV. The 2.91 filter-order and D-pad release was
 verified on the TCL, HONOR X7 and Xiaomi Pad 5. The HONOR Magic 7 Pro 2.89
 check used the earlier `a187dd6b…` build, before the final 2.89 APK's Android TV
@@ -1267,7 +1334,7 @@ restored.
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.91.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.92.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old web player's menu/behaviour is not carried over one-for-one; this is a native

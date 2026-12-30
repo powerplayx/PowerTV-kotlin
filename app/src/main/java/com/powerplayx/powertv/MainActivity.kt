@@ -37,7 +37,11 @@ class MainActivity : ComponentActivity() {
     // WebView cannot swallow remote keys that drive PowerTV's own toolbar.
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        val handler = PlayerRemoteToolbar.onKey
+        val handler = if (PlayerRemoteToolbar.modalOverlayActive) {
+            null
+        } else {
+            PlayerRemoteToolbar.onKey
+        }
         if (handler != null) {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_MENU,

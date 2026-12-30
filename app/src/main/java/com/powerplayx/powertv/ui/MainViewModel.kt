@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.powerplayx.powertv.BuildConfig
 import com.powerplayx.powertv.data.CategoryFacet
 import com.powerplayx.powertv.data.CategoryOption
 import com.powerplayx.powertv.data.Channel
@@ -18,6 +19,10 @@ import com.powerplayx.powertv.data.SortOrder
 import com.powerplayx.powertv.data.emptyChannelDraft
 import com.powerplayx.powertv.data.toDraft
 import com.powerplayx.powertv.location.LocationCountryDetector
+import com.powerplayx.powertv.update.GitHubUpdateClient
+import com.powerplayx.powertv.update.UpdateDownloader
+import com.powerplayx.powertv.update.UpdateStage
+import com.powerplayx.powertv.update.UpdateUiState
 import com.powerplayx.powertv.util.ChannelValidator
 import com.powerplayx.powertv.util.CountryCodeResolver
 import kotlinx.coroutines.CancellationException
@@ -87,6 +92,7 @@ data class MainUiState(
     val filterRevision: Int = 0,
     val locationPermissionRequestPending: Boolean = false,
     val guideFocusChannelId: String? = null,
+    val update: UpdateUiState = UpdateUiState(),
 )
 
 enum class MainScreen {
@@ -116,8 +122,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var reloadJob: Job? = null
     private var loadMoreJob: Job? = null
     private var locationDetectionJob: Job? = null
+    private var updateJob: Job? = null
     private var startupLocationChecked = false
     private var autoPlayedChannelId: String? = null
+    private var updateCheckStarted = false
 
     init {
         viewModelScope.launch { initialize() }
@@ -591,6 +599,136 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun dismissVisibleMessage() {
         _state.update { it.copy(message = null) }
+    }
+
+    fun checkForUpdates() {
+        if (updateCheckStarted) return
+        updateCheckStarted = true
+        viewModelScope.launch {
+            val release = withContext(Dispatchers.IO) {
+                runCatching { GitHubUpdateClient.latestRelease() }.getOrNull()
+            } ?: return@launch
+            if (!release.isNewerThan(BuildConfig.VERSION_NAME)) return@launch
+            _state.update { current ->
+                if (current.update.stage == UpdateStage.IDLE) {
+                    current.copy(
+                        update = UpdateUiState(
+                            stage = UpdateStage.AVAILABLE,
+                            release = release,
+                        ),
+                    )
+                } else {
+                    current
+                }
+            }
+        }
+    }
+
+    fun downloadUpdate() {
+        val current = _state.value.update
+        val release = current.release ?: return
+        if (current.stage != UpdateStage.AVAILABLE && current.stage != UpdateStage.FAILED) return
+        updateJob?.cancel()
+        _state.update { state ->
+            if (state.update.release?.tagName == release.tagName) {
+                state.copy(
+                    update = state.update.copy(
+                        stage = UpdateStage.DOWNLOADING,
+                        downloadedBytes = 0L,
+                        totalBytes = release.apkSizeBytes,
+                        downloadedPath = null,
+                        installRequested = false,
+                        errorMessage = null,
+                    ),
+                )
+            } else {
+                state
+            }
+        }
+        updateJob = viewModelScope.launch {
+            try {
+                val file = UpdateDownloader.download(getApplication(), release) { downloaded, total ->
+                    _state.update { state ->
+                        if (state.update.stage == UpdateStage.DOWNLOADING &&
+                            state.update.release?.tagName == release.tagName
+                        ) {
+                            state.copy(
+                                update = state.update.copy(
+                                    downloadedBytes = downloaded,
+                                    totalBytes = total ?: state.update.totalBytes,
+                                ),
+                            )
+                        } else {
+                            state
+                        }
+                    }
+                }
+                _state.update { state ->
+                    if (state.update.stage == UpdateStage.DOWNLOADING &&
+                        state.update.release?.tagName == release.tagName
+                    ) {
+                        state.copy(
+                            update = state.update.copy(
+                                stage = UpdateStage.READY,
+                                downloadedBytes = file.length(),
+                                totalBytes = file.length(),
+                                downloadedPath = file.absolutePath,
+                                installRequested = true,
+                                errorMessage = null,
+                            ),
+                        )
+                    } else {
+                        state
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _state.update { state ->
+                    if (state.update.stage == UpdateStage.DOWNLOADING &&
+                        state.update.release?.tagName == release.tagName
+                    ) {
+                        state.copy(
+                            update = state.update.copy(
+                                stage = UpdateStage.FAILED,
+                                downloadedPath = null,
+                                installRequested = false,
+                                errorMessage = friendly(error),
+                            ),
+                        )
+                    } else {
+                        state
+                    }
+                }
+            }
+        }
+    }
+
+    fun dismissUpdate() {
+        updateJob?.cancel()
+        updateJob = null
+        UpdateDownloader.cleanup(getApplication())
+        _state.update { it.copy(update = UpdateUiState()) }
+    }
+
+    fun requestInstall() {
+        val update = _state.value.update
+        if (update.stage != UpdateStage.READY || update.downloadedPath == null) return
+        _state.update {
+            it.copy(update = it.update.copy(installRequested = true, errorMessage = null))
+        }
+    }
+
+    fun consumeInstallRequest() {
+        _state.update {
+            it.copy(update = it.update.copy(installRequested = false))
+        }
+    }
+
+    fun reportInstallError(error: String) {
+        _state.update {
+            it.copy(update = it.update.copy(errorMessage = error))
+        }
     }
 
     fun openAddChannel() {

@@ -1,6 +1,7 @@
 package com.powerplayx.powertv.ui
 
 import android.Manifest
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -20,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -27,15 +29,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.powerplayx.powertv.BuildConfig
 import com.powerplayx.powertv.ui.components.ActionButton
 import com.powerplayx.powertv.ui.components.ActionButtonStyle
 import com.powerplayx.powertv.ui.components.MessagePill
 import com.powerplayx.powertv.ui.components.PowerLogo
+import com.powerplayx.powertv.ui.components.UpdateDialog
 import com.powerplayx.powertv.ui.screens.ChannelEditorScreen
 import com.powerplayx.powertv.ui.screens.HomeScreen
+import com.powerplayx.powertv.ui.screens.PlayerRemoteToolbar
 import com.powerplayx.powertv.ui.screens.PlayerScreen
 import com.powerplayx.powertv.ui.theme.PowerAccent
 import com.powerplayx.powertv.ui.theme.PowerBg
@@ -43,15 +49,85 @@ import com.powerplayx.powertv.ui.theme.PowerDanger
 import com.powerplayx.powertv.ui.theme.PowerDim
 import com.powerplayx.powertv.ui.theme.PowerMuted
 import com.powerplayx.powertv.ui.theme.PowerText
+import com.powerplayx.powertv.update.UpdateInstaller
+import com.powerplayx.powertv.update.UpdateStage
+import java.io.File
 
 @Composable
 fun PowerTvRoot(viewModel: MainViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
+    val context = LocalContext.current
     val gridState = rememberLazyGridState()
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         viewModel.onLocationPermissionResult(granted)
+    }
+    val unknownSourcesLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) {
+        if (UpdateInstaller.canInstall(context)) viewModel.requestInstall()
+    }
+    val installerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) {
+        // The dialog stays ready to retry if Android's installer was cancelled.
+    }
+
+    LaunchedEffect(state.initialized) {
+        if (state.initialized && BuildConfig.AUTO_UPDATE_CHECK) {
+            viewModel.checkForUpdates()
+        }
+    }
+
+    LaunchedEffect(
+        state.update.stage,
+        state.update.installRequested,
+        state.update.downloadedPath,
+    ) {
+        val update = state.update
+        if (update.stage != UpdateStage.READY || !update.installRequested) return@LaunchedEffect
+        val path = update.downloadedPath ?: return@LaunchedEffect
+        viewModel.consumeInstallRequest()
+        if (!UpdateInstaller.canInstall(context)) {
+            val settingsIntent = UpdateInstaller.unknownSourcesSettings(context)
+            if (settingsIntent == null) {
+                viewModel.reportInstallError(
+                    "Android's app-install settings are unavailable on this device.",
+                )
+            } else {
+                runCatching { unknownSourcesLauncher.launch(settingsIntent) }
+                    .onFailure {
+                        viewModel.reportInstallError(
+                            it.message ?: "Could not open Android's app-install settings.",
+                        )
+                    }
+            }
+        } else {
+            val installIntent = runCatching {
+                UpdateInstaller.installIntent(context, File(path))
+            }.getOrNull()
+            if (installIntent == null || installIntent.resolveActivity(context.packageManager) == null) {
+                viewModel.reportInstallError(
+                    "No package installer is available on this device.",
+                )
+            } else {
+                runCatching { installerLauncher.launch(installIntent) }
+                    .onFailure {
+                        viewModel.reportInstallError(
+                            it.message ?: "Could not open Android's package installer.",
+                        )
+                    }
+            }
+        }
+    }
+
+    val updateDialogVisible = state.update.visible
+    DisposableEffect(updateDialogVisible) {
+        PlayerRemoteToolbar.modalOverlayActive = updateDialogVisible
+        onDispose {
+            if (updateDialogVisible) PlayerRemoteToolbar.modalOverlayActive = false
+        }
     }
 
     LaunchedEffect(state.locationPermissionRequestPending) {
@@ -120,6 +196,19 @@ fun PowerTvRoot(viewModel: MainViewModel = viewModel()) {
             ) {
                 MessagePill(message = message, onDismiss = viewModel::dismissMessage)
             }
+        }
+
+        if (updateDialogVisible) {
+            UpdateDialog(
+                update = state.update,
+                currentVersion = BuildConfig.VERSION_NAME,
+                installPermissionRequired = state.update.stage == UpdateStage.READY &&
+                    !UpdateInstaller.canInstall(context),
+                onUpdate = viewModel::downloadUpdate,
+                onRetry = viewModel::downloadUpdate,
+                onInstall = viewModel::requestInstall,
+                onLater = viewModel::dismissUpdate,
+            )
         }
     }
 }

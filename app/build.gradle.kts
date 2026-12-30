@@ -38,9 +38,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "AUTO_UPDATE_CHECK", "false")
+        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("boolean", "AUTO_UPDATE_CHECK", "true")
         }
     }
 

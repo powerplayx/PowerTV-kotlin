@@ -9,4 +9,11 @@ package com.powerplayx.powertv.ui.screens
 internal object PlayerRemoteToolbar {
     @Volatile
     var onKey: ((Int, Int) -> Boolean)? = null
+
+    /**
+     * While a full-screen app dialog (for example the update prompt) is open,
+     * keys belong to that dialog rather than to the player behind it.
+     */
+    @Volatile
+    var modalOverlayActive: Boolean = false
 }
