@@ -51,16 +51,16 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.98` (versionCode `298`); versionName = `2.5 + build / 100` |
+| Version | `2.99` (versionCode `299`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.98> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.99> |
 | Website source | [website/](website/) — powerplayx.com pages, assets and README |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.98.apk](dist/PowerTV-kotlin-2.98.apk) (18.8 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.99.apk](dist/PowerTV-kotlin-2.99.apk) (18.8 MB) |
 
 ### Features
 
@@ -92,6 +92,12 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   playback, D-pad **Down** opens PowerTV's bottom toolbar and D-pad **Up**
   closes it and restores native focus to YouTube's own controls; Up no longer
   wakes the PowerTV overlay again.
+- **Direct-player toolbar auto-hide (2.99):** direct playback now hides the
+  toolbar and footer after the normal 5.5 s idle timeout even when
+  **Select channel** (or another toolbar button) has focus. Auto-hide returns
+  focus to the video surface or radio stage; revealing controls with D-pad
+  Down/Up starts a new timer, and moving between buttons restarts it. Paused or
+  buffering playback still keeps controls visible.
 - **True pagination — 100 channels per page:** only the current 100-row page
   is loaded and shown. Scrolling to the bottom does **not** append more rows;
   a pager below the grid shows **Page X of N • 100 channels per page** with
@@ -202,7 +208,7 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   dialog shows the version, download size and release notes. **Update now**
   downloads the APK to private app storage, verifies its SHA-256 and opens
   Android's package installer. **Later** dismisses the prompt for that run.
-  Installing 2.98 once is the manual step from 2.91; 2.92 and later already
+  Installing 2.99 once is the manual step from 2.91; 2.92 and later already
   check for future releases themselves.
 - **Guide version label (2.93):** the channel-selection guide shows the running
   version under the PowerTV logo (`v2.93`), in both the compact/phone header
@@ -309,14 +315,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.98.apk](dist/PowerTV-kotlin-2.98.apk) to an
+Copy [dist/PowerTV-kotlin-2.99.apk](dist/PowerTV-kotlin-2.99.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.98.apk
+adb install -r dist/PowerTV-kotlin-2.99.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.98](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.98)
+GitHub release: [PowerTV Kotlin 2.99](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.99)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. This
@@ -363,16 +369,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `48`). Override it
+`build-number.txt` holds the current build number (currently `49`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=48 assembleRelease
+.\gradlew.bat -PbuildNumber=49 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.98` (build 48); subsequent releases use tags such as `v2.99`, `v3.00`, etc.
+is `v2.99` (build 49); subsequent releases use tags such as `v3.00`, `v3.01`, etc.
 
 `AUTO_UPDATE_CHECK` is `false` in debug builds and `true` in release builds.
 The startup updater therefore only runs in release APKs; debug builds and the
@@ -623,7 +629,7 @@ local tests and screenshots remain deterministic.
   APKs are debug-signed; a locally built APK with a different key will be
   rejected by Android's signature check. An in-place update preserves app data.
 - **2.91 and older do not contain this updater.** Install the latest release
-  (currently `2.98`) once manually; it will then find and offer future GitHub
+  (currently `2.99`) once manually; it will then find and offer future GitHub
   releases. The first update
   prompt appears on the next app process start after a newer release is
   published.
@@ -757,16 +763,17 @@ Run all JVM tests:
 .\gradlew.bat testDebugUnitTest
 ```
 
-The suite has 63 tests:
+The suite has 64 tests:
 
-- 50 pure JVM tests for logo URL resolution (including local-capture paths),
+- 51 pure JVM tests for logo URL resolution (including local-capture paths),
   field validation, country
   code mapping, playback fallback planning and primary-source precedence,
   silent-retry classification/backoff, filter/sort SQL generation,
   the TV/Radio split predicates, YouTube URL predicates and Mix playlist page
   thumbnail parsing, the real waveform/FFT-to-bar conversions, radio's
   None visualizer default, the TV player's Select-channel initial focus policy,
-  and updater version comparison and download-size formatting.
+  the direct toolbar's playing-only auto-hide timer, and updater version
+  comparison and download-size formatting.
 - `ChannelRepositoryTest` (Robolectric, Android 15 SQLite): validates the real
   44,614-row seed, paging in 100-row pages and locating a channel's index/page
   (USA page 2 starts at index 100), filters, facets, favourites, CH+/CH− navigation and
@@ -839,7 +846,7 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.98.apk` | `085e2f3f1ce22088e74f7d7dcb324767865c10afd056adab7bfffc44ed5f0465` |
+| `dist/PowerTV-kotlin-2.99.apk` | `173417b290a5477759d5e3a18976b50149e496b390357118f206cb6578e436fd` |
 
 The 2.94 release was checked on TCL Android TV: the guide header showed
 `v2.94`, **Sync Channels** downloaded the server catalogue, and the device DB
@@ -865,6 +872,13 @@ was denied, then applied Wave after Down requested and received access; the
 `All the K-POP` YouTube player returned from the PowerTV toolbar to YouTube's
 native controls on D-pad Up and reopened the toolbar on Down. Details:
 [2.98 player focus report](docs/testing/tcl-android-tv-player-focus-2.98.md).
+PowerTV 2.99 was installed over 2.98 on the same TV. On `AMC Thrillers`,
+**Select channel** was focused while the toolbar was visible; after 7 seconds
+idle the toolbar had zero accessibility nodes and focus had returned to the
+full-screen surface. Down revealed the toolbar again, Down then Right focused
+**Favorite**, and the toolbar auto-hid again after another 7 seconds; Up
+revealed it once more. Details:
+[2.99 toolbar auto-hide report](docs/testing/tcl-android-tv-player-autohide-2.99.md).
 The 2.93 APK
 was installed over 2.92 on HONOR X7 and Xiaomi Pad 5 with
 app data preserved and matching on-device hashes. The guide showed `v2.93`
@@ -1469,12 +1483,12 @@ restored.
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.98.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.99.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old web player's menu/behaviour is not carried over one-for-one; this is a native
   TV-first rewritten guide.
-- The 2.98 release is verified on TCL Android TV. Earlier releases were also
+- The 2.99 release is verified on TCL Android TV. Earlier releases were also
   checked on HONOR X7 and Xiaomi Pad 5.
   The original development work on the Xiaomi Pad 5 ran in Android touch mode;
   that tablet's first D-pad key exits touch mode, so programmatic focus behaves

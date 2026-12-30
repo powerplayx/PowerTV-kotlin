@@ -926,12 +926,25 @@ private fun PlayerContent(
         controlsActivityTick,
     ) {
         if (!controlsVisible || errorMessage != null) return@LaunchedEffect
-        if (mode == PlayerMode.DIRECT && (focusedControl != null || !isPlaying)) return@LaunchedEffect
-        if (mode == PlayerMode.YOUTUBE && (focusedControl != null || remoteToolbarIndex != null)) {
-            return@LaunchedEffect
+        when (mode) {
+            PlayerMode.DIRECT -> {
+                val delayMs = directAutoHideDelayMs(isPlaying) ?: return@LaunchedEffect
+                delay(delayMs)
+                if (controlsVisible) hideControls()
+            }
+
+            PlayerMode.YOUTUBE -> {
+                if (focusedControl != null || remoteToolbarIndex != null) {
+                    return@LaunchedEffect
+                }
+                delay(YOUTUBE_CONTROLS_AUTO_HIDE_MS)
+                if (focusedControl == null && remoteToolbarIndex == null) {
+                    controlsVisible = false
+                }
+            }
+
+            PlayerMode.NONE -> Unit
         }
-        delay(if (mode == PlayerMode.DIRECT) 5500 else 6500)
-        if (focusedControl == null && remoteToolbarIndex == null) controlsVisible = false
     }
 
     Box(
