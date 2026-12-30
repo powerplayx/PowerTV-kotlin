@@ -285,6 +285,18 @@ private fun PlayerContent(
         hasAudioCapturePermission = granted
         if (granted) suppressVisualizerTapUntil = SystemClock.elapsedRealtime() + 700L
     }
+    fun changeVisualizerMode(direction: Int) {
+        if (!hasAudioCapturePermission && visualizerMode != AudioVisualizerMode.NONE) {
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        } else {
+            val nextMode = if (direction >= 0) visualizerMode.next() else visualizerMode.previous()
+            visualizerMode = nextMode
+            playerPrefs.edit()
+                .putString(KEY_VISUALIZER_MODE, nextMode.name)
+                .apply()
+        }
+        wakeControls()
+    }
     val projectionManager = remember(context) {
         context.getSystemService(MediaProjectionManager::class.java)
     }
@@ -786,7 +798,12 @@ private fun PlayerContent(
                 AndroidKeyEvent.KEYCODE_MENU,
                 AndroidKeyEvent.KEYCODE_INFO,
                 -> {
-                    if (down) controlsVisible = true
+                    if (down) {
+                        controlsVisible = true
+                        if (channel.isAudioOnly && mode == PlayerMode.DIRECT && rootFocused) {
+                            runCatching { channelSelectFocus.requestFocus() }
+                        }
+                    }
                     true
                 }
 
@@ -804,7 +821,9 @@ private fun PlayerContent(
 
                 AndroidKeyEvent.KEYCODE_DPAD_DOWN -> {
                     if (down && rootFocused && mode == PlayerMode.DIRECT) {
-                        if (controlsVisible) {
+                        if (channel.isAudioOnly) {
+                            changeVisualizerMode(1)
+                        } else if (controlsVisible) {
                             // On a real TV (not in touch mode) this moves focus
                             // from the video surface into the control row.
                             runCatching { channelSelectFocus.requestFocus() }
@@ -817,13 +836,37 @@ private fun PlayerContent(
                     }
                 }
 
-                AndroidKeyEvent.KEYCODE_DPAD_UP,
+                AndroidKeyEvent.KEYCODE_DPAD_UP -> {
+                    if (down && rootFocused && mode == PlayerMode.DIRECT) {
+                        if (channel.isAudioOnly) {
+                            changeVisualizerMode(-1)
+                            true
+                        } else if (!controlsVisible) {
+                            controlsVisible = true
+                            true
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    }
+                }
+
                 AndroidKeyEvent.KEYCODE_DPAD_LEFT,
                 AndroidKeyEvent.KEYCODE_DPAD_RIGHT,
                 -> {
-                    if (down && rootFocused && mode == PlayerMode.DIRECT && !controlsVisible) {
-                        controlsVisible = true
-                        true
+                    if (down && rootFocused && mode == PlayerMode.DIRECT) {
+                        if (channel.isAudioOnly && controlsVisible) {
+                            // Radio uses Up/Down for the visualizer, so Left/Right
+                            // reveals and focuses the bottom control row.
+                            runCatching { channelSelectFocus.requestFocus() }
+                            true
+                        } else if (!controlsVisible) {
+                            controlsVisible = true
+                            true
+                        } else {
+                            false
+                        }
                     } else {
                         false
                     }
@@ -981,16 +1024,7 @@ private fun PlayerContent(
                                     return@detectTapGestures
                                 }
                                 lastVisualizerTapAt = now
-                                if (!hasAudioCapturePermission && visualizerMode != AudioVisualizerMode.NONE) {
-                                    audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                } else {
-                                    val nextMode = visualizerMode.next()
-                                    visualizerMode = nextMode
-                                    playerPrefs.edit()
-                                        .putString(KEY_VISUALIZER_MODE, nextMode.name)
-                                        .apply()
-                                }
-                                controlsVisible = true
+                                changeVisualizerMode(1)
                             } else if (directTapStartedWithControls[0]) {
                                 hideControls()
                             } else {
@@ -1260,7 +1294,7 @@ private fun PlayerControlsOverlay(
             Text(
                 text = when {
                     mode == PlayerMode.DIRECT && channel.isAudioOnly ->
-                        "Tap: Wave / EQ / Off   •   OK: select channel   •   BACK: guide"
+                        "D-pad ↑/↓: Wave / EQ / Off   •   ◀/▶: controls   •   BACK: guide"
                     mode == PlayerMode.DIRECT ->
                         "D-pad: controls   •   OK: select channel   •   CH+ / CH−: change channel   •   BACK: guide"
                     else -> "YouTube embed  •  D-pad Down: app controls  •  BACK: guide"

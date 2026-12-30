@@ -51,16 +51,16 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.96` (versionCode `296`); versionName = `2.5 + build / 100` |
+| Version | `2.97` (versionCode `297`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.96> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.97> |
 | Website source | [website/](website/) — powerplayx.com pages, assets and README |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.96.apk](dist/PowerTV-kotlin-2.96.apk) (18.8 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.97.apk](dist/PowerTV-kotlin-2.97.apk) (18.8 MB) |
 
 ### Features
 
@@ -80,6 +80,10 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   visible 72 dp adaptive mask, still fully inside the circular crop). The
   legacy and TV banner artwork are unchanged.
   [Circle-mask preview](docs/screenshots/launcher-icon-2.96-circle.png).
+- **Radio visualizer D-pad control (2.97):** on an audio-only/radio player,
+  D-pad **Up** selects the previous visualizer mode and **Down** selects the
+  next one (Wave ↔ EQ ↔ None). Left/Right reveal and focus the bottom
+  controls, and tapping the stage still cycles forward.
 - **True pagination — 100 channels per page:** only the current 100-row page
   is loaded and shown. Scrolling to the bottom does **not** append more rows;
   a pager below the grid shows **Page X of N • 100 channels per page** with
@@ -188,7 +192,7 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   dialog shows the version, download size and release notes. **Update now**
   downloads the APK to private app storage, verifies its SHA-256 and opens
   Android's package installer. **Later** dismisses the prompt for that run.
-  Installing 2.96 once is the manual step from 2.91; 2.92 and later already
+  Installing 2.97 once is the manual step from 2.91; 2.92 and later already
   check for future releases themselves.
 - **Guide version label (2.93):** the channel-selection guide shows the running
   version under the PowerTV logo (`v2.93`), in both the compact/phone header
@@ -226,8 +230,9 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   with search, category, country, TV/Radio and Favorite, and is saved with
   the rest of the guide view for the next start.
 - **Real audio visualizer:** radio stations show a real **Wave** or 28-band
-  **EQ** from the actual ExoPlayer output. Tap the stage to cycle
-  **Wave → EQ → None**. Wave uses a cyan/mint palette; EQ uses amber/gold.
+  **EQ** from the actual ExoPlayer output. Tap the stage or use D-pad
+  **Up/Down** to cycle **Wave → EQ → None**. Wave uses a cyan/mint palette;
+  EQ uses amber/gold.
   No microphone recording is stored or sent.
 - **Guide focus restoration:** returning with Select channel or BACK focuses
   and scrolls back to the channel that was just playing, not the top of the
@@ -294,14 +299,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.96.apk](dist/PowerTV-kotlin-2.96.apk) to an
+Copy [dist/PowerTV-kotlin-2.97.apk](dist/PowerTV-kotlin-2.97.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.96.apk
+adb install -r dist/PowerTV-kotlin-2.97.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.96](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.96)
+GitHub release: [PowerTV Kotlin 2.97](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.97)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. This
@@ -348,16 +353,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `46`). Override it
+`build-number.txt` holds the current build number (currently `47`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=46 assembleRelease
+.\gradlew.bat -PbuildNumber=47 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.96` (build 46); subsequent releases use tags such as `v2.97`, `v2.98`, etc.
+is `v2.97` (build 47); subsequent releases use tags such as `v2.98`, `v2.99`, etc.
 
 `AUTO_UPDATE_CHECK` is `false` in debug builds and `true` in release builds.
 The startup updater therefore only runs in release APKs; debug builds and the
@@ -506,9 +511,12 @@ the 28 bars use a cream → gold → amber gradient, the reflection is amber, th
 glow is orange/gold and the status, mode label and logo ring are gold. The
 mode is therefore distinguishable by colour as well as by shape.
 
-Tap the stage (or its label) to cycle **Wave → EQ → None → Wave**; the tap
-also reveals the controls. The chosen mode is kept while zapping until the
-player is reopened. The same bottom toolbar (Select channel, Favourite, Mute)
+Tap the stage (or its label) to cycle **Wave → EQ → None → Wave**, or on a
+TV remote use D-pad **Up** (previous) / **Down** (next); both reveal the
+controls. In radio mode D-pad **Left/Right** reveals and focuses the bottom
+toolbar so the existing Up/Down visualizer shortcut does not block
+Select channel, Favourite, Mute, Capture or Record. The chosen mode is kept
+while zapping until the player is reopened. The same bottom toolbar (Select channel, Favourite, Mute)
 works as usual.
 
 **Permission:** Android's `Visualizer` API requires `RECORD_AUDIO`. Screen
@@ -540,13 +548,13 @@ channels; only starting a screen recording asks for audio-capture permission.
 | Guide | OK on search bar | Open the Search dialog and keyboard. Type a name; the guide filters after a 280 ms debounce. Keyboard Search/Done or **Done** applies; **Clear** resets the query. BACK hides the keyboard, then closes the dialog |
 | Guide | **⋮** on a card | **Edit channel**, **Add/Remove favourite**, or **Delete channel**; the popup has a top-right **X** and a bottom **Close** button to dismiss it without BACK |
 | Guide | TV / Radio / YouTube / Favorite icons | Tap **TV** or **Radio** to filter the type; tap the active icon again for all types. Tap the YouTube badge for YouTube-primary channels and the star for favorites only; both combine with the other filters and search |
-| Player | D-pad **Down** | Direct playback: move focus to the icon-only Select channel / Favourite / Mute / Capture / Record buttons, or reveal them when hidden. YouTube playback: open PowerTV's toolbar with the selection ring on Select channel, with no MENU/INFO press required |
+| Player | D-pad **Down** | Direct playback: move focus to the icon-only Select channel / Favourite / Mute / Capture / Record buttons, or reveal them when hidden. Audio-only/Radio: selects the next visualizer mode (Up selects the previous mode); Left/Right focuses the bottom controls. YouTube playback: open PowerTV's toolbar with the selection ring on Select channel, with no MENU/INFO press required |
 | Player | OK / Enter when the video is focused | Open the guide to select a channel (same as the center Select channel icon button), with the just-played channel focused and scrolled into view |
 | Player | Star icon in the bottom toolbar | Toggle the current channel's favourite immediately; the star fills gold while it is a favourite |
 | Player | Volume icon in the bottom toolbar | Mute or unmute direct ExoPlayer or embedded YouTube playback; the icon switches between VolumeUp and VolumeOff and is accent-tinted while muted |
 | Player | Camera icon in the bottom toolbar | Capture the current TV picture without the controls, preview it and ask **Use captured screen as channel image?** before changing the channel image. **Use as image** saves locally; **Keep current** cancels |
 | Player | Record icon in the bottom toolbar | Request microphone permission if needed, then start recording after Android's screen-capture consent prompt; while recording the icon becomes Stop and a red dot blinks at the top-right. The MP4 is saved to `DCIM/PowerTV` when recording stops |
-| Player (touch) | Audio-only / Radio stage | Tap the stage to cycle **Wave → EQ → None → Wave**; shows the current mode label. The first tap without audio permission opens the Android audio-access prompt |
+| Player (touch) | Audio-only / Radio stage | Tap the stage to cycle **Wave → EQ → None → Wave**; shows the current mode label. D-pad Up/Down also cycles modes on a remote. The first interaction without audio permission opens the Android audio-access prompt |
 | Player | Select channel icon / BACK from the video | Return to the guide on the channel that was playing — the guide scrolls its row into view and (in D-pad/TV mode) focuses that card |
 | Player | Media Play/Pause key | Play or pause |
 | Player | **CH+ / CH−** | Previous / next channel in the same filtered, sorted guide |
@@ -602,7 +610,7 @@ local tests and screenshots remain deterministic.
   APKs are debug-signed; a locally built APK with a different key will be
   rejected by Android's signature check. An in-place update preserves app data.
 - **2.91 and older do not contain this updater.** Install the latest release
-  (currently `2.96`) once manually; it will then find and offer future GitHub
+  (currently `2.97`) once manually; it will then find and offer future GitHub
   releases. The first update
   prompt appears on the next app process start after a newer release is
   published.
@@ -736,7 +744,7 @@ Run all JVM tests:
 .\gradlew.bat testDebugUnitTest
 ```
 
-The suite has 58 tests:
+The suite has 59 tests:
 
 - 46 pure JVM tests for logo URL resolution (including local-capture paths),
   field validation, country
@@ -816,7 +824,7 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.96.apk` | `f0018389edca17bd3becb097699ce34ccb8b53f4b9fde8bbad0598413e5a3dbd` |
+| `dist/PowerTV-kotlin-2.97.apk` | `9cad07596599976726cd5992f36222b9a841d3f6e8c79001c65759e290c5af87` |
 
 The 2.94 release was checked on TCL Android TV: the guide header showed
 `v2.94`, **Sync Channels** downloaded the server catalogue, and the device DB
@@ -830,6 +838,10 @@ The 2.96 release installed over 2.95 on TCL Android TV with data preserved
 (`versionName 2.96`, `versionCode 296`); its regeneration check confirmed the
 adaptive foreground mark is 258 px wide on the 432 px canvas with zero opaque
 pixels outside the 72 dp circular mask.
+PowerTV 2.97 was installed over 2.96 on the same TV with data preserved; on
+the `Cool Farenheit` radio player, D-pad Down/Up changed Wave → EQ → None →
+EQ/Wave and persisted the mode, while D-pad Right moved focus to the bottom
+toolbar. Details: [2.97 radio D-pad report](docs/testing/tcl-android-tv-radio-dpad-2.97.md).
 The 2.93 APK
 was installed over 2.92 on HONOR X7 and Xiaomi Pad 5 with
 app data preserved and matching on-device hashes. The guide showed `v2.93`
@@ -1434,7 +1446,7 @@ restored.
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.96.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.97.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old web player's menu/behaviour is not carried over one-for-one; this is a native

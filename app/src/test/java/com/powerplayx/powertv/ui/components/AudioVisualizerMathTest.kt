@@ -6,6 +6,16 @@ import org.junit.Test
 
 class AudioVisualizerMathTest {
     @Test
+    fun visualizerModeCyclesForwardAndBackward() {
+        assertEquals(AudioVisualizerMode.EQ, AudioVisualizerMode.WAVE.next())
+        assertEquals(AudioVisualizerMode.NONE, AudioVisualizerMode.EQ.next())
+        assertEquals(AudioVisualizerMode.WAVE, AudioVisualizerMode.NONE.next())
+        assertEquals(AudioVisualizerMode.NONE, AudioVisualizerMode.WAVE.previous())
+        assertEquals(AudioVisualizerMode.WAVE, AudioVisualizerMode.EQ.previous())
+        assertEquals(AudioVisualizerMode.EQ, AudioVisualizerMode.NONE.previous())
+    }
+
+    @Test
     fun waveformMapsUnsignedBytesToSignedRange() {
         val samples = AudioVisualizerMath.waveform(
             byteArrayOf(0.toByte(), 128.toByte(), 255.toByte()),

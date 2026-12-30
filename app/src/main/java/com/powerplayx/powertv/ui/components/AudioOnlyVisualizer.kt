@@ -66,6 +66,8 @@ enum class AudioVisualizerMode(val label: String) {
     NONE("None");
 
     fun next(): AudioVisualizerMode = entries[(ordinal + 1) % entries.size]
+
+    fun previous(): AudioVisualizerMode = entries[(ordinal - 1 + entries.size) % entries.size]
 }
 
 /** Latest real waveform samples (-1..1) and normalized FFT bars from [Visualizer]. */
@@ -242,9 +244,9 @@ fun AudioOnlyVisualizer(
             else -> "AUDIO ONLY"
         }
         val modeHint = when {
-            !hasAudioPermission -> "Tap to allow live Wave / EQ"
-            mode == AudioVisualizerMode.NONE -> "Visualization off  •  Tap to switch"
-            else -> "${mode.label.uppercase()}  •  Tap to switch"
+            !hasAudioPermission -> "Tap or D-pad ↑↓ to allow live Wave / EQ"
+            mode == AudioVisualizerMode.NONE -> "Visualization off  •  Tap / ↑↓ to switch"
+            else -> "${mode.label.uppercase()}  •  Tap / ↑↓ to switch"
         }
         val visualAccent = if (mode == AudioVisualizerMode.EQ) PowerGold else PowerAccent
         val primaryGlow = if (mode == AudioVisualizerMode.EQ) Color(0xFFFB923C) else PowerAccent
