@@ -1193,16 +1193,6 @@ private fun PlayerControlsOverlay(
                     }
                 }
             }
-            Spacer(Modifier.width(10.dp))
-            TvIconButton(
-                icon = if (channel.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarOutline,
-                contentDescription = if (channel.isFavorite) "Remove from favorites" else "Add to favorites",
-                onClick = onToggleFavorite,
-                size = if (compact) 42.dp else 46.dp,
-                tint = if (channel.isFavorite) PowerGold else Color.White,
-                background = Color(0xB30A1825),
-                onFocusedChanged = { onFocusedChanged("favorite", it) },
-            )
         }
 
         Column(

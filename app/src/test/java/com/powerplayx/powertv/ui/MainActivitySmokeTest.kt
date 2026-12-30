@@ -243,7 +243,7 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithContentDescription("Capture TV screen").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Record TV screen").assertIsDisplayed()
         assertEquals(
-            2,
+            1,
             composeRule.onAllNodesWithContentDescription("Add to favorites").fetchSemanticsNodes().size,
         )
         // The player uses the same toolbar in YouTube mode: Select channel is
