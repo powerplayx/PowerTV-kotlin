@@ -2,6 +2,16 @@
 
 Date: **2026-12-29** (Asia/Bangkok)
 
+## 2.91–2.93 not tested — device unreachable
+
+On **2026-12-30** the Magic 7 Pro was not available for testing. Its mDNS name
+`adb-AXUG025107000377-hiHbi5` did not resolve, `adb mdns services` listed no
+services, and the last known ADB endpoints at `192.168.1.140` (ports `37183`
+and `42915`) were refused. The device was not unlocked. Its last recorded
+install remains 2.90; **2.91–2.93 could not be installed or visually checked**.
+The all-device sweep is recorded in
+[all-devices-2.93-sweep.md](all-devices-2.93-sweep.md).
+
 | Item | Value |
 |---|---|
 | Device | HONOR Magic 7 Pro (`PTP-N49`, manufacturer `HONOR`) |

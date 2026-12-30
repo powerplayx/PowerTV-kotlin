@@ -801,7 +801,10 @@ app data preserved and matching on-device hashes. The guide showed `v2.93`
 under the PowerTV logo in both the compact X7 header and the roomy Mi Pad
 header, while preserving the X7's `k-pop` / All channels / 14 channels and the
 Mi Pad's Thailand / All channels / 191 channels views. The TCL updater run to
-2.93 is recorded in the TCL section. The 2.92 entries below record the
+2.93 is recorded in the TCL section. A final cold-start sweep of official 2.93
+on the three reachable devices is in the
+[all-device sweep report](docs/testing/all-devices-2.93-sweep.md); the HONOR
+Magic 7 Pro remained unreachable over ADB. The 2.92 entries below record the
 automatic-update verification on TCL Android TV, HONOR X7 and Xiaomi Pad 5.
 The 2.91 entries record the guide filter-order and YouTube D-pad verification
 on TCL Android TV, HONOR X7 and Xiaomi Pad 5. The 2.90 entries record the
