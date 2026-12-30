@@ -134,7 +134,7 @@ def main() -> None:
         else:
             relative_logos += 1
             assert logo.startswith("channels/"), f"Unexpected relative logo path: {logo!r}"
-    assert relative_logos == 652, relative_logos
+    assert relative_logos == 653, relative_logos
     con.close()
 
     with tempfile.TemporaryDirectory(prefix="powertv-verify-", ignore_cleanup_errors=True) as temp_dir:

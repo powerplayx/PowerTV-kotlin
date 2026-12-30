@@ -65,6 +65,14 @@ class MainActivitySmokeTest {
         assertGuideFilterOrder()
         composeRule.onNodeWithText("Sort: A–Z").assertExists()
         composeRule.onNodeWithText("Add channel").assertExists()
+        composeRule.onNodeWithText("Sync Channels").assertExists()
+        composeRule.onNodeWithText("Sync Channels").performClick()
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("Sync Channels?").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Sync Channels?").assertIsDisplayed()
+        composeRule.onNodeWithText("Cancel").performClick()
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("v${BuildConfig.VERSION_NAME}").assertIsDisplayed()
         composeRule.onNodeWithText("100 channels per page", substring = true).assertExists()
         composeRule.activityRule.scenario.onActivity { activity ->

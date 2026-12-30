@@ -42,6 +42,7 @@ class MainActivityPhoneLandscapeTest {
 
         composeRule.onNodeWithText("All channels").assertIsDisplayed()
         composeRule.onNodeWithText("Search").assertIsDisplayed()
+        composeRule.onNodeWithText("Sync Channels").assertIsDisplayed()
         composeRule.onNodeWithText("v${BuildConfig.VERSION_NAME}").assertIsDisplayed()
         composeRule.onNodeWithText("All categories").assertIsDisplayed()
         composeRule.onNodeWithText("All letters").assertIsDisplayed()

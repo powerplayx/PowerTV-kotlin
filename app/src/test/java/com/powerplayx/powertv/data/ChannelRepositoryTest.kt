@@ -1,6 +1,7 @@
 package com.powerplayx.powertv.data
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
@@ -8,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -242,6 +244,61 @@ class ChannelRepositoryTest {
         assertEquals(44_614, repository.loadPage(ChannelFilter(), SortOrder.AZ, 30, 0).total)
         assertEquals(0, repository.loadPage(ChannelFilter(favoritesOnly = true), SortOrder.AZ, 30, 0).total)
         assertFalse(repository.deleteChannel(id))
+    }
+
+    @Test
+    fun syncCatalogueReplacesServerRowsAndKeepsFavoritesAndLocalChannels() {
+        val source = File(context.cacheDir, "sync-source.sqlite")
+        context.assets.open(ChannelDatabase.ASSET_NAME).use { input ->
+            source.outputStream().use { output -> input.copyTo(output) }
+        }
+        val updatedUrl = "https://example.com/synced-channel.m3u8"
+        SQLiteDatabase.openDatabase(
+            source.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
+        ).use { incoming ->
+            incoming.execSQL(
+                "UPDATE channels SET url = ? WHERE id = ?",
+                arrayOf(updatedUrl, "568"),
+            )
+        }
+
+        val seed = repository.getChannel("0")!!
+        assertTrue(repository.toggleFavorite(seed.id))
+        val localId = repository.insertChannel(
+            ChannelDraft(
+                name = "Local Sync TV",
+                url = "https://example.com/local-sync.m3u8",
+                logo = "",
+                cat = "news",
+                country = "US",
+                lang = "English",
+                group = "",
+                hd = false,
+            ),
+        )
+        assertTrue(repository.toggleFavorite(localId))
+        assertEquals(44_615, repository.loadPage(ChannelFilter(), SortOrder.AZ, 1, 0).total)
+
+        val result = repository.syncCatalogue(source)
+        assertEquals(44_614, result.channelCount)
+        assertEquals(2, result.preservedFavorites)
+        assertEquals(1, result.preservedLocalChannels)
+        assertEquals(updatedUrl, repository.getChannel("568")!!.url)
+        assertEquals(44_615, repository.loadPage(ChannelFilter(), SortOrder.AZ, 1, 0).total)
+        assertTrue(repository.getChannel("0")!!.isFavorite)
+        assertTrue(repository.getChannel(localId)!!.isFavorite)
+        assertEquals("Local Sync TV", repository.getChannel(localId)!!.name)
+
+        val invalid = File(context.cacheDir, "not-a-database.sqlite").apply {
+            writeText("not a sqlite database")
+        }
+        assertThrows(Exception::class.java) { repository.syncCatalogue(invalid) }
+        assertEquals(updatedUrl, repository.getChannel("568")!!.url)
+        assertEquals(44_615, repository.loadPage(ChannelFilter(), SortOrder.AZ, 1, 0).total)
+        source.delete()
+        invalid.delete()
     }
 
     @Test

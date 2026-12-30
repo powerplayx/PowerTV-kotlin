@@ -22,6 +22,7 @@ class ChannelRepository(context: Context) {
     private val filesDir = context.applicationContext.filesDir
     private val initialized = AtomicBoolean(false)
 
+    @Synchronized
     fun ensureReady() {
         if (initialized.compareAndSet(false, true)) {
             db.rawQuery("SELECT COUNT(*) FROM channels", null).use { cursor ->
@@ -33,6 +34,14 @@ class ChannelRepository(context: Context) {
         }
     }
 
+    @Synchronized
+    fun syncCatalogue(source: File): ChannelSyncResult {
+        val result = database.replaceCatalogue(source)
+        initialized.set(true)
+        return result
+    }
+
+    @Synchronized
     fun loadOptions(): CatalogOptions {
         val categories = ArrayList<CategoryOption>()
         db.rawQuery(
@@ -57,6 +66,7 @@ class ChannelRepository(context: Context) {
         return CatalogOptions(categories, countries)
     }
 
+    @Synchronized
     fun loadPage(filter: ChannelFilter, sort: SortOrder, limit: Int, offset: Int): ChannelPage {
         val where = ChannelFilterSql.where(filter)
         val whereSql = if (where.sql.isEmpty()) "" else "WHERE ${where.sql}"
@@ -76,6 +86,7 @@ class ChannelRepository(context: Context) {
      * when it is not part of that view. Used to switch to the page containing
      * the just-played channel.
      */
+    @Synchronized
     fun indexOfChannelInFilter(
         filter: ChannelFilter,
         sort: SortOrder,
@@ -111,6 +122,7 @@ class ChannelRepository(context: Context) {
         }
     }
 
+    @Synchronized
     fun countChannels(filter: ChannelFilter): Int {
         val where = ChannelFilterSql.where(filter)
         val whereSql = if (where.sql.isEmpty()) "" else "WHERE ${where.sql}"
@@ -122,12 +134,14 @@ class ChannelRepository(context: Context) {
         }
     }
 
+    @Synchronized
     fun countFavorites(): Int {
         db.rawQuery("SELECT COUNT(*) FROM favorites", null).use { cursor ->
             return if (cursor.moveToFirst()) cursor.getInt(0) else 0
         }
     }
 
+    @Synchronized
     fun loadFacets(filter: ChannelFilter): Facets {
         val categories = ArrayList<CategoryFacet>()
         val categoryWhere = ChannelFilterSql.where(filter.copy(category = null))
@@ -191,6 +205,7 @@ class ChannelRepository(context: Context) {
         return Facets(categories, countries, favoriteCount, allKindsCount, tvCount, radioCount)
     }
 
+    @Synchronized
     fun getChannel(id: String): Channel? {
         db.rawQuery("SELECT $CHANNEL_COLUMNS $FROM WHERE c.id = ?", arrayOf(id)).use { cursor ->
             return if (cursor.moveToFirst()) cursor.readChannel() else null
@@ -202,6 +217,7 @@ class ChannelRepository(context: Context) {
      * Uses a keyset boundary so it works for the full 44k catalogue without
      * keeping every row in memory.
      */
+    @Synchronized
     fun adjacentChannel(
         current: Channel,
         filter: ChannelFilter,
@@ -218,6 +234,7 @@ class ChannelRepository(context: Context) {
         }
     }
 
+    @Synchronized
     fun toggleFavorite(channelId: String): Boolean {
         val sqlite = db
         sqlite.beginTransaction()
@@ -251,6 +268,7 @@ class ChannelRepository(context: Context) {
         }
     }
 
+    @Synchronized
     fun insertChannel(draft: ChannelDraft): String {
         val sqlite = db
         val id = "local-${UUID.randomUUID()}"
@@ -266,6 +284,7 @@ class ChannelRepository(context: Context) {
         return id
     }
 
+    @Synchronized
     fun updateChannel(draft: ChannelDraft) {
         val id = requireNotNull(draft.id) { "Missing channel id." }
         val sqlite = db
@@ -279,6 +298,7 @@ class ChannelRepository(context: Context) {
      * Saves a user-confirmed player-screen capture into the app's private
      * files directory and uses it as the channel's local image.
      */
+    @Synchronized
     fun saveCapturedChannelImage(channelId: String, bitmap: Bitmap): Channel {
         val existing = getChannel(channelId) ?: throw IllegalArgumentException("This channel no longer exists.")
         val directory = File(filesDir, CAPTURE_DIR).apply { mkdirs() }
@@ -316,6 +336,7 @@ class ChannelRepository(context: Context) {
         }
     }
 
+    @Synchronized
     fun deleteChannel(channelId: String): Boolean {
         val sqlite = db
         sqlite.beginTransaction()

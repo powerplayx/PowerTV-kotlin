@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.CircularProgressIndicator
@@ -112,6 +113,12 @@ fun HomeScreen(
     // Use the space-saving guide chrome on phones (portrait and landscape) and
     // narrow/short windows; 1280dp tablets and 1080p TV keep the roomy layout.
     val compact = configuration.screenWidthDp < 900 || short
+    val syncLabel = when {
+        state.syncingChannels -> state.channelSyncProgress
+            ?.let { "Syncing $it%…" }
+            ?: "Syncing…"
+        else -> "Sync Channels"
+    }
     var dialog by remember { mutableStateOf<HomeDialog?>(null) }
     var focusedChannelId by remember { mutableStateOf<String?>(null) }
     var autoFocusSettled by remember { mutableStateOf(false) }
@@ -193,6 +200,25 @@ fun HomeScreen(
                         onClick = { dialog = HomeDialog.Search },
                     )
                     Spacer(Modifier.width(if (narrow) 6.dp else 8.dp))
+                    if (narrow) {
+                        TvIconButton(
+                            icon = Icons.Rounded.Sync,
+                            contentDescription = "Sync Channels",
+                            onClick = { dialog = HomeDialog.SyncConfirm },
+                            size = 40.dp,
+                            enabled = !state.syncingChannels,
+                        )
+                    } else {
+                        ActionButton(
+                            text = syncLabel,
+                            icon = Icons.Rounded.Sync,
+                            onClick = { dialog = HomeDialog.SyncConfirm },
+                            style = ActionButtonStyle.SECONDARY,
+                            enabled = !state.syncingChannels,
+                            compact = true,
+                        )
+                    }
+                    Spacer(Modifier.width(if (narrow) 6.dp else 8.dp))
                     ActionButton(
                         text = "Add",
                         icon = Icons.Rounded.Add,
@@ -225,6 +251,14 @@ fun HomeScreen(
                         )
                     }
                     Spacer(Modifier.width(16.dp))
+                    ActionButton(
+                        text = syncLabel,
+                        icon = Icons.Rounded.Sync,
+                        onClick = { dialog = HomeDialog.SyncConfirm },
+                        style = ActionButtonStyle.SECONDARY,
+                        enabled = !state.syncingChannels,
+                    )
+                    Spacer(Modifier.width(10.dp))
                     ActionButton(
                         text = "Add channel",
                         icon = Icons.Rounded.Add,
@@ -607,6 +641,20 @@ fun HomeScreen(
                         viewModel.selectInitial(key.ifEmpty { null })
                     },
                     onDismiss = { dialog = null },
+                )
+            }
+
+            is HomeDialog.SyncConfirm -> {
+                ConfirmDialog(
+                    title = "Sync Channels?",
+                    message = "Download the latest channel catalogue from powerplayx.com/PowerTV/powertv-channels.sqlite and refresh the server channels on this device? Favourites and channels you added locally are kept; edits to server channels are replaced.",
+                    confirmLabel = "Sync",
+                    onConfirm = {
+                        dialog = null
+                        viewModel.syncChannels()
+                    },
+                    onDismiss = { dialog = null },
+                    danger = false,
                 )
             }
 

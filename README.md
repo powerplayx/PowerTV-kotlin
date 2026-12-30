@@ -51,22 +51,27 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.93` (versionCode `293`); versionName = `2.5 + build / 100` |
+| Version | `2.94` (versionCode `294`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.93> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.94> |
 | Website source | [website/](website/) — powerplayx.com pages, assets and README |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.93.apk](dist/PowerTV-kotlin-2.93.apk) (18.8 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.94.apk](dist/PowerTV-kotlin-2.94.apk) (18.8 MB) |
 
 ### Features
 
 - Fast, paged channel guide with live counts, A–Z / Z–A sort, a searchable
   category-only dropdown, separate icon-only TV / Radio / YouTube / Favorite
   toggles in that order, country picker, first-character filter and search.
+- **Sync Channels (2.94):** the guide header has a **Sync Channels** action that
+  downloads `https://powerplayx.com/PowerTV/powertv-channels.sqlite`, validates
+  it as a SQLite channel catalogue, and atomically replaces the working copy on
+  the device. Favorites and locally added channels are kept; edited server
+  rows and deleted server channels are refreshed from the downloaded catalogue.
 - **True pagination — 100 channels per page:** only the current 100-row page
   is loaded and shown. Scrolling to the bottom does **not** append more rows;
   a pager below the grid shows **Page X of N • 100 channels per page** with
@@ -175,7 +180,7 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   dialog shows the version, download size and release notes. **Update now**
   downloads the APK to private app storage, verifies its SHA-256 and opens
   Android's package installer. **Later** dismisses the prompt for that run.
-  Installing 2.93 once is the manual step from 2.91; 2.92 and later already
+  Installing 2.94 once is the manual step from 2.91; 2.92 and later already
   check for future releases themselves.
 - **Guide version label (2.93):** the channel-selection guide shows the running
   version under the PowerTV logo (`v2.93`), in both the compact/phone header
@@ -281,14 +286,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.93.apk](dist/PowerTV-kotlin-2.93.apk) to an
+Copy [dist/PowerTV-kotlin-2.94.apk](dist/PowerTV-kotlin-2.94.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.93.apk
+adb install -r dist/PowerTV-kotlin-2.94.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.93](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.93)
+GitHub release: [PowerTV Kotlin 2.94](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.94)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. This
@@ -335,16 +340,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `43`). Override it
+`build-number.txt` holds the current build number (currently `44`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=43 assembleRelease
+.\gradlew.bat -PbuildNumber=44 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.93` (build 43); subsequent releases use tags such as `v2.94`, `v2.95`, etc.
+is `v2.94` (build 44); subsequent releases use tags such as `v2.95`, `v2.96`, etc.
 
 `AUTO_UPDATE_CHECK` is `false` in debug builds and `true` in release builds.
 The startup updater therefore only runs in release APKs; debug builds and the
@@ -589,7 +594,7 @@ local tests and screenshots remain deterministic.
   APKs are debug-signed; a locally built APK with a different key will be
   rejected by Android's signature check. An in-place update preserves app data.
 - **2.91 and older do not contain this updater.** Install the latest release
-  (currently `2.93`) once manually; it will then find and offer future GitHub
+  (currently `2.94`) once manually; it will then find and offer future GitHub
   releases. The first update
   prompt appears on the next app process start after a newer release is
   published.
@@ -601,15 +606,22 @@ local tests and screenshots remain deterministic.
 - [app/src/main/assets/powertv-channels.sqlite](app/src/main/assets/powertv-channels.sqlite)
   is the bundled seed catalogue: 44,614 rows, 20 categories, 233 countries,
   18,038,784 bytes, SHA-256
-  `517a40755e6a7f803609810364c1ebf6a386a37b3a593cf5631dd09ae4907bce`.
+  `cd7107be7294a3ef0c7888bb30c8f77003a54c575d5c2206c371ef473cb67118`.
 - On first launch the app copies the asset to its private storage as
   `powertv.db`, then creates a `favorites` table. Subsequent launches reuse the
   working copy, so edits survive restarts and app updates. The bundled asset
   itself is never modified.
 - Because the working copy is preserved, a future version that ships a newer
-  seed database needs an explicit migration or reset path. Clearing the app's
+  seed database can be handled with **Sync Channels** or by clearing the app's
   storage (Android Settings → Apps → PowerTV → Storage → Clear storage) resets
   all channels and favourites to the bundled seed.
+- **Sync Channels (2.94):** the header action downloads
+  `https://powerplayx.com/PowerTV/powertv-channels.sqlite` with progress,
+  verifies that it is an SQLite catalogue with the required tables/columns and
+  a non-empty `channels` table, then validates and atomically swaps the working
+  database. Channel favourites and locally added `source='in-app'` rows are
+  restored when they still exist; edits to server rows are replaced by the
+  downloaded data. A confirmation dialog explains the replacement first.
 - Only the seed's core editable fields are written by the editor (`name`,
   `url`, `logo`, category/country fields, language, group, HD). Extra
   provenance/EPG/YouTube columns on existing rows are left intact. A changed
@@ -627,10 +639,10 @@ icon, TV banner, placeholder vector, Material icons), not channel artwork.
 
 For each card the app resolves the logo at runtime:
 
-- `channels/123.png` (652 seed rows) → `https://powerplayx.com/PowerTV/channels/123.png`.
-  The 652 relative paths resolve to the server's `/PowerTV/channels/` URLs.
+- `channels/123.png` (653 seed rows) → `https://powerplayx.com/PowerTV/channels/123.png`.
+  The 653 relative paths resolve to the server's `/PowerTV/channels/` URLs.
 - Absolute `http(s)://…` logo URLs in the seed (7,605 rows) are loaded from
-  their original host. The 36,357 rows with no logo use a local placeholder
+  their original host. The 36,356 rows with no logo use a local placeholder
   vector.
 - The editable logo field also accepts an absolute image URL or a
   server-relative path. Relative paths are resolved against
@@ -716,7 +728,7 @@ Run all JVM tests:
 .\gradlew.bat testDebugUnitTest
 ```
 
-The suite has 57 tests:
+The suite has 58 tests:
 
 - 46 pure JVM tests for logo URL resolution (including local-capture paths),
   field validation, country
@@ -731,7 +743,9 @@ The suite has 57 tests:
   add → favorite → update → delete against Android's SQLite implementation,
   plus local JPEG capture storage and replacing/retaining the channel logo,
   and verifies that URL edits clear stale imported fallback lists while
-  name-only edits preserve them.
+  name-only edits preserve them. Also covers `syncCatalogue` replacing server
+  rows while preserving favorites and locally added channels, and rejecting an
+  invalid downloaded database without disturbing the working copy.
 - `MainActivitySmokeTest` (Robolectric + Compose + native graphics): launches
   the real `MainActivity` on a 1920×1080 landscape profile, waits for the
   seeded guide, asserts the initial loaded page has **100 channels**, verifies
@@ -778,7 +792,7 @@ python tools/verify_catalogue.py
 ```
 
 This verifies the exact seed hash, 44,614/20/233 counts, no channel images in
-assets, all 652 relative logo paths use the `channels/` server namespace, 120
+assets, all 653 relative logo paths use the `channels/` server namespace, 120
 keyset adjacency checks in both sort orders for several combined filters, and a
 temporary-copy simulation of insert/favourite/update/delete. It leaves the
 bundled database unchanged.
@@ -794,9 +808,15 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.93.apk` | `cfcbb0f4ad7d0c572eecb47bb823733a7016adf8cc88036818f8b7d7af44b48d` |
+| `dist/PowerTV-kotlin-2.94.apk` | `3dbc3792bb220cd58a13ffbb547dec9392d6b8abc3455a32c47cff92e36a9d31` |
 
-The 2.93 APK above was installed over 2.92 on HONOR X7 and Xiaomi Pad 5 with
+The 2.94 release was checked on TCL Android TV: the guide header showed
+`v2.94`, **Sync Channels** downloaded the server catalogue, and the device DB
+contained the updated server rows (channel `568` URL and `famelack…` logo) with 44,614
+channels and 114 favourites preserved through the replacement. Details:
+[2.94 Sync Channels report](docs/testing/tcl-android-tv-sync-channels-2.94.md).
+The 2.93 APK
+was installed over 2.92 on HONOR X7 and Xiaomi Pad 5 with
 app data preserved and matching on-device hashes. The guide showed `v2.93`
 under the PowerTV logo in both the compact X7 header and the roomy Mi Pad
 header, while preserving the X7's `k-pop` / All channels / 14 channels and the
@@ -1399,7 +1419,7 @@ restored.
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.93.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.94.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old web player's menu/behaviour is not carried over one-for-one; this is a native

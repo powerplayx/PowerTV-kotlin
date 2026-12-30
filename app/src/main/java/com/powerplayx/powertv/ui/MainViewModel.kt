@@ -13,6 +13,7 @@ import com.powerplayx.powertv.data.ChannelDraft
 import com.powerplayx.powertv.data.ChannelFilter
 import com.powerplayx.powertv.data.ChannelKind
 import com.powerplayx.powertv.data.ChannelRepository
+import com.powerplayx.powertv.data.ChannelSyncClient
 import com.powerplayx.powertv.data.CountryFacet
 import com.powerplayx.powertv.data.CountryOption
 import com.powerplayx.powertv.data.SortOrder
@@ -55,6 +56,7 @@ sealed interface HomeDialog {
     data object Category : HomeDialog
     data object Initial : HomeDialog
     data object Exit : HomeDialog
+    data object SyncConfirm : HomeDialog
     data class Menu(val channel: Channel) : HomeDialog
     data class Delete(val channel: Channel) : HomeDialog
 }
@@ -92,6 +94,8 @@ data class MainUiState(
     val filterRevision: Int = 0,
     val locationPermissionRequestPending: Boolean = false,
     val guideFocusChannelId: String? = null,
+    val syncingChannels: Boolean = false,
+    val channelSyncProgress: Int? = null,
     val update: UpdateUiState = UpdateUiState(),
 )
 
@@ -123,6 +127,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var loadMoreJob: Job? = null
     private var locationDetectionJob: Job? = null
     private var updateJob: Job? = null
+    private var syncChannelsJob: Job? = null
     private var startupLocationChecked = false
     private var autoPlayedChannelId: String? = null
     private var updateCheckStarted = false
@@ -247,6 +252,90 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun refresh() = reload()
+
+    fun syncChannels() {
+        val snapshot = _state.value
+        if (snapshot.syncingChannels || snapshot.editorBusy) return
+        syncChannelsJob?.cancel()
+        _state.update {
+            it.copy(
+                syncingChannels = true,
+                channelSyncProgress = null,
+                message = message("Syncing channels from powerplayx.com…"),
+            )
+        }
+        syncChannelsJob = viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    try {
+                        val file = ChannelSyncClient.download(getApplication()) { downloaded, total ->
+                            val percent = if (total != null && total > 0L) {
+                                ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
+                            } else {
+                                null
+                            }
+                            _state.update { state ->
+                                if (state.syncingChannels) {
+                                    state.copy(channelSyncProgress = percent)
+                                } else {
+                                    state
+                                }
+                            }
+                        }
+                        try {
+                            repository.syncCatalogue(file)
+                        } finally {
+                            file.delete()
+                        }
+                    } finally {
+                        ChannelSyncClient.cleanup(getApplication())
+                    }
+                }
+                val options = withContext(Dispatchers.IO) { repository.loadOptions() }
+                val kept = buildString {
+                    if (result.preservedFavorites > 0) {
+                        append(" · ${result.preservedFavorites} favorite(s) kept")
+                    }
+                    if (result.preservedLocalChannels > 0) {
+                        append(" · ${result.preservedLocalChannels} added channel(s) kept")
+                    }
+                }
+                val done = message("Channels synced: ${result.channelCount} channels$kept")
+                _state.update { current ->
+                    val filter = current.filter
+                    val nextFilter = filter.copy(
+                        category = filter.category?.takeIf { key ->
+                            options.categories.any { it.key == key }
+                        },
+                        country = filter.country?.takeIf { code ->
+                            options.countries.any { it.code == code }
+                        },
+                    )
+                    current.copy(
+                        syncingChannels = false,
+                        channelSyncProgress = null,
+                        allCategories = options.categories,
+                        allCountries = options.countries,
+                        filter = nextFilter,
+                        message = done,
+                    )
+                }
+                persistGuideState()
+                reload()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val failed = message("Could not sync channels: ${friendly(error)}")
+                _state.update {
+                    it.copy(
+                        syncingChannels = false,
+                        channelSyncProgress = null,
+                        message = failed,
+                    )
+                }
+            }
+        }
+    }
 
     /**
      * When the guide starts with no favourites, use the device's country to
