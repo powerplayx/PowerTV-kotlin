@@ -658,6 +658,7 @@ private fun PlayerContent(
 
     val remoteToolbarKeyHandler: (Int, Int) -> Boolean = remoteKey@{ keyCode, action ->
         if (mode != PlayerMode.YOUTUBE) return@remoteKey false
+        if (capturedPreview != null) return@remoteKey false
         val down = action == AndroidKeyEvent.ACTION_DOWN
         if (keyCode == AndroidKeyEvent.KEYCODE_INFO || keyCode == AndroidKeyEvent.KEYCODE_MENU) {
             if (down && errorMessage == null) {
@@ -665,6 +666,14 @@ private fun PlayerContent(
                 remoteToolbarIndex = 0
             }
             return@remoteKey true
+        }
+        if (remoteToolbarIndex == null) {
+            if (down && errorMessage == null && keyCode == AndroidKeyEvent.KEYCODE_DPAD_DOWN) {
+                wakeControls()
+                remoteToolbarIndex = 0
+                return@remoteKey true
+            }
+            return@remoteKey false
         }
         val currentIndex = remoteToolbarIndex ?: return@remoteKey false
         when (keyCode) {
@@ -689,9 +698,14 @@ private fun PlayerContent(
                 if (down) runRemoteToolbarAction(currentIndex)
                 true
             }
-            AndroidKeyEvent.KEYCODE_DPAD_UP,
-            AndroidKeyEvent.KEYCODE_DPAD_DOWN,
-            -> true
+            AndroidKeyEvent.KEYCODE_DPAD_UP -> {
+                if (down) {
+                    remoteToolbarIndex = null
+                    controlsVisible = false
+                }
+                false
+            }
+            AndroidKeyEvent.KEYCODE_DPAD_DOWN -> true
             AndroidKeyEvent.KEYCODE_BACK -> {
                 if (down) {
                     remoteToolbarIndex = null
@@ -1259,7 +1273,7 @@ private fun PlayerControlsOverlay(
                         "Tap: Wave / EQ / Off   •   OK: select channel   •   BACK: guide"
                     mode == PlayerMode.DIRECT ->
                         "D-pad: controls   •   OK: select channel   •   CH+ / CH−: change channel   •   BACK: guide"
-                    else -> "YouTube embed  •  use the player's on-screen controls  •  BACK: guide"
+                    else -> "YouTube embed  •  D-pad Down: app controls  •  BACK: guide"
                 },
                 color = Color.White.copy(alpha = 0.72f),
                 fontSize = if (compact) 10.sp else 12.sp,

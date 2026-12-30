@@ -46,8 +46,15 @@ class MainActivityPhoneLandscapeTest {
         composeRule.onNodeWithText("Try PowerPOS — sign up by email").assertDoesNotExist()
         composeRule.onNodeWithContentDescription("TV channels").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Radio channels").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Favorite channels").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("YouTube channels").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Favorite channels").assertIsDisplayed()
+        val tv = composeRule.onNodeWithContentDescription("TV channels").fetchSemanticsNode().boundsInRoot
+        val radio = composeRule.onNodeWithContentDescription("Radio channels").fetchSemanticsNode().boundsInRoot
+        val youtube = composeRule.onNodeWithContentDescription("YouTube channels").fetchSemanticsNode().boundsInRoot
+        val favorite = composeRule.onNodeWithContentDescription("Favorite channels").fetchSemanticsNode().boundsInRoot
+        assertTrue("TV should precede Radio", tv.left < radio.left)
+        assertTrue("Radio should precede YouTube", radio.left < youtube.left)
+        assertTrue("YouTube should precede Favorite", youtube.left < favorite.left)
         composeRule.onNodeWithText("Sort: A–Z").assertIsDisplayed()
         composeRule.onNodeWithText("100 channels per page", substring = true).assertIsDisplayed()
         // The first channel is visible without scrolling on the phone landscape.

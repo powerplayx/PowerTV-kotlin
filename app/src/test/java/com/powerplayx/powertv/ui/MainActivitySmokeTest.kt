@@ -61,6 +61,7 @@ class MainActivitySmokeTest {
         composeRule.onNodeWithContentDescription("Radio channels").assertExists()
         composeRule.onNodeWithContentDescription("Favorite channels").assertExists()
         composeRule.onNodeWithContentDescription("YouTube channels").assertExists()
+        assertGuideFilterOrder()
         composeRule.onNodeWithText("Sort: A–Z").assertExists()
         composeRule.onNodeWithText("Add channel").assertExists()
         composeRule.onNodeWithText("100 channels per page", substring = true).assertExists()
@@ -326,9 +327,10 @@ class MainActivitySmokeTest {
         saveScreenshot("04-player-toolbar")
 
         // On a TV remote the YouTube iframe keeps D-pad focus. Hide the
-        // toolbar, then use MENU/INFO to re-show it and drive the app's own
-        // selection ring: RIGHT twice selects Mute, OK toggles it twice, LEFT
-        // twice returns to Select channel, and OK leaves the player.
+        // toolbar, re-show it with MENU/INFO, leave it with D-pad Up, then
+        // enter it directly with D-pad Down. RIGHT twice selects Mute, OK
+        // toggles it twice, and LEFT twice returns to Select channel, where OK
+        // leaves the player.
         composeRule.mainClock.advanceTimeBy(7_000)
         composeRule.waitForIdle()
         composeRule.onNodeWithContentDescription("Select channel").assertDoesNotExist()
@@ -344,8 +346,31 @@ class MainActivitySmokeTest {
                 )
             }
             pressRemote(KeyEvent.KEYCODE_INFO)
-            pressRemote(KeyEvent.KEYCODE_DPAD_RIGHT)
-            pressRemote(KeyEvent.KEYCODE_DPAD_RIGHT)
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithContentDescription("Select channel")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithContentDescription("Select channel").assertIsDisplayed()
+        // D-pad Up leaves the app toolbar and hands the key back to YouTube.
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP))
+            activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_UP))
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithContentDescription("Select channel")
+                .fetchSemanticsNodes().isEmpty()
+        }
+        // D-pad Down alone enters the app toolbar on Select channel.
+        composeRule.activityRule.scenario.onActivity { activity ->
+            fun press(code: Int): Boolean {
+                val down = activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
+                val up = activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
+                return down && up
+            }
+            assertTrue("D-pad Down should enter the app toolbar", press(KeyEvent.KEYCODE_DPAD_DOWN))
+            assertTrue("D-pad Right should move to Favorite", press(KeyEvent.KEYCODE_DPAD_RIGHT))
+            assertTrue("D-pad Right should move to Mute", press(KeyEvent.KEYCODE_DPAD_RIGHT))
         }
         composeRule.waitUntil(timeoutMillis = 10_000) {
             composeRule.onAllNodesWithContentDescription("Select channel")
@@ -412,6 +437,16 @@ class MainActivitySmokeTest {
                 }
             }
         }
+    }
+
+    private fun assertGuideFilterOrder() {
+        val tv = composeRule.onNodeWithContentDescription("TV channels").fetchSemanticsNode().boundsInRoot
+        val radio = composeRule.onNodeWithContentDescription("Radio channels").fetchSemanticsNode().boundsInRoot
+        val youtube = composeRule.onNodeWithContentDescription("YouTube channels").fetchSemanticsNode().boundsInRoot
+        val favorite = composeRule.onNodeWithContentDescription("Favorite channels").fetchSemanticsNode().boundsInRoot
+        assertTrue("TV should precede Radio", tv.left < radio.left)
+        assertTrue("Radio should precede YouTube", radio.left < youtube.left)
+        assertTrue("YouTube should precede Favorite", youtube.left < favorite.left)
     }
 
     private fun findWebView(view: View): WebView? {

@@ -262,17 +262,6 @@ fun HomeScreen(
                             compact = true,
                         )
                     }
-                    item(key = "filter-favorite") {
-                        GuideIconButton(
-                            icon = Icons.Rounded.Star,
-                            description = "Favorite channels",
-                            selected = state.filter.favoritesOnly,
-                            onClick = viewModel::toggleFavorites,
-                            compact = true,
-                            selectedTint = PowerGold,
-                            selectedBackground = Color(0xFF3A2C14),
-                        )
-                    }
                     item(key = "filter-youtube") {
                         GuideIconButton(
                             icon = YouTubeBadgeIcon,
@@ -282,6 +271,17 @@ fun HomeScreen(
                             compact = true,
                             selectedTint = YouTubeRed,
                             selectedBackground = Color(0xFF3A1519),
+                        )
+                    }
+                    item(key = "filter-favorite") {
+                        GuideIconButton(
+                            icon = Icons.Rounded.Star,
+                            description = "Favorite channels",
+                            selected = state.filter.favoritesOnly,
+                            onClick = viewModel::toggleFavorites,
+                            compact = true,
+                            selectedTint = PowerGold,
+                            selectedBackground = Color(0xFF3A2C14),
                         )
                     }
                     item(key = "filter-category") {
@@ -387,20 +387,20 @@ fun HomeScreen(
                         },
                     )
                     GuideIconButton(
-                        icon = Icons.Rounded.Star,
-                        description = "Favorite channels",
-                        selected = state.filter.favoritesOnly,
-                        onClick = viewModel::toggleFavorites,
-                        selectedTint = PowerGold,
-                        selectedBackground = Color(0xFF3A2C14),
-                    )
-                    GuideIconButton(
                         icon = YouTubeBadgeIcon,
                         description = "YouTube channels",
                         selected = state.filter.youtubeOnly,
                         onClick = viewModel::toggleYouTube,
                         selectedTint = YouTubeRed,
                         selectedBackground = Color(0xFF3A1519),
+                    )
+                    GuideIconButton(
+                        icon = Icons.Rounded.Star,
+                        description = "Favorite channels",
+                        selected = state.filter.favoritesOnly,
+                        onClick = viewModel::toggleFavorites,
+                        selectedTint = PowerGold,
+                        selectedBackground = Color(0xFF3A2C14),
                     )
                 }
             }

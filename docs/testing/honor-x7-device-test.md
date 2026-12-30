@@ -1,15 +1,17 @@
-# HONOR X7 device test — PowerTV 2.83 / 2.84 / 2.85 / 2.86 / 2.87 / 2.88 / 2.89 / 2.90
+# HONOR X7 device test — PowerTV 2.83 / 2.84 / 2.85 / 2.86 / 2.87 / 2.88 / 2.89 / 2.90 / 2.91
 
-Date: **2026-12-29** (Asia/Bangkok)
+Date: **2026-12-29**; 2.91 retest **2026-12-30** (Asia/Bangkok)
 
 | Item | Value |
 |---|---|
 | Device | HONOR X7 (`JMS-L09`, manufacturer `HONOR`) |
 | Android | 15 / API 35 |
-| Display | 800×1340, 240 dpi; portrait for the 2.83 tests, landscape for 2.84–2.89 |
-| Connection | USB ADB (`AXVQJK6616C01594`) for earlier tests; wireless ADB (`192.168.1.138:37363`) for the final 2.89 and 2.90 retests |
-| Final tested APK | `dist/PowerTV-kotlin-2.90.apk` (versionName 2.90, versionCode 290, build 40) |
-| On-device APK SHA-256 (final) | `a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3` |
+| Display | 800×1340, 240 dpi; portrait for the 2.83 tests, landscape for 2.84–2.91 |
+| Connection | USB ADB (`AXVQJK6616C01594`) for earlier tests; wireless ADB (`192.168.1.138:37363`) for the final 2.89, 2.90 and 2.91 retests |
+| Final tested APK | `dist/PowerTV-kotlin-2.91.apk` (versionName 2.91, versionCode 291, build 41) |
+| On-device APK SHA-256 (final) | `341bd66c7febfaab0e4d0186c969e2e87df184cadc4e7318ba6b5478355a20cd` |
+| Earlier 2.90 APK | `dist/PowerTV-kotlin-2.90.apk` (versionName 2.90, versionCode 290, build 40) |
+| Earlier 2.90 on-device SHA-256 | `a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3` |
 | Earlier 2.89 builds tested | earlier `a187dd6b868c456c6b27a17c200e67e471b95890cea453ef195c854f9854ebea`; final `2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1` |
 | Baseline before testing | PowerTV 2.74 (versionCode 274), installed `base.apk` SHA-256 `b23d8271e563cc7648936d201c5a48d77d129592cb46445062813e8db054e773` |
 
@@ -35,11 +37,31 @@ Installation returned **Success**, the installed `base.apk` matched the final
 package, and the X7 was left on the guide with **Favorites + TV**, **25
 channels**, blank search.
 
+The **2.91** filter-order update
+(`341bd66c7febfaab0e4d0186c969e2e87df184cadc4e7318ba6b5478355a20cd`) was
+later installed over 2.90 via wireless ADB with app data preserved.
+Installation returned **Success**, and the installed `base.apk` matched the
+2.91 package. By this retest the saved guide view had changed from the 2.90
+icon-check state: it used search **`k-pop`**, **All channels** and **14
+channels**. The 2.91 test preserved that view.
+
 Note (2.88): 2.88 was installed over 2.87 with data preserved and installed
 hash `fd3ddad3944b0e6dd6a0dad2dda080438a603bca78dcdde81f8c366af41bec13`. The X7
 then presented its lock screen, so the guide-footer UI check was not re-run on
 this device; the PowerPOS-button removal was verified on the HONOR Magic 7 Pro
 and in the Robolectric tests.
+
+## 2.91 guide filter order and YouTube D-pad entry result
+
+| Area | Result | Evidence |
+|---|---|---|
+| Install and identity | **Passed.** 2.91 (versionName 2.91, versionCode 291, build 41) installed over 2.90 with app data preserved; installed `base.apk` SHA-256 `341bd66c7febfaab0e4d0186c969e2e87df184cadc4e7318ba6b5478355a20cd`. | On-device package dump and `sha256sum` |
+| Guide filter order | **Passed.** The compact guide showed the icon-only filters left to right as **TV, Radio, YouTube, Favorite**. Their left edges were 18, 90, 162 and 234 px on the 1340×800 display. Tapping the moved YouTube badge selected it red (`checked=true`) and changed the heading to **YouTube channels · 2 channels**; tapping it again restored **All channels · 14 channels**. | [X7 guide icon order](honor-x7/guide-filter-order-2.91.png), UI hierarchy dumps |
+| YouTube D-pad entry | **Passed.** The saved **All the K-POP** YouTube player opened with its favorite intact. A single D-pad Down opened PowerTV's toolbar with the ring on **Select channel**; OK on that icon returned to the guide. No MENU/INFO press was needed. | On-device UI hierarchy dump |
+| Preserved state | **Passed.** Search `k-pop`, All categories/letters/countries, Sort: A–Z, All channels and 14 channels were preserved; All the K-POP remained focused. The temporary YouTube-filter toggle was restored, and no channel, favorite, search or filter selection was left changed. | On-device UI hierarchy dumps |
+
+The 2.91 host build passes **47 tests** (43 pure JVM) with lint **0 errors, 25
+warnings**.
 
 ## 2.90 adaptive launcher icon result
 

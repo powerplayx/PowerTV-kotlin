@@ -1,6 +1,6 @@
-# TCL Android TV device test — PowerTV 2.89
+# TCL Android TV device test — PowerTV 2.89 / 2.91
 
-Date: **2026-12-29** (Asia/Bangkok)
+Date: **2026-12-29** (2.89); **2026-12-30** (2.91 retest) (Asia/Bangkok)
 
 | Item | Value |
 |---|---|
@@ -8,16 +8,58 @@ Date: **2026-12-29** (Asia/Bangkok)
 | Android | 14 / API 34 (`G15-user 14 UTT2.250416.001 AU12 release-keys`) |
 | Display | 3840×2160 physical, 1920×1080 override; 320 dpi; TV/no-sdcard |
 | Connection | Wireless ADB after pairing with the TV's one-time on-screen code |
-| Before | PowerTV 2.71 (versionCode 271), microphone permission denied |
-| Final installed APK | `dist/PowerTV-kotlin-2.89.apk` (versionName 2.89, versionCode 289, build 39) |
-| Final on-device SHA-256 | `2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1` |
-| Host suite | **47 tests** (43 pure JVM), lint **0 errors, 19 warnings** |
+| Before | PowerTV 2.71 (versionCode 271) for the 2.89 test; PowerTV 2.90 before the 2.91 retest; microphone permission denied |
+| Earlier 2.89 APK | `dist/PowerTV-kotlin-2.89.apk` (versionName 2.89, versionCode 289, build 39) |
+| Earlier 2.89 on-device SHA-256 | `2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1` |
+| Final installed APK | `dist/PowerTV-kotlin-2.91.apk` (versionName 2.91, versionCode 291, build 41) |
+| Final on-device SHA-256 | `341bd66c7febfaab0e4d0186c969e2e87df184cadc4e7318ba6b5478355a20cd` |
+| Host suite | **47 tests** (43 pure JVM), lint **0 errors, 25 warnings** (2.91); earlier 2.89: 0 errors, 19 warnings |
 
 The TV was paired at `192.168.1.130:35807` with its on-screen pairing code,
 then connected at `192.168.1.130:37505`; `adb install -r
 PowerTV-kotlin-2.89.apk` returned **Success** over 2.71
 with app data preserved. The installed `base.apk` SHA-256 matched the final
 packaged APK above.
+
+The TV was on PowerTV 2.90 when the 2.91 retest began. `adb install -r
+PowerTV-kotlin-2.91.apk` returned **Success** over 2.90 with app data preserved,
+and the installed `base.apk` SHA-256 matched the final 2.91 package above.
+
+## 2.91 YouTube D-pad and guide icon order result
+
+On launch the app returned to the saved **All the K-POP** YouTube player
+(Framelack, South Korea), with the footer hint
+`YouTube embed • D-pad Down: app controls • BACK: guide`. Verified on this
+player:
+
+1. After the toolbar auto-hid, a **single D-pad Down** showed PowerTV's toolbar
+   with the cyan selection ring on **Select channel**. No MENU/INFO press was
+   needed.
+2. D-pad **Up** hid the app toolbar and returned the key to YouTube. The UI
+   hierarchy then contained YouTube's `Show player controls` node and no
+   PowerTV toolbar.
+3. D-pad Down entered the toolbar again; Right twice moved the ring from Select
+   channel to **Mute**.
+4. OK switched the toolbar to **Unmute audio** and the muted speaker icon. A
+   second OK restored **Mute audio** and the original icon.
+5. Left twice returned the ring to **Select channel**; OK returned to the
+   guide.
+
+The guide's filter icons are now **TV, Radio, YouTube, Favorite** from left to
+right. After the test the guide showed YouTube selected, All
+categories/letters/countries, blank search and **4,329 channels**, with All the
+K-POP focused. The test made no channel, favorite, search or filter edits;
+mute was toggled and restored. No recording was made and app data was not
+cleared.
+
+The 2.91 host suite passes **47 tests** (43 pure JVM); lint reports 0 errors and
+25 warnings.
+
+- [Single D-pad Down enters the toolbar on Select channel](tcl-android-tv/youtube-dpad-down-2.91.png)
+- [Ring moved from Select channel to Mute](tcl-android-tv/youtube-dpad-mute-ring-2.91.png)
+- [Muted state: Unmute audio and muted icon](tcl-android-tv/youtube-dpad-muted-2.91.png)
+- [Left twice returned the ring to Select channel](tcl-android-tv/youtube-dpad-select-ring-2.91.png)
+- [Guide after the D-pad flow, showing TV, Radio, YouTube, Favorite](tcl-android-tv/guide-after-dpad-2.91.png)
 
 ## 2.89 unified player toolbar result
 
@@ -61,7 +103,7 @@ The TCL test verified the Mute/Unmute toolbar state and saved preference. The
 audio-level proof (audible → digital silence → audible in a screen recording)
 comes from the HONOR Magic 7 Pro; no audio-level recording was made on the TV.
 
-## Data and cleanup
+## Data and cleanup (2.89)
 
 The guide was restored to its original view: search **`7on`**, **All channels**
 filter and **3 channels** (`107one`, `237ONAIR`, `CH7on`). The ABC 13 favorite
@@ -69,7 +111,7 @@ state and the mute preference were restored. No channel was added, edited or
 deleted, no recordings were made on the TV, and app data was not cleared. The
 mic permission remained denied as found.
 
-## Evidence
+## Evidence (2.89)
 
 - [Remote ring on Select channel](tcl-android-tv/unified-toolbar-remote-select-2.89.png)
 - [Remote ring on Favorite](tcl-android-tv/unified-toolbar-remote-favorite-2.89.png)

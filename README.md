@@ -51,22 +51,22 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.90` (versionCode `290`); versionName = `2.5 + build / 100` |
+| Version | `2.91` (versionCode `291`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.90> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.91> |
 | Website source | [website/](website/) — powerplayx.com pages, assets and README |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.90.apk](dist/PowerTV-kotlin-2.90.apk) (18.8 MB) |
+| Installable build | [dist/PowerTV-kotlin-2.91.apk](dist/PowerTV-kotlin-2.91.apk) (18.8 MB) |
 
 ### Features
 
 - Fast, paged channel guide with live counts, A–Z / Z–A sort, a searchable
-  category-only dropdown, separate icon-only TV / Radio / Favorite toggles,
-  country picker, first-character filter and search.
+  category-only dropdown, separate icon-only TV / Radio / YouTube / Favorite
+  toggles in that order, country picker, first-character filter and search.
 - **True pagination — 100 channels per page:** only the current 100-row page
   is loaded and shown. Scrolling to the bottom does **not** append more rows;
   a pager below the grid shows **Page X of N • 100 channels per page** with
@@ -74,7 +74,7 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   channels; Previous returns. Changing search/filter/sort resets to page 1.
 - **Phone-friendly guide chrome:** on phone landscape (and narrow/short
   windows) the header collapses to logo + compact Search + Add, with one slim
-  row of icon-only TV / Radio / Favorite toggles followed by Category, Country
+  row of icon-only TV / Radio / YouTube / Favorite toggles followed by Category, Country
   and Sort dropdowns. Channel cards are visible immediately without scrolling
   the filters away; category/type are no longer full horizontal chip strips.
 - Channel playback for HTTP(S) HLS and other ExoPlayer-supported streams, with
@@ -131,8 +131,8 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   logos/captured screenshots still take priority. Guide cards, player header
   and audio-only stage all use the thumbnail; guide cards crop it to fill the
   card image area. Editor help text mentions the fallback.
-- **YouTube icon filter (2.82):** the guide's filter row now has an icon-only
-  YouTube badge after TV / Radio / Favorite. It is red when selected and
+- **YouTube icon filter (2.82):** the guide's filter row has an icon-only
+  YouTube badge after TV / Radio and before Favorite. It is red when selected and
   filters to YouTube-primary channels: a channel whose editable URL or
   `stream_urls` is a YouTube link, or an imported `youtube_urls` entry when no
   direct URL is set. On the seed catalogue this is **4,329 channels**
@@ -159,11 +159,13 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   removed; **Select channel** or system BACK returns to the guide, preserving
   the search/filter state. The error panel's centered **Back to guide** button
   remains.
-- **Android TV remote toolbar (2.89):** while YouTube playback owns the
-  on-screen focus, MENU/INFO opens the PowerTV toolbar with a selection ring
-  starting on **Select channel**. D-pad Left/Right moves the ring across the
-  five icons, OK activates the selected icon, and BACK closes the ring.
-  YouTube's own controls remain available outside this app-toolbar mode.
+- **Android TV remote toolbar (2.89; D-pad Down entry in 2.91):** while YouTube
+  playback owns the on-screen focus, D-pad **Down** (or MENU/INFO) opens the
+  PowerTV toolbar with a selection ring starting on **Select channel**. D-pad
+  Left/Right moves the ring across the five icons, OK activates the selected
+  icon, D-pad Up hides the app toolbar and returns the key to YouTube, and BACK
+  closes the ring. YouTube's own controls remain available outside this
+  app-toolbar mode.
 - **Adaptive launcher icon (2.90):** Android 8+ launchers now use a proper
   adaptive icon with a full-bleed dark background and a larger TV/play
   foreground, instead of a legacy square bitmap that launchers shrink. Legacy
@@ -174,9 +176,10 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   back and restarts the timer. Activity resets are throttled to 250 ms.
   Direct-player taps still toggle the toolbar when no other control was used;
   WebView input observers never consume events, so YouTube's own on-screen
-  controls keep working. Player-handled hardware keys (for example MENU/INFO,
-  media keys and direct-mode D-pad) also wake the controls, while keys
-  consumed by the YouTube WebView stay under YouTube's control.
+  controls keep working. Player-handled hardware keys (for example YouTube
+  D-pad Down, MENU/INFO, media keys and direct-mode D-pad) also wake the
+  controls, while keys consumed by the YouTube WebView stay under YouTube's
+  control.
 - On-device channel management: **Add channel** from the header, and **⋮ →
   Edit channel / Delete channel / Add or remove favourite** on each card.
   Includes validation, category/country pickers, a discard-changes guard and a
@@ -267,14 +270,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.90.apk](dist/PowerTV-kotlin-2.90.apk) to an
+Copy [dist/PowerTV-kotlin-2.91.apk](dist/PowerTV-kotlin-2.91.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.90.apk
+adb install -r dist/PowerTV-kotlin-2.91.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.90](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.90)
+GitHub release: [PowerTV Kotlin 2.91](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.91)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. If
@@ -319,16 +322,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `40`). Override it
+`build-number.txt` holds the current build number (currently `41`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=40 assembleRelease
+.\gradlew.bat -PbuildNumber=41 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.90` (build 40); subsequent releases use tags such as `v2.91`, `v2.92`, etc.
+is `v2.91` (build 41); subsequent releases use tags such as `v2.92`, `v2.93`, etc.
 
 To regenerate the launcher icons, banner and splash icon after changing
 [tools/generate_assets.py](tools/generate_assets.py):
@@ -423,18 +426,20 @@ server-side preference:
   clearing app data; delete them from the gallery/file manager (or the
   `DCIM/PowerTV` folder) to remove them. Recording requires Android 10+.
 
-## TV / Radio / Favorite filters
+## TV / Radio / YouTube / Favorite filters
 
-**TV**, **Radio** and **Favorite** are separate **icon-only** toggle buttons
-(TV icon, radio icon, star). They show no text or count labels; their
-accessibility names are “TV channels”, “Radio channels” and “Favorite
-channels”.
+**TV**, **Radio**, **YouTube** and **Favorite** are separate **icon-only**
+toggle buttons in that order (TV icon, radio icon, YouTube badge, star). They
+show no text or count labels; their accessibility names are “TV channels”,
+“Radio channels”, “YouTube channels” and “Favorite channels”.
 
 - **TV** and **Radio** are mutually exclusive type toggles. Tapping the active
   one again turns it off, meaning all types; there is no explicit All types
   chip.
+- **YouTube** filters to the YouTube-primary channels described above. It is
+  red when selected and combines with the other filters and search.
 - **Favorite** is a standalone favorites-only toggle, separate from Category.
-  It combines with TV/Radio, category, country and search.
+  It combines with TV/Radio/YouTube, category, country and search.
 - Category is chosen from the searchable **All categories** dropdown. It lists
   only All categories and every category with live counts — Favorites is not
   a category option.
@@ -444,8 +449,8 @@ channels”.
   (14 stations). That is **26,599 radio** channels in the bundled catalogue.
 - **TV** is the complement: every non-radio channel, including webcam-style
   video feeds that are not tagged as radio. That is **18,015 TV** channels.
-- The selected type and Favorite toggle are kept while sorting, searching,
-  zapping and opening a channel; **Clear filters** resets them.
+- The selected type, YouTube and Favorite toggles are kept while sorting,
+  searching, zapping and opening a channel; **Clear filters** resets them.
 
 ## Audio-only visualizer
 
@@ -494,15 +499,15 @@ channels; only starting a screen recording asks for audio-capture permission.
 
 | Screen | Remote / D-pad | Action |
 |---|---|---|
-| Guide | D-pad arrows | Move the focus ring between the header, Search, the TV / Radio / Favorite icon toggles, Category / First letter / Country / Sort dropdowns, channel cards and each card's **⋮** button |
+| Guide | D-pad arrows | Move the focus ring between the header, Search, the TV / Radio / YouTube / Favorite icon toggles, Category / First letter / Country / Sort dropdowns, channel cards and each card's **⋮** button |
 | Guide | First-letter dropdown | Filter by the first character of the channel name: **All letters**, **A–Z**, or **#** for names starting with digits/symbols/non-Latin characters |
 | Guide | Pager (below the grid) | **Previous page** / **Next page** arrows replace the current 100-row page; the label reads Page X of N • 100 channels per page. Filters/search changes reset to page 1; scrolling never auto-loads more rows |
 | Guide | BACK | Show **Exit PowerTV?** — Cancel/BACK stays in the guide; Exit closes the app |
 | Guide | OK / Enter | Open the focused control: play a channel, choose a filter, or open the options menu |
 | Guide | OK on search bar | Open the Search dialog and keyboard. Type a name; the guide filters after a 280 ms debounce. Keyboard Search/Done or **Done** applies; **Clear** resets the query. BACK hides the keyboard, then closes the dialog |
 | Guide | **⋮** on a card | **Edit channel**, **Add/Remove favourite**, or **Delete channel**; the popup has a top-right **X** and a bottom **Close** button to dismiss it without BACK |
-| Guide | TV / Radio / Favorite icons | Tap **TV** or **Radio** to filter the type; tap the active icon again for all types. Tap the star for favorites only — separate from category and combinable with TV/Radio |
-| Player | D-pad **Down** | When the video is focused, move focus to the icon-only Select channel / Favourite / Mute / Capture / Record buttons; when controls are hidden, reveal them |
+| Guide | TV / Radio / YouTube / Favorite icons | Tap **TV** or **Radio** to filter the type; tap the active icon again for all types. Tap the YouTube badge for YouTube-primary channels and the star for favorites only; both combine with the other filters and search |
+| Player | D-pad **Down** | Direct playback: move focus to the icon-only Select channel / Favourite / Mute / Capture / Record buttons, or reveal them when hidden. YouTube playback: open PowerTV's toolbar with the selection ring on Select channel, with no MENU/INFO press required |
 | Player | OK / Enter when the video is focused | Open the guide to select a channel (same as the center Select channel icon button), with the just-played channel focused and scrolled into view |
 | Player | Star icon in the bottom toolbar | Toggle the current channel's favourite immediately; the star fills gold while it is a favourite |
 | Player | Volume icon in the bottom toolbar | Mute or unmute direct ExoPlayer or embedded YouTube playback; the icon switches between VolumeUp and VolumeOff and is accent-tinted while muted |
@@ -512,8 +517,8 @@ channels; only starting a screen recording asks for audio-capture permission.
 | Player | Select channel icon / BACK from the video | Return to the guide on the channel that was playing — the guide scrolls its row into view and (in D-pad/TV mode) focuses that card |
 | Player | Media Play/Pause key | Play or pause |
 | Player | **CH+ / CH−** | Previous / next channel in the same filtered, sorted guide |
-| Player | MENU / INFO | Reveal the controls overlay. On the YouTube player it also starts the Android TV toolbar mode with the ring on Select channel; in that mode D-pad Left/Right moves the ring, OK activates the icon, and BACK closes the ring |
-| Player | BACK | While recording: stop and save the MP4, staying in the player. Otherwise leave the player, or hide controls first if a control button currently has focus |
+| Player | MENU / INFO | Reveal the controls overlay. On the YouTube player D-pad Down also starts the Android TV toolbar mode with the ring on Select channel. In that mode D-pad Left/Right moves the ring, OK activates the icon, D-pad Up hides the app toolbar and returns the key to YouTube, and BACK closes the ring |
+| Player | BACK | While recording: stop and save the MP4, staying in the player. Otherwise leave the player, or hide controls first if a control button currently has focus. In YouTube remote-toolbar mode, BACK closes the ring first |
 | Editor | D-pad Down / Up | Move through the form, pickers, HD row, Delete and Save |
 | Editor | OK on a text field | Show the on-screen keyboard; IME Next/Done moves through fields |
 | Editor | OK on Category / Country | Open a searchable picker; D-pad chooses, OK selects, BACK closes |
@@ -677,7 +682,8 @@ The suite has 47 tests:
 - `MainActivitySmokeTest` (Robolectric + Compose + native graphics): launches
   the real `MainActivity` on a 1920×1080 landscape profile, waits for the
   seeded guide, asserts the initial loaded page has **100 channels**, verifies
-  controls and counts, taps **Next page** and verifies exactly 100 different
+  controls, counts and the TV → Radio → YouTube → Favorite filter order, taps
+  **Next page** and verifies exactly 100 different
   channels load for page 2 (then Previous restores page 1), opens the editor, returns, opens the
   player error state for a stream-less test channel, returns to the guide,
   opens a YouTube player, verifies the same five-icon toolbar (Select
@@ -689,14 +695,14 @@ The suite has 47 tests:
   verifies the toolbar and Select channel disappear; a
   mouse-source motion event and an `ACTION_HOVER_MOVE` dispatched through the
   WebView each restore them; then hides the toolbar, dispatches MENU/INFO
-  through the real Activity, moves the remote ring Right twice to Mute, uses
-  OK to toggle Mute/Unmute and back, Left twice selects Select channel, and OK
-  returns to the guide;
+  through the real Activity, leaves the ring with D-pad Up, re-enters it with
+  D-pad Down alone, moves Right twice to Mute, uses OK to toggle Mute/Unmute
+  and back, Left twice selects Select channel, and OK returns to the guide;
   presses BACK and verifies the **Exit PowerTV?** dialog (Cancel keeps the
   guide open), and writes the screenshots under `build/outputs/screenshots/`.
 - `MainActivityPhoneLandscapeTest` (Robolectric + Compose + native graphics):
   runs the real app at **892×412 dp landscape**, asserts the compact Search,
-  TV / Radio / Favorite icon buttons, Category / First letter / Country / Sort
+  TV / Radio / YouTube / Favorite icon buttons in that order, Category / First letter / Country / Sort
   dropdowns, **Page 1 of 447 • 100 channels per page**, the absence of the
   removed **Try PowerPOS — sign up by email** button, and the first-channel card
   are checked without scrolling, and opens the
@@ -725,16 +731,21 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.90.apk` | `a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3` |
+| `dist/PowerTV-kotlin-2.91.apk` | `341bd66c7febfaab0e4d0186c969e2e87df184cadc4e7318ba6b5478355a20cd` |
 
-The 2.90 APK above was installed on HONOR X7, Xiaomi Pad 5 and HONOR Magic 7 Pro
-with data preserved. On the X7 and Xiaomi Pad 5, the new adaptive launcher icon
-rendered at the normal launcher tile size; the X7 kept its **Favorites + TV**,
-**25 channels** guide, and the Mi Pad launched to its saved **FUEL TV** player
-with the five-icon toolbar intact. The Magic 7 Pro was on its lock screen, so
-its launcher icon was not visually rechecked. The 2.89 entries below record the
-earlier unified toolbar, mute and Android TV remote-mode verification on the
-Magic 7 Pro, HONOR X7 and TCL Android TV.
+The 2.91 APK above was installed over 2.90 on TCL Android TV, HONOR X7 and
+Xiaomi Pad 5 with app data preserved and matching on-device hashes. On TCL, a
+single D-pad Down opened the YouTube toolbar; Up returned the key to YouTube,
+and the ring then completed the Mute and Select channel flows. On X7 and the
+Mi Pad, the compact and roomy guides respectively showed the filter order
+**TV → Radio → YouTube → Favorite**. The moved YouTube badge toggled to 2
+matching channels and back to 14 on the X7. The Xiaomi Pad preserved its
+Thailand country filter, blank search, All channels, 191 channels and the FUEL
+TV favorite. The 2.90 entries below record the adaptive launcher-icon
+verification on HONOR X7, Xiaomi Pad 5 and HONOR Magic 7 Pro; the Magic 7 Pro
+was on its lock screen for that check. The 2.89 entries record the earlier
+unified toolbar, mute and Android TV remote-mode verification on the Magic 7
+Pro, HONOR X7 and TCL Android TV.
 
 ### Real-device check — HONOR Magic 7 Pro (2.80–2.82, 2.85–2.90)
 
@@ -869,7 +880,7 @@ and existing app data was preserved.
   [playlist frame](docs/testing/honor-magic7-pro/youtube-playlist-visible-2.80.png)
   and [DevTools measurements](docs/testing/honor-magic7-pro/youtube-video-dom-2.80.txt).
 
-### Real-device check — HONOR X7 (2.83–2.90)
+### Real-device check — HONOR X7 (2.83–2.91)
 
 PowerTV **2.83**, **2.84**, **2.85**, **2.86**, **2.87**, **2.88** and then
 **2.89** were installed on an HONOR X7 (`JMS-L09`, Android 15, 800×1340, 240
@@ -881,8 +892,22 @@ preserved; its installed `base.apk` SHA-256 matched
 `2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1`. The
 2.90 launcher-icon update was later installed over the 2.89 build with data
 preserved; its installed hash matched
-`a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3`.
+`a9cc2e389e98b8862fb4afe6ef918871c0d47b3743e802dd42cdb8250bb65ca3`. The
+2.91 filter-order update was installed over 2.90 with data preserved; its
+installed hash matched
+`341bd66c7febfaab0e4d0186c969e2e87df184cadc4e7318ba6b5478355a20cd`.
 
+- **Guide filter order and YouTube D-pad entry — passed (2.91):** the compact
+  guide showed **TV, Radio, YouTube, Favorite** from left to right (left edges
+  18, 90, 162 and 234 px on the 1340×800 display). With the saved search
+  `k-pop`, the guide first showed **All channels · 14 channels**. Tapping the
+  moved YouTube badge selected it red (`checked=true`) and showed **YouTube
+  channels · 2 channels**; tapping it again restored **All channels · 14
+  channels**. All categories, letters and countries and Sort: A–Z were
+  unchanged, and the All the K-POP card remained focused. The saved All the
+  K-POP YouTube player opened with the favorite intact; D-pad Down showed
+  PowerTV's ring on Select channel, and OK returned to the guide. No channels
+  or favorites were changed. See the [X7 guide icon order](docs/testing/honor-x7/guide-filter-order-2.91.png).
 - **Adaptive launcher icon — passed (2.90):** 2.90 installed over 2.89 via
   wireless ADB with app data preserved. In the launcher app drawer, the PowerTV
   icon rendered at the same tile size as neighboring app icons, with the larger
@@ -994,7 +1019,7 @@ preserved; its installed hash matched
   off, leaving **All channels (190)**, blank search and the original channel
   data intact.
 
-### Real-device check — TCL Android TV (2.89)
+### Real-device check — TCL Android TV (2.89–2.91)
 
 A TCL Android TV (`Smart TV Pro`, device `G15`, Android 14 / API 34,
 3840×2160 panel with a 1920×1080 display override, 320 dpi) was paired over
@@ -1021,6 +1046,27 @@ SHA-256 matched
   [remote ring on Select channel](docs/testing/tcl-android-tv/unified-toolbar-remote-select-2.89.png),
   [restored guide](docs/testing/tcl-android-tv/guide-restored-2.89.png), and the
   [TCL test report](docs/testing/tcl-android-tv-device-test.md).
+- **YouTube D-pad entry and guide filter order — passed (2.91):** 2.91
+  (build 41) installed over 2.90 with data preserved and installed `base.apk`
+  SHA-256
+  `341bd66c7febfaab0e4d0186c969e2e87df184cadc4e7318ba6b5478355a20cd`. The
+  saved **All the K-POP** YouTube player opened with the footer hint
+  `YouTube embed • D-pad Down: app controls • BACK: guide`. After the toolbar
+  auto-hid, one D-pad Down showed PowerTV's toolbar with the ring on **Select
+  channel**. D-pad Up hid the app toolbar and returned the key to YouTube;
+  another Down plus Right twice selected **Mute**. OK switched both the icon
+  and accessibility name to the muted state, a second OK restored **Mute
+  audio**, Left twice returned the ring to Select channel, and OK reached the
+  guide. The guide showed **TV → Radio → YouTube → Favorite**, with YouTube
+  selected, All categories/letters/countries, blank search and **4,329
+  channels**; All the K-POP was focused. No channels, favorites, search or
+  filter selections were edited; mute was toggled and restored. The host suite
+  passed **47 tests** (43 pure JVM), lint **0 errors / 25 warnings**. See the
+  [D-pad Down entry](docs/testing/tcl-android-tv/youtube-dpad-down-2.91.png),
+  [ring on Mute](docs/testing/tcl-android-tv/youtube-dpad-mute-ring-2.91.png),
+  [muted state](docs/testing/tcl-android-tv/youtube-dpad-muted-2.91.png),
+  [guide after the D-pad flow](docs/testing/tcl-android-tv/guide-after-dpad-2.91.png),
+  and the [TCL test report](docs/testing/tcl-android-tv-device-test.md).
 
 ### Real-device check — Xiaomi Pad 5 (Mi 5 tablet)
 
@@ -1029,19 +1075,24 @@ Android 13, 2560×1600) during development. Before the 2.90 icon check, the last
 fully tested on-device release on the Mi Pad was **2.73**, installed after
 updating from 2.72 and verified to launch; its on-device `base.apk` SHA-256
 matched the shipped artifact.
-**2.74**, **2.75**, **2.80**, **2.81**, **2.82**, **2.83**, **2.84**, **2.85**, **2.86**, **2.87**, **2.88**, **2.89** and **2.90** were
+**2.74**, **2.75**, **2.80**, **2.81**, **2.82**, **2.83**, **2.84**, **2.85**, **2.86**, **2.87**, **2.88**, **2.89**, **2.90** and **2.91** were
 built and tested on the host; the Mi Pad's ADB connection dropped before those
 releases could be fully re-verified, so full functional re-verification on the
 Mi Pad remains pending. **2.90** was later installed over the final 2.89 build
 on the reconnected Mi Pad (installed hash `a9cc2e38…` with data preserved); the
 second home page showed the adaptive PowerTV icon at normal tile size, and the
 app launched to its saved **FUEL TV** player with the five-icon toolbar and
-favorite intact. 2.80–2.82 and 2.85–2.89 were functionally verified on a HONOR
-Magic 7 Pro, 2.82–2.89 and the 2.90 launcher icon on a HONOR X7, the 2.90
-launcher icon on the Xiaomi Pad 5, and the final 2.89 APK on a TCL Android TV.
-The HONOR Magic 7 Pro 2.89 check used the earlier `a187dd6b…` build, before the
-final 2.89 APK's Android TV remote-mode addition. The Magic 7 Pro also accepted
-the 2.90 install but was locked. Verified on the device:
+favorite intact. **2.91** was later installed over 2.90 on the Mi Pad (installed
+hash `341bd66c…` with data preserved); its roomy guide showed the filter order
+**TV, Radio, YouTube, Favorite** while preserving the Thailand country filter,
+blank search, All channels, 191 channels and the FUEL TV favorite. 2.80–2.82
+and 2.85–2.89 were functionally verified on a HONOR Magic 7 Pro, 2.82–2.91 on a
+HONOR X7, the 2.90 launcher icon and 2.91 filter order on the Xiaomi Pad 5, and
+2.89 plus 2.91 on a TCL Android TV. The 2.91 filter-order and D-pad release was
+verified on the TCL, HONOR X7 and Xiaomi Pad 5. The HONOR Magic 7 Pro 2.89
+check used the earlier `a187dd6b…` build, before the final 2.89 APK's Android TV
+remote-mode addition. The Magic 7 Pro also accepted the 2.90 install but was
+locked. Verified on the device:
 
 - adaptive launcher icon rendered at the standard launcher tile size with the
   larger TV/play mark (2.90 on HONOR X7 and Xiaomi Pad 5);
@@ -1216,7 +1267,7 @@ restored.
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.90.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-2.91.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old web player's menu/behaviour is not carried over one-for-one; this is a native
