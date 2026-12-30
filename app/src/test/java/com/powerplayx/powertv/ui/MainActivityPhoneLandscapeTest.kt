@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.powerplayx.powertv.BuildConfig
 import com.powerplayx.powertv.MainActivity
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -41,6 +42,7 @@ class MainActivityPhoneLandscapeTest {
 
         composeRule.onNodeWithText("All channels").assertIsDisplayed()
         composeRule.onNodeWithText("Search").assertIsDisplayed()
+        composeRule.onNodeWithText("v${BuildConfig.VERSION_NAME}").assertIsDisplayed()
         composeRule.onNodeWithText("All categories").assertIsDisplayed()
         composeRule.onNodeWithText("All letters").assertIsDisplayed()
         composeRule.onNodeWithText("Try PowerPOS — sign up by email").assertDoesNotExist()

@@ -1,15 +1,17 @@
-# HONOR X7 device test — PowerTV 2.83 / 2.84 / 2.85 / 2.86 / 2.87 / 2.88 / 2.89 / 2.90 / 2.91 / 2.92
+# HONOR X7 device test — PowerTV 2.83 / 2.84 / 2.85 / 2.86 / 2.87 / 2.88 / 2.89 / 2.90 / 2.91 / 2.92 / 2.93
 
-Date: **2026-12-29**; 2.91–2.92 retest **2026-12-30** (Asia/Bangkok)
+Date: **2026-12-29**; 2.91–2.93 retest **2026-12-30** (Asia/Bangkok)
 
 | Item | Value |
 |---|---|
 | Device | HONOR X7 (`JMS-L09`, manufacturer `HONOR`) |
 | Android | 15 / API 35 |
-| Display | 800×1340, 240 dpi; portrait for the 2.83 tests, landscape for 2.84–2.92 |
-| Connection | USB ADB (`AXVQJK6616C01594`) for earlier tests; wireless ADB (`192.168.1.138:37363`) for the final 2.89–2.92 retests |
-| Final tested APK | `dist/PowerTV-kotlin-2.92.apk` (versionName 2.92, versionCode 292, build 42) |
-| On-device APK SHA-256 (final) | `deaaa0c9525a60759f92aba6ad72bb1cdb70345c2b291b6a0f58d5dac123bb01` |
+| Display | 800×1340, 240 dpi; portrait for the 2.83 tests, landscape for 2.84–2.93 |
+| Connection | USB ADB (`AXVQJK6616C01594`) for earlier tests; wireless ADB (`192.168.1.138:37363`) for the final 2.89–2.93 retests |
+| Final tested APK | `dist/PowerTV-kotlin-2.93.apk` (versionName 2.93, versionCode 293, build 43) |
+| On-device APK SHA-256 (final) | `cfcbb0f4ad7d0c572eecb47bb823733a7016adf8cc88036818f8b7d7af44b48d` |
+| Earlier 2.92 APK | `dist/PowerTV-kotlin-2.92.apk` (versionName 2.92, versionCode 292, build 42) |
+| Earlier 2.92 on-device SHA-256 | `deaaa0c9525a60759f92aba6ad72bb1cdb70345c2b291b6a0f58d5dac123bb01` |
 | Earlier 2.91 APK | `dist/PowerTV-kotlin-2.91.apk` (versionName 2.91, versionCode 291, build 41) |
 | Earlier 2.91 on-device SHA-256 | `341bd66c7febfaab0e4d0186c969e2e87df184cadc4e7318ba6b5478355a20cd` |
 | Earlier 2.90 APK | `dist/PowerTV-kotlin-2.90.apk` (versionName 2.90, versionCode 290, build 40) |
@@ -53,11 +55,26 @@ installed over 2.91 via wireless ADB with app data preserved. It opened the
 saved **Stingray Today's K-Pop** player and showed no update prompt while
 GitHub's latest release was still 2.91.
 
+The **2.93** guide-version update
+(`cfcbb0f4ad7d0c572eecb47bb823733a7016adf8cc88036818f8b7d7af44b48d`) was
+installed over 2.92 via wireless ADB with app data preserved.
+
 Note (2.88): 2.88 was installed over 2.87 with data preserved and installed
 hash `fd3ddad3944b0e6dd6a0dad2dda080438a603bca78dcdde81f8c366af41bec13`. The X7
 then presented its lock screen, so the guide-footer UI check was not re-run on
 this device; the PowerPOS-button removal was verified on the HONOR Magic 7 Pro
 and in the Robolectric tests.
+
+## 2.93 guide version label result
+
+| Area | Result | Evidence |
+|---|---|---|
+| Install and identity | **Passed.** 2.93 (versionName 2.93, versionCode 293, build 43) installed over 2.92 with app data preserved; installed `base.apk` SHA-256 `cfcbb0f4ad7d0c572eecb47bb823733a7016adf8cc88036818f8b7d7af44b48d`. | On-device package dump and `sha256sum` |
+| Version label | **Passed.** The compact guide header showed `v2.93` under the PowerTV wordmark. | [X7 guide version label](honor-x7/guide-version-2.93.png) |
+| Preserved state | **Passed.** Search `k-pop`, All channels and 14 channels remained, as did the TV, Radio, YouTube, Favorite filter order. No channels, favorites, searches or filter selections were changed. | On-device UI hierarchy dump |
+
+The 2.93 host suite passes **57 tests** (46 pure JVM) with lint **0 errors, 25
+warnings**.
 
 ## 2.92 automatic update check result
 

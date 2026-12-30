@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
+import com.powerplayx.powertv.BuildConfig
 import com.powerplayx.powertv.MainActivity
 import com.powerplayx.powertv.data.Channel
 import org.junit.Assert.assertEquals
@@ -64,6 +65,7 @@ class MainActivitySmokeTest {
         assertGuideFilterOrder()
         composeRule.onNodeWithText("Sort: A–Z").assertExists()
         composeRule.onNodeWithText("Add channel").assertExists()
+        composeRule.onNodeWithText("v${BuildConfig.VERSION_NAME}").assertIsDisplayed()
         composeRule.onNodeWithText("100 channels per page", substring = true).assertExists()
         composeRule.activityRule.scenario.onActivity { activity ->
             val viewModel = ViewModelProvider(activity)[MainViewModel::class.java]

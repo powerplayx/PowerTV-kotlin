@@ -76,6 +76,7 @@ enum class ActionButtonStyle {
 fun PowerLogo(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    version: String? = null,
 ) {
     val markSize = if (compact) 36.dp else 44.dp
     Row(
@@ -119,12 +120,32 @@ fun PowerLogo(
                 )
             }
             if (!compact) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "LIVE TELEVISION GUIDE",
+                        color = PowerDim,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.6.sp,
+                    )
+                    if (!version.isNullOrBlank()) {
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "v$version",
+                            color = PowerAccent,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.6.sp,
+                        )
+                    }
+                }
+            } else if (!version.isNullOrBlank()) {
                 Text(
-                    text = "LIVE TELEVISION GUIDE",
-                    color = PowerDim,
+                    text = "v$version",
+                    color = PowerAccent,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.6.sp,
+                    letterSpacing = 0.6.sp,
                 )
             }
         }

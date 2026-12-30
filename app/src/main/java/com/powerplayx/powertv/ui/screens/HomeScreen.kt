@@ -73,6 +73,7 @@ import com.powerplayx.powertv.data.ChannelKind
 import com.powerplayx.powertv.ui.HomeDialog
 import com.powerplayx.powertv.ui.MainUiState
 import com.powerplayx.powertv.ui.MainViewModel
+import com.powerplayx.powertv.BuildConfig
 import com.powerplayx.powertv.ui.components.ActionButton
 import com.powerplayx.powertv.ui.components.ActionButtonStyle
 import com.powerplayx.powertv.ui.components.ChannelCard
@@ -181,7 +182,11 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PowerLogo(compact = true, modifier = Modifier.weight(1f))
+                    PowerLogo(
+                        compact = true,
+                        version = BuildConfig.VERSION_NAME,
+                        modifier = Modifier.weight(1f),
+                    )
                     CompactSearchButton(
                         query = state.filter.query,
                         iconOnly = narrow,
@@ -201,7 +206,7 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PowerLogo()
+                    PowerLogo(version = BuildConfig.VERSION_NAME)
                     Spacer(Modifier.width(22.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
