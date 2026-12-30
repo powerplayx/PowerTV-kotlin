@@ -123,8 +123,10 @@ def draw_launcher_tv(draw: ImageDraw.ImageDraw, size: int, tv_width: float) -> N
 def make_launcher_icons() -> None:
     """Generate the adaptive foreground and legacy API 23-25 launcher icons."""
     # Adaptive foreground: 108 dp layer at xxxhdpi, transparent outside the mark.
+    # 504/864 of the canvas = 63 dp wide, filling the 72 dp visible mask
+    # (about 87%) while keeping the rounded TV mark inside the circle.
     foreground_hi = Image.new("RGBA", (864, 864), (0, 0, 0, 0))
-    draw_launcher_tv(ImageDraw.Draw(foreground_hi), 864, 432)
+    draw_launcher_tv(ImageDraw.Draw(foreground_hi), 864, 504)
     foreground = foreground_hi.resize((432, 432), Image.Resampling.LANCZOS)
     foreground.save(RES / "drawable-xxxhdpi" / "ic_launcher_foreground.png", optimize=True)
 
