@@ -70,6 +70,12 @@ enum class AudioVisualizerMode(val label: String) {
     fun previous(): AudioVisualizerMode = entries[(ordinal - 1 + entries.size) % entries.size]
 }
 
+/** Radio defaults to no visualization until the listener selects Wave or EQ. */
+internal fun resolveInitialAudioVisualizerMode(savedName: String?): AudioVisualizerMode =
+    savedName
+        ?.let { name -> runCatching { AudioVisualizerMode.valueOf(name) }.getOrNull() }
+        ?: AudioVisualizerMode.NONE
+
 /** Latest real waveform samples (-1..1) and normalized FFT bars from [Visualizer]. */
 class AudioVisualizerSignal {
     var waveform by mutableStateOf(FloatArray(0))
@@ -237,15 +243,16 @@ fun AudioOnlyVisualizer(
             compact -> 112.dp
             else -> 132.dp
         }
+        val needsAudioAccess = !hasAudioPermission && mode != AudioVisualizerMode.NONE
         val status = when {
-            !hasAudioPermission -> "AUDIO ACCESS NEEDED"
+            needsAudioAccess -> "AUDIO ACCESS NEEDED"
             isBuffering -> "TUNING IN…"
             isPlaying -> "AUDIO ONLY  •  LIVE RADIO"
             else -> "AUDIO ONLY"
         }
         val modeHint = when {
-            !hasAudioPermission -> "Tap or D-pad ↑↓ to allow live Wave / EQ"
             mode == AudioVisualizerMode.NONE -> "Visualization off  •  Tap / ↑↓ to switch"
+            !hasAudioPermission -> "Tap or D-pad ↑↓ to allow live Wave / EQ"
             else -> "${mode.label.uppercase()}  •  Tap / ↑↓ to switch"
         }
         val visualAccent = if (mode == AudioVisualizerMode.EQ) PowerGold else PowerAccent
@@ -334,6 +341,7 @@ fun AudioOnlyVisualizer(
             Text(
                 text = modeHint,
                 color = when {
+                    mode == AudioVisualizerMode.NONE -> PowerMuted
                     !hasAudioPermission -> PowerGold
                     mode == AudioVisualizerMode.EQ -> PowerGold
                     mode == AudioVisualizerMode.WAVE -> PowerAccent

@@ -371,6 +371,14 @@ class MainActivitySmokeTest {
             composeRule.onAllNodesWithContentDescription("Select channel")
                 .fetchSemanticsNodes().isEmpty()
         }
+        // A second Up while YouTube owns focus must not wake the PowerTV
+        // overlay; Up belongs to the embedded player in this state.
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_UP))
+            activity.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_UP))
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithContentDescription("Select channel").assertDoesNotExist()
         // D-pad Down alone enters the app toolbar on Select channel.
         composeRule.activityRule.scenario.onActivity { activity ->
             fun press(code: Int): Boolean {

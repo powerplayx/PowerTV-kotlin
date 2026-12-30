@@ -156,6 +156,7 @@ import com.powerplayx.powertv.ui.components.LabelBadge
 import com.powerplayx.powertv.ui.components.TvIconButton
 import com.powerplayx.powertv.ui.components.rememberAudioVisualizerSignal
 import com.powerplayx.powertv.ui.components.rememberChannelImageUrl
+import com.powerplayx.powertv.ui.components.resolveInitialAudioVisualizerMode
 import com.powerplayx.powertv.ui.theme.PowerAccent
 import com.powerplayx.powertv.ui.theme.PowerBorder
 import com.powerplayx.powertv.ui.theme.PowerDanger
@@ -261,17 +262,17 @@ private fun PlayerContent(
     }
     var visualizerMode by remember {
         mutableStateOf(
-            playerPrefs.getString(KEY_VISUALIZER_MODE, null)
-                ?.let { name -> runCatching { AudioVisualizerMode.valueOf(name) }.getOrNull() }
-                ?: AudioVisualizerMode.WAVE,
+            resolveInitialAudioVisualizerMode(playerPrefs.getString(KEY_VISUALIZER_MODE, null)),
         )
     }
+    var pendingVisualizerMode by remember { mutableStateOf<AudioVisualizerMode?>(null) }
     var hasAudioCapturePermission by remember { mutableStateOf(hasRecordAudioPermission(context)) }
     var suppressVisualizerTapUntil by remember { mutableLongStateOf(0L) }
     var lastVisualizerTapAt by remember { mutableLongStateOf(0L) }
     var capturedPreview by remember { mutableStateOf<Bitmap?>(null) }
     var captureInProgress by remember { mutableStateOf(false) }
     var playerSurfaceView by remember { mutableStateOf<SurfaceView?>(null) }
+    val youTubeWebView = remember { arrayOfNulls<WebView>(1) }
     val captureScope = rememberCoroutineScope()
     val recordingState by ScreenRecordingController.state.collectAsState()
 
@@ -283,13 +284,24 @@ private fun PlayerContent(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         hasAudioCapturePermission = granted
-        if (granted) suppressVisualizerTapUntil = SystemClock.elapsedRealtime() + 700L
+        if (granted) {
+            suppressVisualizerTapUntil = SystemClock.elapsedRealtime() + 700L
+            pendingVisualizerMode?.let { selectedMode ->
+                visualizerMode = selectedMode
+                playerPrefs.edit()
+                    .putString(KEY_VISUALIZER_MODE, selectedMode.name)
+                    .apply()
+            }
+        }
+        pendingVisualizerMode = null
     }
     fun changeVisualizerMode(direction: Int) {
-        if (!hasAudioCapturePermission && visualizerMode != AudioVisualizerMode.NONE) {
+        val nextMode = if (direction >= 0) visualizerMode.next() else visualizerMode.previous()
+        if (nextMode != AudioVisualizerMode.NONE && !hasAudioCapturePermission) {
+            pendingVisualizerMode = nextMode
             audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         } else {
-            val nextMode = if (direction >= 0) visualizerMode.next() else visualizerMode.previous()
+            pendingVisualizerMode = null
             visualizerMode = nextMode
             playerPrefs.edit()
                 .putString(KEY_VISUALIZER_MODE, nextMode.name)
@@ -528,7 +540,13 @@ private fun PlayerContent(
     LaunchedEffect(mode, retryTick) {
         if (mode == PlayerMode.DIRECT) {
             delay(70)
-            runCatching { rootFocus.requestFocus() }
+            runCatching {
+                if (shouldFocusChannelSelectInitially(channel.isAudioOnly, retryTick)) {
+                    channelSelectFocus.requestFocus()
+                } else {
+                    rootFocus.requestFocus()
+                }
+            }
         }
     }
 
@@ -685,6 +703,13 @@ private fun PlayerContent(
                 remoteToolbarIndex = 0
                 return@remoteKey true
             }
+            if (down && keyCode == AndroidKeyEvent.KEYCODE_DPAD_UP && controlsVisible) {
+                // Leave the touch-opened overlay and put native focus back on
+                // the embed so YouTube receives the full Up key.
+                controlsVisible = false
+                youTubeWebView[0]?.requestFocus()
+                return@remoteKey false
+            }
             return@remoteKey false
         }
         val currentIndex = remoteToolbarIndex ?: return@remoteKey false
@@ -714,7 +739,10 @@ private fun PlayerContent(
                 if (down) {
                     remoteToolbarIndex = null
                     controlsVisible = false
+                    youTubeWebView[0]?.requestFocus()
                 }
+                // Let YouTube receive both halves of the Up key. The handler
+                // stays out of the way once the app toolbar has closed.
                 false
             }
             AndroidKeyEvent.KEYCODE_DPAD_DOWN -> true
@@ -879,7 +907,8 @@ private fun PlayerContent(
 
     val inputAwareKeyHandler: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = { event ->
         if (event.type == KeyEventType.KeyDown &&
-            event.nativeKeyEvent.keyCode != AndroidKeyEvent.KEYCODE_BACK
+            event.nativeKeyEvent.keyCode != AndroidKeyEvent.KEYCODE_BACK &&
+            mode != PlayerMode.YOUTUBE
         ) {
             wakeControls()
         }
@@ -970,9 +999,10 @@ private fun PlayerContent(
                                         focusedControl = null
                                     },
                                     onUserActivity = { wakeControls() },
-                                )
+                                ).also { youTubeWebView[0] = it }
                             },
                             update = { web ->
+                                youTubeWebView[0] = web
                                 // Keep the WebView on its own hardware layer after it
                                 // attaches. Without this, Chromium may put the video
                                 // surface on the system overlay below the app window,
@@ -983,6 +1013,7 @@ private fun PlayerContent(
                                 web.evaluateJavascript(youtubeMuteScript(isMuted), null)
                             },
                             onRelease = { view ->
+                                if (youTubeWebView[0] === view) youTubeWebView[0] = null
                                 view.keepScreenOn = false
                                 view.stopLoading()
                                 view.loadUrl("about:blank")
@@ -1297,7 +1328,7 @@ private fun PlayerControlsOverlay(
                         "D-pad ↑/↓: Wave / EQ / Off   •   ◀/▶: controls   •   BACK: guide"
                     mode == PlayerMode.DIRECT ->
                         "D-pad: controls   •   OK: select channel   •   CH+ / CH−: change channel   •   BACK: guide"
-                    else -> "YouTube embed  •  D-pad Down: app controls  •  BACK: guide"
+                    else -> "YouTube embed  •  D-pad ↑/↓: YouTube / app controls  •  BACK: guide"
                 },
                 color = Color.White.copy(alpha = 0.72f),
                 fontSize = if (compact) 10.sp else 12.sp,

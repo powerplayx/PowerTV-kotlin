@@ -6,6 +6,20 @@ import org.junit.Test
 
 class AudioVisualizerMathTest {
     @Test
+    fun radioVisualizerDefaultsToNoneWithoutASavedChoice() {
+        assertEquals(AudioVisualizerMode.NONE, resolveInitialAudioVisualizerMode(null))
+        assertEquals(AudioVisualizerMode.NONE, resolveInitialAudioVisualizerMode(""))
+        assertEquals(AudioVisualizerMode.NONE, resolveInitialAudioVisualizerMode("UNKNOWN"))
+    }
+
+    @Test
+    fun radioVisualizerRestoresAValidSavedChoice() {
+        assertEquals(AudioVisualizerMode.WAVE, resolveInitialAudioVisualizerMode("WAVE"))
+        assertEquals(AudioVisualizerMode.EQ, resolveInitialAudioVisualizerMode("EQ"))
+        assertEquals(AudioVisualizerMode.NONE, resolveInitialAudioVisualizerMode("NONE"))
+    }
+
+    @Test
     fun visualizerModeCyclesForwardAndBackward() {
         assertEquals(AudioVisualizerMode.EQ, AudioVisualizerMode.WAVE.next())
         assertEquals(AudioVisualizerMode.NONE, AudioVisualizerMode.EQ.next())
