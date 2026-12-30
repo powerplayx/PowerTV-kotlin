@@ -1082,7 +1082,7 @@ matched
   off, leaving **All channels (190)**, blank search and the original channel
   data intact.
 
-### Real-device check — TCL Android TV (2.89–2.91)
+### Real-device check — TCL Android TV (2.89–2.92)
 
 A TCL Android TV (`Smart TV Pro`, device `G15`, Android 14 / API 34,
 3840×2160 panel with a 1920×1080 display override, 320 dpi) was paired over
@@ -1091,6 +1091,28 @@ wireless ADB and upgraded from PowerTV **2.71** to **2.89** (versionCode
 SHA-256 matched
 `2e9d3b750683e0c7599ace13ccc445f5fc1a43e821b799016f95e3faf56830d1`.
 
+- **Automatic GitHub update — passed (2.92):** the TCL first received a local,
+  unpublished updater-enabled **2.91** test build (same versionCode 291 and
+  debug signature, built from the 2.92 source). After v2.92 was published, a
+  cold start reached GitHub's latest-release API (HTTP 200), parsed v2.92 with
+  its checksum, and showed **Update available** over the saved All the K-POP
+  YouTube player. D-pad Left moved focus to Later and Right back to Update now
+  without leaking keys to the player. OK on Update now downloaded the APK,
+  verified its SHA-256 and opened Android TV's **Install unknown apps**
+  settings; PowerTV was changed from Not allowed to Allowed. The system
+  installer prompt followed and the update completed. TCL then reported
+  versionName 2.92, versionCode 292 and installed `base.apk` SHA-256
+  `deaaa0c9525a60759f92aba6ad72bb1cdb70345c2b291b6a0f58d5dac123bb01`,
+  matching the official release. Returning to the guide preserved YouTube
+  selected, blank search, All countries and **4,329 channels**; another cold
+  start of official 2.92 showed no false prompt. The Install unknown apps
+  permission was left Allowed. Host suite: **57 tests** (46 pure JVM), lint
+  **0 errors / 25 warnings**. See the
+  [update dialog](docs/testing/tcl-android-tv/update-available-2.92.png),
+  [unknown-apps permission](docs/testing/tcl-android-tv/update-unknown-sources-2.92.png),
+  [installer prompt](docs/testing/tcl-android-tv/update-installer-prompt-2.92.png),
+  [guide after the update](docs/testing/tcl-android-tv/guide-after-update-2.92.png),
+  and the [TCL test report](docs/testing/tcl-android-tv-device-test.md).
 - **Unified YouTube toolbar and remote mode — passed (2.89):** the direct
   player and a real YouTube live channel (**ABC 13 Houston**) both showed the
   same bottom toolbar: Select channel, Favorite, Mute, Capture TV screen and
@@ -1155,7 +1177,7 @@ GitHub's latest release was 2.91. Returning to the guide kept Thailand, blank
 search, All channels and **191 channels**. 2.80–2.82 and 2.85–2.89 were
 functionally verified on a HONOR Magic 7 Pro, 2.82–2.92 on a HONOR X7, the 2.90
 launcher icon, 2.91 filter order and 2.92 update check on the Xiaomi Pad 5, and
-2.89 plus 2.91 on a TCL Android TV. The 2.91 filter-order and D-pad release was
+2.89, 2.91 and the 2.92 in-app update on a TCL Android TV. The 2.91 filter-order and D-pad release was
 verified on the TCL, HONOR X7 and Xiaomi Pad 5. The HONOR Magic 7 Pro 2.89
 check used the earlier `a187dd6b…` build, before the final 2.89 APK's Android TV
 remote-mode addition. The Magic 7 Pro also accepted the 2.90 install but was
@@ -1297,7 +1319,7 @@ locked. Verified on the device:
   initially showed audio only; the **2.80 video-rendering fix passed on the
   same device (see above)**. A temporary live JVM test was removed after the
   host check. At that point the suite was 42 tests; the current suite is
-  **47 tests**, lint **0 errors**.
+  **57 tests**, lint **0 errors**.
 - mute toggle: while `3HD` was playing, tapping the VolumeUp icon switched it
   to an accent-tinted VolumeOff icon and its accessibility label to “Unmute
   audio”; tapping again returned to VolumeUp (“Mute audio”). The player was
@@ -1339,15 +1361,12 @@ restored.
   server-side sync. Channel management is intentionally local-only.
 - The old web player's menu/behaviour is not carried over one-for-one; this is a native
   TV-first rewritten guide.
-- The shipped build was tested on a Xiaomi Pad 5 tablet, not on a physical
-  Android TV. On that touchscreen tablet Android stayed in touch mode, so
-  programmatic initial focus and the player control-row FocusRequester could
-  not be exercised there. D-pad traversal on the guide and the player's direct
-  Center / CH+ / CH− / media / BACK keys were exercised. The TV-only
-  non-touch focus path is implemented in
-  [PlayerScreen.kt](app/src/main/java/com/powerplayx/powertv/ui/screens/PlayerScreen.kt)
-  and in the card components, and should get a final check on real Android TV
-  hardware.
+- The current release is verified on HONOR X7, Xiaomi Pad 5 and TCL Android TV.
+  The original development work on the Xiaomi Pad 5 ran in Android touch mode;
+  that tablet's first D-pad key exits touch mode, so programmatic focus behaves
+  differently there. On the TCL Android TV the non-touch guide and player focus
+  paths were exercised with remote keys. See the real-device checks above and
+  [PlayerScreen.kt](app/src/main/java/com/powerplayx/powertv/ui/screens/PlayerScreen.kt).
 
 For implementation details, start with [MainViewModel.kt](app/src/main/java/com/powerplayx/powertv/ui/MainViewModel.kt),
 [ChannelRepository.kt](app/src/main/java/com/powerplayx/powertv/data/ChannelRepository.kt) and
