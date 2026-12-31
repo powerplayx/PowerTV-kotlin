@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -60,6 +61,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -99,12 +101,15 @@ import com.powerplayx.powertv.ui.theme.PowerSurfaceRaised
 import com.powerplayx.powertv.ui.theme.PowerText
 
 private val YouTubeRed = Color(0xFFFF4D4D)
+private const val GUIDE_OVERLAY_ALPHA = 0.78f
 
 @Composable
 fun HomeScreen(
     state: MainUiState,
     gridState: LazyGridState,
     viewModel: MainViewModel,
+    overlay: Boolean = false,
+    onDismissOverlay: (() -> Unit)? = null,
 ) {
     val configuration = LocalConfiguration.current
     val context = LocalContext.current
@@ -163,14 +168,28 @@ fun HomeScreen(
     }
 
     BackHandler(enabled = dialog == null) {
-        dialog = HomeDialog.Exit
+        if (overlay) {
+            onDismissOverlay?.invoke()
+        } else {
+            dialog = HomeDialog.Exit
+        }
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(PowerBg),
+            .background(
+                if (overlay) PowerBg.copy(alpha = GUIDE_OVERLAY_ALPHA) else PowerBg,
+            ),
     ) {
+        if (overlay) {
+            // Keep taps on empty guide areas from reaching the player beneath.
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .pointerInput(Unit) { detectTapGestures { } },
+            )
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()

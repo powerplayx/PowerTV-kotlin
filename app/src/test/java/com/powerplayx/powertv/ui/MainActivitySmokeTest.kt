@@ -424,7 +424,54 @@ class MainActivitySmokeTest {
         }
         composeRule.onNodeWithText("All channels").assertIsDisplayed()
 
-        // BACK from the guide asks before closing the app; Cancel keeps it open.
+        // Select channel now overlays the guide on the still-playing player.
+        composeRule.activityRule.scenario.onActivity { activity ->
+            assertNotNull(
+                "YouTube WebView should remain attached behind the guide overlay",
+                findWebView(activity.window.decorView),
+            )
+            val state = ViewModelProvider(activity)[MainViewModel::class.java].state.value
+            assertEquals("ui-test-youtube", state.player?.channel?.id)
+            assertTrue(state.channelGuideVisible)
+            assertEquals(MainScreen.PLAYER, state.screen)
+        }
+
+        // BACK closes the guide overlay and resumes the same still-playing channel.
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("All channels").fetchSemanticsNodes().isEmpty()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Exit PowerTV?").assertDoesNotExist()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            assertNotNull(
+                "YouTube WebView should stay attached after closing the guide",
+                findWebView(activity.window.decorView),
+            )
+            val state = ViewModelProvider(activity)[MainViewModel::class.java].state.value
+            assertEquals("ui-test-youtube", state.player?.channel?.id)
+            assertTrue(!state.channelGuideVisible)
+            assertEquals(MainScreen.PLAYER, state.screen)
+        }
+
+        // BACK from the player still closes playback and returns to the normal guide.
+        composeRule.activityRule.scenario.onActivity { activity ->
+            activity.onBackPressedDispatcher.onBackPressed()
+        }
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("All channels").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("All channels").assertIsDisplayed()
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val state = ViewModelProvider(activity)[MainViewModel::class.java].state.value
+            assertTrue(state.player == null)
+            assertTrue(!state.channelGuideVisible)
+        }
+
+        // BACK from the normal guide asks before closing the app; Cancel keeps it open.
         composeRule.activityRule.scenario.onActivity { activity ->
             activity.onBackPressedDispatcher.onBackPressed()
         }

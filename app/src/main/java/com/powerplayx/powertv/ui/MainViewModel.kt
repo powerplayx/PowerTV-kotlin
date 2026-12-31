@@ -88,6 +88,7 @@ data class MainUiState(
     val allCategories: List<CategoryOption> = emptyList(),
     val allCountries: List<CountryOption> = emptyList(),
     val player: PlayerUi? = null,
+    val channelGuideVisible: Boolean = false,
     val editor: EditorUi? = null,
     val editorBusy: Boolean = false,
     val message: UiMessage? = null,
@@ -945,6 +946,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         editorBusy = false,
                         message = message,
                         player = if (it.player?.channel?.id == channelId) null else it.player,
+                        channelGuideVisible = if (it.player?.channel?.id == channelId) {
+                            false
+                        } else {
+                            it.channelGuideVisible
+                        },
                     )
                 }
                 reload()
@@ -962,8 +968,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update {
             it.copy(
                 player = PlayerUi(channel = channel, filter = it.filter, sort = it.sort),
+                channelGuideVisible = false,
                 guideFocusChannelId = null,
             )
+        }
+    }
+
+    fun openChannelGuide() {
+        val player = _state.value.player ?: return
+        _state.update { state ->
+            if (state.player?.channel?.id == player.channel.id) {
+                state.copy(
+                    channelGuideVisible = true,
+                    guideFocusChannelId = player.channel.id,
+                )
+            } else {
+                state
+            }
+        }
+    }
+
+    fun closeChannelGuide() {
+        _state.update { state ->
+            if (!state.channelGuideVisible && state.guideFocusChannelId == null) {
+                state
+            } else {
+                state.copy(
+                    channelGuideVisible = false,
+                    guideFocusChannelId = null,
+                )
+            }
         }
     }
 
@@ -1003,6 +1037,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _state.update {
             it.copy(
                 player = null,
+                channelGuideVisible = false,
                 guideFocusChannelId = targetId,
             )
         }

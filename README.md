@@ -51,16 +51,16 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 | | |
 |---|---|
 | Package | `com.powerplayx.powertv` (same app identity as the old WebView app) |
-| Version | `2.99` (versionCode `299`); versionName = `2.5 + build / 100` |
+| Version | `3.00` (versionCode `300`); versionName = `2.5 + build / 100` |
 | Source | <https://github.com/powerplayx/PowerTV-kotlin> |
-| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.99> |
+| Release | <https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v3.00> |
 | Website source | [website/](website/) — powerplayx.com pages, assets and README |
 | Min / target SDK | 23 / 35 (Android 6.0 through Android 15) |
 | UI | Jetpack Compose, Material 3, adaptive phone/tablet/TV grid |
 | Playback | Media3 ExoPlayer 1.5.1 with HLS; WebView YouTube embed fallback |
 | Images | Coil 2.7.0, server URLs only — no channel artwork in the APK |
 | Catalogue | 44,614 channels, 20 categories, 233 countries in bundled SQLite |
-| Installable build | [dist/PowerTV-kotlin-2.99.apk](dist/PowerTV-kotlin-2.99.apk) (18.8 MB) |
+| Installable build | [dist/PowerTV-kotlin-3.00.apk](dist/PowerTV-kotlin-3.00.apk) (18.8 MB) |
 
 ### Features
 
@@ -98,6 +98,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   focus to the video surface or radio stage; revealing controls with D-pad
   Down/Up starts a new timer, and moving between buttons restarts it. Paused or
   buffering playback still keeps controls visible.
+- **Playback-preserving channel guide (3.00):** **Select channel** now opens
+  the channel guide as a translucent overlay over the still-playing player.
+  The current video or radio stage remains visible and keeps playing behind
+  the guide; the current channel is focused and scrolled into view. Choosing a
+  channel switches playback, while BACK dismisses the overlay and returns to
+  the same player. BACK from the player itself still closes playback. Player
+  controls stay hidden while the guide or editor has input, and the player
+  remains active behind the channel editor.
 - **True pagination — 100 channels per page:** only the current 100-row page
   is loaded and shown. Scrolling to the bottom does **not** append more rows;
   a pager below the grid shows **Page X of N • 100 channels per page** with
@@ -187,9 +195,11 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   TV screen**, and **Record TV screen**. The YouTube mute button sends
   mute/unMute commands to the embedded player and shares the saved mute state
   with direct playback. The former top-left and left-middle back arrows are
-  removed; **Select channel** or system BACK returns to the guide, preserving
-  the search/filter state. The error panel's centered **Back to guide** button
-  remains.
+  removed; **Select channel** now opens the guide overlay while playback
+  continues. Selecting a channel switches playback, and BACK in the overlay
+  returns to the same player; BACK from the player leaves playback and returns
+  to the guide. Search/filter state is preserved. The error panel's centered
+  **Back to guide** button remains.
 - **Android TV remote toolbar (2.89; D-pad entry in 2.91, two-way handoff in
   2.98):** while YouTube playback owns the on-screen focus, D-pad **Down** (or
   MENU/INFO) opens the PowerTV toolbar with a selection ring starting on
@@ -208,7 +218,7 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   dialog shows the version, download size and release notes. **Update now**
   downloads the APK to private app storage, verifies its SHA-256 and opens
   Android's package installer. **Later** dismisses the prompt for that run.
-  Installing 2.99 once is the manual step from 2.91; 2.92 and later already
+  Installing 3.00 once is the manual step from 2.91; 2.92 and later already
   check for future releases themselves.
 - **Guide version label (2.93):** the channel-selection guide shows the running
   version under the PowerTV logo (`v2.93`), in both the compact/phone header
@@ -250,9 +260,9 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
   stage or use D-pad **Up/Down** to cycle **Wave → EQ → None**. Wave uses a
   cyan/mint palette; EQ uses amber/gold.
   No microphone recording is stored or sent.
-- **Guide focus restoration:** returning with Select channel or BACK focuses
-  and scrolls back to the channel that was just playing, not the top of the
-  guide.
+- **Guide focus restoration:** opening the guide overlay with Select channel,
+  or leaving the player with BACK, focuses and scrolls to the channel that was
+  just playing, not the top of the guide.
 - **Capture TV screen as channel image:** the player bottom toolbar now has a
   camera icon. It captures the live TV picture without the controls, then
   previews it and asks **Use captured screen as channel image?** before
@@ -315,14 +325,14 @@ Real-device test: [Xiaomi Pad 5 (Mi 5 tablet), Android 13](docs/testing/mi5-devi
 
 ## Install the built APK
 
-Copy [dist/PowerTV-kotlin-2.99.apk](dist/PowerTV-kotlin-2.99.apk) to an
+Copy [dist/PowerTV-kotlin-3.00.apk](dist/PowerTV-kotlin-3.00.apk) to an
 Android TV, phone or tablet and open it, or sideload with:
 
 ```bash
-adb install -r dist/PowerTV-kotlin-2.99.apk
+adb install -r dist/PowerTV-kotlin-3.00.apk
 ```
 
-GitHub release: [PowerTV Kotlin 2.99](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v2.99)
+GitHub release: [PowerTV Kotlin 3.00](https://github.com/powerplayx/PowerTV-kotlin/releases/tag/v3.00)
 — APK and `.sha256` sidecar attached.
 
 The APK is signed with the Android **debug** key so it can be sideloaded. This
@@ -369,16 +379,16 @@ versionName = 2.5 + build / 100     (build 0 = 2.50, build 1 = 2.51, build 2 = 2
 versionCode = 250 + build           (versionCode 250, 251, 252 …)
 ```
 
-`build-number.txt` holds the current build number (currently `49`). Override it
+`build-number.txt` holds the current build number (currently `50`). Override it
 for a one-off build with `-PbuildNumber=N` or the `BUILD_NUMBER` environment
 variable:
 
 ```powershell
-.\gradlew.bat -PbuildNumber=49 assembleRelease
+.\gradlew.bat -PbuildNumber=50 assembleRelease
 ```
 
 Increment `build-number.txt` for each new release. The current GitHub release
-is `v2.99` (build 49); subsequent releases use tags such as `v3.00`, `v3.01`, etc.
+is `v3.00` (build 50); subsequent releases use tags such as `v3.01`, `v3.02`, etc.
 
 `AUTO_UPDATE_CHECK` is `false` in debug builds and `true` in release builds.
 The startup updater therefore only runs in release APKs; debug builds and the
@@ -444,8 +454,10 @@ The guide view is stored in app preferences `power_tv_state` whenever it changes
 
 The startup order is: restore the saved view → load the guide page → start
 location detection if the view is default and there are no favourites, and
-reopen the saved last-played channel once. Pressing BACK or Select channel then returns to
-the restored guide. A fresh install, Clear filters, or delete/reinstall resets
+reopen the saved last-played channel once. Select channel opens the guide
+overlay while the restored channel keeps playing; BACK in the overlay returns
+to the player, while BACK from the player leaves playback and returns to the
+restored guide. A fresh install, Clear filters, or delete/reinstall resets
 the saved search; playback always starts from the channel's live stream rather
 than a saved position.
 
@@ -561,24 +573,25 @@ channels; only starting a screen recording asks for audio-capture permission.
 | Guide | D-pad arrows | Move the focus ring between the header, Search, the TV / Radio / YouTube / Favorite icon toggles, Category / First letter / Country / Sort dropdowns, channel cards and each card's **⋮** button |
 | Guide | First-letter dropdown | Filter by the first character of the channel name: **All letters**, **A–Z**, or **#** for names starting with digits/symbols/non-Latin characters |
 | Guide | Pager (below the grid) | **Previous page** / **Next page** arrows replace the current 100-row page; the label reads Page X of N • 100 channels per page. Filters/search changes reset to page 1; scrolling never auto-loads more rows |
-| Guide | BACK | Show **Exit PowerTV?** — Cancel/BACK stays in the guide; Exit closes the app |
+| Guide | BACK | Normal guide: show **Exit PowerTV?** — Cancel/BACK stays in the guide; Exit closes the app. When the guide is the player overlay: close the overlay and return to the still-playing channel |
 | Guide | OK / Enter | Open the focused control: play a channel, choose a filter, or open the options menu |
 | Guide | OK on search bar | Open the Search dialog and keyboard. Type a name; the guide filters after a 280 ms debounce. Keyboard Search/Done or **Done** applies; **Clear** resets the query. BACK hides the keyboard, then closes the dialog |
 | Guide | **⋮** on a card | **Edit channel**, **Add/Remove favourite**, or **Delete channel**; the popup has a top-right **X** and a bottom **Close** button to dismiss it without BACK |
 | Guide | TV / Radio / YouTube / Favorite icons | Tap **TV** or **Radio** to filter the type; tap the active icon again for all types. Tap the YouTube badge for YouTube-primary channels and the star for favorites only; both combine with the other filters and search |
 | Player | D-pad **Down** | Direct playback: move focus to the icon-only Select channel / Favourite / Mute / Capture / Record buttons, or reveal them when hidden. TV/video channels open with Select channel focused. Audio-only/Radio: selects the next visualizer mode (Up selects the previous mode); Left/Right focuses the bottom controls. YouTube playback: open PowerTV's toolbar with the selection ring on Select channel, with no MENU/INFO press required |
 | Player | D-pad **Up** | YouTube playback: close PowerTV's toolbar and return native focus plus the Up key to the embedded YouTube controls. When YouTube already owns focus, Up stays in YouTube and does not reopen the PowerTV overlay |
-| Player | OK / Enter when the video is focused | Open the guide to select a channel (same as the center Select channel icon button), with the just-played channel focused and scrolled into view |
+| Player | OK / Enter when the video is focused | Open the translucent guide overlay while playback continues (same as the center Select channel icon button), with the just-played channel focused and scrolled into view |
 | Player | Star icon in the bottom toolbar | Toggle the current channel's favourite immediately; the star fills gold while it is a favourite |
 | Player | Volume icon in the bottom toolbar | Mute or unmute direct ExoPlayer or embedded YouTube playback; the icon switches between VolumeUp and VolumeOff and is accent-tinted while muted |
 | Player | Camera icon in the bottom toolbar | Capture the current TV picture without the controls, preview it and ask **Use captured screen as channel image?** before changing the channel image. **Use as image** saves locally; **Keep current** cancels |
 | Player | Record icon in the bottom toolbar | Request microphone permission if needed, then start recording after Android's screen-capture consent prompt; while recording the icon becomes Stop and a red dot blinks at the top-right. The MP4 is saved to `DCIM/PowerTV` when recording stops |
 | Player (touch) | Audio-only / Radio stage | Tap the stage to cycle **Wave → EQ → None → Wave**; shows the current mode label. D-pad Up/Down also cycles modes on a remote. Radio with no saved mode opens at None; selecting Wave/EQ without audio permission opens the Android audio-access prompt |
-| Player | Select channel icon / BACK from the video | Return to the guide on the channel that was playing — the guide scrolls its row into view and (in D-pad/TV mode) focuses that card |
+| Player | Select channel icon | Open the channel guide as a transparent overlay over the still-playing player. The current channel is focused and scrolled into view; choosing another channel switches playback |
+| Player | BACK from the video | Close playback and return to the guide on the channel that was playing — the guide scrolls its row into view and (in D-pad/TV mode) focuses that card |
 | Player | Media Play/Pause key | Play or pause |
 | Player | **CH+ / CH−** | Previous / next channel in the same filtered, sorted guide |
 | Player | MENU / INFO | Reveal the controls overlay. On the YouTube player D-pad Down also starts the Android TV toolbar mode with the ring on Select channel. In that mode D-pad Left/Right moves the ring, OK activates the icon, D-pad Up closes the app toolbar and returns focus to YouTube, and BACK closes the ring |
-| Player | BACK | While recording: stop and save the MP4, staying in the player. Otherwise leave the player, or hide controls first if a control button currently has focus. In YouTube remote-toolbar mode, BACK closes the ring first |
+| Player | BACK | In the guide overlay: close the overlay and return to the same playing channel. Otherwise: while recording stop and save the MP4; leave the player, or hide controls first if a control button currently has focus. In YouTube remote-toolbar mode, BACK closes the ring first |
 | Editor | D-pad Down / Up | Move through the form, pickers, HD row, Delete and Save |
 | Editor | OK on a text field | Show the on-screen keyboard; IME Next/Done moves through fields |
 | Editor | OK on Category / Country | Open a searchable picker; D-pad chooses, OK selects, BACK closes |
@@ -590,8 +603,10 @@ Touch input works everywhere too: tap a channel card to watch, tap the video
 while controls are hidden to reveal them, and tap the Back/Favourite/control
 buttons directly.
 
-YouTube embed mode uses the embedded player's own controls. The hardware BACK
-key always returns to the guide. Channel +/− zapping and the custom icon-only
+YouTube embed mode uses the embedded player's own controls. From the player
+itself, hardware BACK leaves playback and returns to the guide; while the
+guide overlay is open, BACK closes the overlay and returns to the still-playing
+player. Channel +/− zapping and the custom icon-only
 Select channel / Favourite / Mute overlay are available on ExoPlayer channels;
 the Previous/Next toolbar buttons were removed in 2.59. There is no pause button.
 
@@ -629,7 +644,7 @@ local tests and screenshots remain deterministic.
   APKs are debug-signed; a locally built APK with a different key will be
   rejected by Android's signature check. An in-place update preserves app data.
 - **2.91 and older do not contain this updater.** Install the latest release
-  (currently `2.99`) once manually; it will then find and offer future GitHub
+  (currently `3.00`) once manually; it will then find and offer future GitHub
   releases. The first update
   prompt appears on the next app process start after a newer release is
   published.
@@ -763,7 +778,7 @@ Run all JVM tests:
 .\gradlew.bat testDebugUnitTest
 ```
 
-The suite has 64 tests:
+The suite has 66 tests:
 
 - 51 pure JVM tests for logo URL resolution (including local-capture paths),
   field validation, country
@@ -803,9 +818,17 @@ The suite has 64 tests:
   through the real Activity, leaves the ring with D-pad Up, confirms a second
   Up does not reopen the PowerTV overlay, re-enters with D-pad Down alone,
   moves Right twice to Mute, uses OK to toggle Mute/Unmute
-  and back, Left twice selects Select channel, and OK returns to the guide;
-  presses BACK and verifies the **Exit PowerTV?** dialog (Cancel keeps the
-  guide open), and writes the screenshots under `build/outputs/screenshots/`.
+  and back, Left twice selects Select channel, and OK opens the guide overlay
+  while playback remains active; it asserts the WebView is still attached and
+  the player is still present, presses BACK to dismiss the overlay, confirms
+  the same player is still active, presses BACK again to close playback and
+  return to the normal guide, verifies the **Exit PowerTV?** dialog there
+  (Cancel keeps the guide open), and writes the screenshots under
+  `build/outputs/screenshots/`.
+- `MainViewModelGuideOverlayTest` (Robolectric): verifies that opening the
+  channel guide preserves the current player, that dismissing the guide
+  returns to it, that choosing another channel clears the overlay and switches
+  the player, and that closing the player clears the overlay state.
 - `MainActivityPhoneLandscapeTest` (Robolectric + Compose + native graphics):
   runs the real app at **892×412 dp landscape**, asserts the compact Search,
   TV / Radio / YouTube / Favorite icon buttons in that order, the `v<version>`
@@ -846,7 +869,7 @@ Shipped artifact hashes:
 
 | Artifact | SHA-256 |
 |---|---|
-| `dist/PowerTV-kotlin-2.99.apk` | `173417b290a5477759d5e3a18976b50149e496b390357118f206cb6578e436fd` |
+| `dist/PowerTV-kotlin-3.00.apk` | `25bf5b9d6f51555d8ad22a4e56561059628369cf11c854939047fa87ebc6e0ba` |
 
 The 2.94 release was checked on TCL Android TV: the guide header showed
 `v2.94`, **Sync Channels** downloaded the server catalogue, and the device DB
@@ -879,6 +902,14 @@ full-screen surface. Down revealed the toolbar again, Down then Right focused
 **Favorite**, and the toolbar auto-hid again after another 7 seconds; Up
 revealed it once more. Details:
 [2.99 toolbar auto-hide report](docs/testing/tcl-android-tv-player-autohide-2.99.md).
+PowerTV 3.00 was installed over 2.99 on the same TV. With `All the K-POP`
+playing on YouTube, the guide overlay showed the live video through its
+translucent scrim and background frames kept changing while it stayed open;
+BACK returned to the same player, and choosing `Allen Birdcam, Pretoria`
+switched channels. On direct `AMC Thrillers`, Select channel opened the same
+overlay, BACK returned to the AMC player, and choosing `AMC Series Latin
+America` from the guide switched playback. Details:
+[3.00 guide overlay report](docs/testing/tcl-android-tv-player-guide-overlay-3.00.md).
 The 2.93 APK
 was installed over 2.92 on HONOR X7 and Xiaomi Pad 5 with
 app data preserved and matching on-device hashes. The guide showed `v2.93`
@@ -1483,12 +1514,12 @@ restored.
 
 ## Release notes and limitations
 
-- `dist/PowerTV-kotlin-2.99.apk` is debug-signed; see the install note above.
+- `dist/PowerTV-kotlin-3.00.apk` is debug-signed; see the install note above.
 - The app has no accounts, analytics, ads, background playback service or
   server-side sync. Channel management is intentionally local-only.
 - The old web player's menu/behaviour is not carried over one-for-one; this is a native
   TV-first rewritten guide.
-- The 2.99 release is verified on TCL Android TV. Earlier releases were also
+- The 3.00 release is verified on TCL Android TV. Earlier releases were also
   checked on HONOR X7 and Xiaomi Pad 5.
   The original development work on the Xiaomi Pad 5 ran in Android touch mode;
   that tablet's first D-pad key exits touch mode, so programmatic focus behaves

@@ -168,6 +168,15 @@ fun PowerTvRoot(viewModel: MainViewModel = viewModel()) {
             }
 
             else -> {
+                val playerUi = state.player
+                if (playerUi != null) {
+                    PlayerScreen(
+                        playerUi = playerUi,
+                        viewModel = viewModel,
+                        inputActive = state.screen == MainScreen.PLAYER &&
+                            !state.channelGuideVisible,
+                    )
+                }
                 when (state.screen) {
                     MainScreen.HOME -> HomeScreen(
                         state = state,
@@ -175,8 +184,14 @@ fun PowerTvRoot(viewModel: MainViewModel = viewModel()) {
                         viewModel = viewModel,
                     )
 
-                    MainScreen.PLAYER -> state.player?.let { playerUi ->
-                        PlayerScreen(playerUi = playerUi, viewModel = viewModel)
+                    MainScreen.PLAYER -> if (state.channelGuideVisible && playerUi != null) {
+                        HomeScreen(
+                            state = state,
+                            gridState = gridState,
+                            viewModel = viewModel,
+                            overlay = true,
+                            onDismissOverlay = viewModel::closeChannelGuide,
+                        )
                     }
 
                     MainScreen.EDITOR -> if (state.editor != null) {

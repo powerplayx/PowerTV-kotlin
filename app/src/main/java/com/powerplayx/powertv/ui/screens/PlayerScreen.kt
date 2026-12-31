@@ -189,9 +189,14 @@ private const val PLAYBACK_LOG_TAG = "PowerTVPlayback"
 fun PlayerScreen(
     playerUi: PlayerUi,
     viewModel: MainViewModel,
+    inputActive: Boolean = true,
 ) {
     key(playerUi.channel.id) {
-        PlayerContent(playerUi = playerUi, viewModel = viewModel)
+        PlayerContent(
+            playerUi = playerUi,
+            viewModel = viewModel,
+            inputActive = inputActive,
+        )
     }
 }
 
@@ -200,6 +205,7 @@ fun PlayerScreen(
 private fun PlayerContent(
     playerUi: PlayerUi,
     viewModel: MainViewModel,
+    inputActive: Boolean,
 ) {
     val channel = playerUi.channel
     val context = LocalContext.current
@@ -537,11 +543,13 @@ private fun PlayerContent(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(mode, retryTick) {
-        if (mode == PlayerMode.DIRECT) {
+    LaunchedEffect(mode, retryTick, inputActive) {
+        if (mode == PlayerMode.DIRECT && inputActive) {
             delay(70)
             runCatching {
-                if (shouldFocusChannelSelectInitially(channel.isAudioOnly, retryTick)) {
+                if (controlsVisible &&
+                    shouldFocusChannelSelectInitially(channel.isAudioOnly, retryTick)
+                ) {
                     channelSelectFocus.requestFocus()
                 } else {
                     rootFocus.requestFocus()
@@ -550,12 +558,27 @@ private fun PlayerContent(
         }
     }
 
+    LaunchedEffect(mode, ytReload, inputActive) {
+        if (mode == PlayerMode.YOUTUBE && inputActive) {
+            delay(70)
+            runCatching { youTubeWebView[0]?.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(inputActive) {
+        if (!inputActive) {
+            controlsVisible = false
+            focusedControl = null
+            remoteToolbarIndex = null
+        }
+    }
+
     LaunchedEffect(mode) {
         if (mode != PlayerMode.YOUTUBE) remoteToolbarIndex = null
     }
 
-    LaunchedEffect(errorMessage) {
-        if (errorMessage != null) {
+    LaunchedEffect(errorMessage, inputActive) {
+        if (errorMessage != null && inputActive) {
             remoteToolbarIndex = null
             delay(130)
             runCatching { retryFocus.requestFocus() }
@@ -671,7 +694,7 @@ private fun PlayerContent(
         when (index) {
             0 -> {
                 remoteToolbarIndex = null
-                viewModel.closePlayer()
+                viewModel.openChannelGuide()
             }
             1 -> viewModel.toggleFavorite(channel.id)
             2 -> toggleMute()
@@ -757,8 +780,8 @@ private fun PlayerContent(
         }
     }
 
-    DisposableEffect(mode) {
-        if (mode == PlayerMode.YOUTUBE) {
+    DisposableEffect(mode, inputActive) {
+        if (mode == PlayerMode.YOUTUBE && inputActive) {
             val handler: (Int, Int) -> Boolean = { keyCode, action ->
                 remoteToolbarKeyHandler(keyCode, action)
             }
@@ -771,7 +794,7 @@ private fun PlayerContent(
         }
     }
 
-    BackHandler {
+    BackHandler(enabled = inputActive) {
         if (ScreenRecordingController.state.value.isRecording) {
             ScreenRecordingController.stop(context)
             controlsVisible = true
@@ -840,7 +863,7 @@ private fun PlayerContent(
                 AndroidKeyEvent.KEYCODE_NUMPAD_ENTER,
                 -> {
                     if (down && rootFocused && mode == PlayerMode.DIRECT) {
-                        viewModel.closePlayer()
+                        viewModel.openChannelGuide()
                         true
                     } else {
                         false
@@ -924,8 +947,9 @@ private fun PlayerContent(
         mode,
         errorMessage,
         controlsActivityTick,
+        inputActive,
     ) {
-        if (!controlsVisible || errorMessage != null) return@LaunchedEffect
+        if (!controlsVisible || errorMessage != null || !inputActive) return@LaunchedEffect
         when (mode) {
             PlayerMode.DIRECT -> {
                 val delayMs = directAutoHideDelayMs(isPlaying) ?: return@LaunchedEffect
@@ -951,7 +975,9 @@ private fun PlayerContent(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .onPreviewKeyEvent(inputAwareKeyHandler),
+            .onPreviewKeyEvent { event ->
+                if (inputActive) inputAwareKeyHandler(event) else false
+            },
     ) {
         when (mode) {
             PlayerMode.DIRECT -> {
@@ -1121,7 +1147,7 @@ private fun PlayerContent(
             )
         }
 
-        if (controlsVisible && errorMessage == null) {
+        if (controlsVisible && errorMessage == null && inputActive) {
             PlayerControlsOverlay(
                 channel = channel,
                 playerUi = playerUi,
@@ -1129,7 +1155,7 @@ private fun PlayerContent(
                 compact = compact,
                 channelSelectFocus = channelSelectFocus,
                 remoteFocusIndex = remoteToolbarIndex,
-                onSelectChannel = { viewModel.closePlayer() },
+                onSelectChannel = viewModel::openChannelGuide,
                 onToggleFavorite = { viewModel.toggleFavorite(channel.id) },
                 isMuted = isMuted,
                 onToggleMute = ::toggleMute,
@@ -1140,7 +1166,7 @@ private fun PlayerContent(
             )
         }
 
-        if (errorMessage != null) {
+        if (errorMessage != null && inputActive) {
             PlayerErrorPanel(
                 channel = channel,
                 message = errorMessage.orEmpty(),
