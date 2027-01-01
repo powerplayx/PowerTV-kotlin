@@ -512,6 +512,7 @@ fun HomeScreen(
                                     channel = channel,
                                     onOpen = { viewModel.openPlayer(channel) },
                                     onMenu = { dialog = HomeDialog.Menu(channel) },
+                                    overlay = overlay,
                                     requestFocusOnAttach = !autoFocusSettled && channel.id == focusToRequestChannelId,
                                     onFocusedChanged = { focused ->
                                         if (focused) {

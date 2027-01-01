@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.graphicsLayer
@@ -54,6 +55,22 @@ import com.powerplayx.powertv.ui.theme.PowerSurface
 import com.powerplayx.powertv.ui.theme.PowerText
 import kotlinx.coroutines.delay
 
+// Select-channel overlay styling, mirrored from powerplayx.com/PowerTV:
+// the card body is nearly transparent over the playing video and only the
+// image tile is opaque (light) once the channel logo has loaded.
+private val OverlayCardBackground = Color(0x0994A3B8)
+private val OverlayCardBorder = Color(0x2494A3B8)
+private val OverlayTileBackground = Color(0x1294A3B8)
+private val OverlayTileLoaded = Color(0xFFF4F7FA)
+private val OverlayTileLoadedFocused = Color(0xFFFFFFFF)
+private val OverlayFocusedCardBrush = Brush.linearGradient(
+    colors = listOf(
+        Color(0x335EEAD4),
+        Color(0x0E5EEAD4),
+        Color(0x1338BDF8),
+    ),
+)
+
 @Composable
 fun ChannelCard(
     channel: Channel,
@@ -62,6 +79,7 @@ fun ChannelCard(
     modifier: Modifier = Modifier,
     requestFocusOnAttach: Boolean = false,
     onFocusedChanged: ((Boolean) -> Unit)? = null,
+    overlay: Boolean = false,
 ) {
     var cardFocused by remember { mutableStateOf(false) }
     var menuFocused by remember { mutableStateOf(false) }
@@ -71,7 +89,22 @@ fun ChannelCard(
     val menuShape = RoundedCornerShape(9.dp)
     val context = LocalContext.current
     val logoUrl = rememberChannelImageUrl(channel, context.filesDir)
+    var imageLoaded by remember(logoUrl) { mutableStateOf(false) }
     val isYouTubeThumbnail = YouTubeThumbnailResolver.isThumbnailUrl(logoUrl)
+    val placeholder = painterResource(
+        id = if (overlay) {
+            R.drawable.ic_channel_placeholder_glyph
+        } else {
+            R.drawable.ic_channel_placeholder
+        },
+    )
+    val tileShape = RoundedCornerShape(12.dp)
+    val tileBackground = when {
+        overlay && imageLoaded ->
+            if (highlighted) OverlayTileLoadedFocused else OverlayTileLoaded
+        overlay -> OverlayTileBackground
+        else -> Color(0xFF07121D)
+    }
     val meta = buildList {
         val flag = channel.flag.trim()
         if (flag.isNotEmpty()) add(flag)
@@ -102,10 +135,22 @@ fun ChannelCard(
                 scaleY = scale
             }
             .clip(shape)
-            .background(if (highlighted) Color(0xFF102538) else PowerSurface)
+            .then(
+                when {
+                    !overlay -> Modifier.background(
+                        if (highlighted) Color(0xFF102538) else PowerSurface,
+                    )
+                    highlighted -> Modifier.background(brush = OverlayFocusedCardBrush)
+                    else -> Modifier.background(OverlayCardBackground)
+                },
+            )
             .border(
                 width = if (highlighted) 2.dp else 1.dp,
-                color = if (highlighted) PowerAccent else PowerBorder,
+                color = when {
+                    highlighted -> PowerAccent
+                    overlay -> OverlayCardBorder
+                    else -> PowerBorder
+                },
                 shape = shape,
             )
             .clickable(
@@ -119,16 +164,18 @@ fun ChannelCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(68.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF07121D)),
+                .clip(tileShape)
+                .background(tileBackground),
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(
                 model = logoUrl,
                 contentDescription = null,
-                placeholder = painterResource(id = R.drawable.ic_channel_placeholder),
-                error = painterResource(id = R.drawable.ic_channel_placeholder),
-                fallback = painterResource(id = R.drawable.ic_channel_placeholder),
+                placeholder = placeholder,
+                error = placeholder,
+                fallback = placeholder,
+                onSuccess = { imageLoaded = true },
+                onError = { imageLoaded = false },
                 contentScale = if (isYouTubeThumbnail) ContentScale.Crop else ContentScale.Fit,
                 filterQuality = FilterQuality.Medium,
                 modifier = Modifier
@@ -172,7 +219,7 @@ fun ChannelCard(
         ) {
             Text(
                 text = channel.name,
-                color = PowerText,
+                color = if (overlay && highlighted) Color.White else PowerText,
                 fontSize = 15.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -189,7 +236,7 @@ fun ChannelCard(
         ) {
             Text(
                 text = meta,
-                color = PowerMuted,
+                color = if (overlay && highlighted) Color(0xFFC9F4ED) else PowerMuted,
                 fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
